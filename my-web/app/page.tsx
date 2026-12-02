@@ -9,9 +9,9 @@ export default function Home() {
           <p>รวมคู่สีจากแสง ท้องฟ้า และธรรมชาติ<br />พร้อมรหัสสีให้หยิบไปใช้ในงานออกแบบ</p>
           <a className="button" href="#palettes">สำรวจคู่สี</a>
         </div>
-        <div className="print" role="img" aria-label="ภาพพิมพ์นามธรรม พระอาทิตย์สีส้มเหนือเนินเขาสีเขียวซ้อนกัน">
+        <div className="print" role="img" aria-label="ภาพพิมพ์พระอาทิตย์สีส้มเหนือเนินเขาสีน้ำเงินบนท้องฟ้าสีเทอร์ควอยซ์">
           <div className="print-art"><i className="sun" /><i className="hill far" /><i className="hill near" /></div>
-          <div className="caption"><b>Tonebook Studio</b><span>Landscape in color</span></div>
+          <div className="caption"><b>Mylabscale Studio</b><span>Landscape in color</span></div>
         </div>
       </section>
       <section id="palettes" className="collection">

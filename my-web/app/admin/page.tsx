@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { palettes } from "../palettes";
-import { login, logout } from "./actions";
-import { adminSession } from "./session";
+import { RepairWorkspace } from "./repairs/workspace";
+import { login } from "./actions";
+import { isAdmin } from "./session";
 
 export const metadata: Metadata = {
-  title: "ผู้ดูแลระบบ · Tonebook",
+  title: "ผู้ดูแลระบบ · ",
   robots: { index: false, follow: false },
 };
 
 async function AdminPanel({ searchParams }: PageProps<"/admin">) {
-  const session = await adminSession();
-  if (!session.admin) {
+  if (!await isAdmin()) {
     const { error } = await searchParams;
     return (
       <section className="panel">
@@ -25,20 +24,8 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
       </section>
     );
   }
-  return (
-    <section className="panel">
-      <h1>ภาพรวมหลังบ้าน</h1>
-      <h2>คู่สีที่เผยแพร่ ({palettes.length})</h2>
-      <ul className="admin-list">{palettes.map(palette => (
-        <li key={palette.name}>
-          <span>{palette.name}</span>
-          <span className="mini-swatches">{palette.colors.map(color =>
-            <i key={color} style={{ backgroundColor: color }} />)}</span>
-        </li>
-      ))}</ul>
-      <form action={logout}><button className="button" type="submit">ออกจากระบบ</button></form>
-    </section>
-  );
+  const { job } = await searchParams;
+  return <RepairWorkspace selected={typeof job === "string" ? job : undefined} />;
 }
 
 export default function AdminPage(props: PageProps<"/admin">) {

@@ -1,0 +1,81 @@
+import "server-only";
+import { database } from "../../../lib/admin-db.mjs";
+
+let initialization: Promise<unknown> | undefined;
+async function repairDatabase() {
+  const db = database();
+  initialization ??= db.batch([
+    `CREATE TABLE IF NOT EXISTS repair_jobs (
+      id INTEGER PRIMARY KEY, customer TEXT NOT NULL, equipment TEXT NOT NULL, serial TEXT NOT NULL)`,
+    `CREATE TABLE IF NOT EXISTS repair_updates (
+      id INTEGER PRIMARY KEY, job_id INTEGER NOT NULL REFERENCES repair_jobs(id),
+      request_key TEXT NOT NULL UNIQUE, status TEXT NOT NULL, note TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))`,
+    "CREATE INDEX IF NOT EXISTS repair_updates_job ON repair_updates(job_id,id)",
+    `CREATE TABLE IF NOT EXISTS repair_photos (
+      id INTEGER PRIMARY KEY, update_id INTEGER NOT NULL REFERENCES repair_updates(id), image BLOB NOT NULL)`,
+    "CREATE INDEX IF NOT EXISTS repair_photos_update ON repair_photos(update_id)",
+  ], "write").catch(error => { initialization = undefined; throw error; });
+  await initialization;
+  return db;
+}
+
+export type RepairJob = { id: number; customer: string; equipment: string; serial: string; status: string; updated: string };
+type Entry = { id: number; status: string; note: string; created_at: string };
+type Photo = { id: number; update_id: number };
+
+const summary = `SELECT j.*, u.status, u.created_at AS updated FROM repair_jobs j
+  JOIN repair_updates u ON u.id = (SELECT MAX(id) FROM repair_updates WHERE job_id = j.id)`;
+
+export async function listJobs() {
+  const db = await repairDatabase();
+  return (await db.execute(summary + " ORDER BY u.id DESC")).rows as unknown as RepairJob[];
+}
+
+export async function readJob(id: number) {
+  const db = await repairDatabase();
+  const [jobs, entries, photos] = await db.batch([
+    {sql: summary + " WHERE j.id = ?", args: [id]},
+    {sql: "SELECT id,status,note,created_at FROM repair_updates WHERE job_id=? ORDER BY id DESC", args: [id]},
+    {sql: `SELECT p.id,p.update_id FROM repair_photos p JOIN repair_updates u ON u.id=p.update_id
+           WHERE u.job_id=? ORDER BY p.id`, args: [id]},
+  ], "read");
+  if (!jobs.rows.length) return null;
+  return { job: jobs.rows[0] as unknown as RepairJob, entries: entries.rows as unknown as Entry[], photos: photos.rows as unknown as Photo[] };
+}
+
+export async function readPhoto(id: number) {
+  const db = await repairDatabase();
+  const result = await db.execute({sql: "SELECT image FROM repair_photos WHERE id=?", args: [id]});
+  return result.rows[0]?.image as ArrayBuffer | undefined;
+}
+
+type RepairInput = { job: number; latest: number; customer: string; equipment: string; serial: string;
+  status: string; note: string; key: string; photos: Buffer[] };
+
+export async function saveRepair(input: RepairInput) {
+  const db = await repairDatabase();
+  const tx = await db.transaction("write");
+  try {
+    const seen = await tx.execute({sql: "SELECT job_id FROM repair_updates WHERE request_key=?", args: [input.key]});
+    if (seen.rows.length) return Number(seen.rows[0].job_id);
+    let jobId = input.job;
+    if (jobId) {
+      const result = await tx.execute({sql: "SELECT MAX(id) AS latest FROM repair_updates WHERE job_id=?", args: [jobId]});
+      if (result.rows[0]?.latest !== input.latest) return null;
+    } else {
+      const result = await tx.execute({sql: "INSERT INTO repair_jobs(customer,equipment,serial) VALUES (?,?,?)",
+        args: [input.customer, input.equipment, input.serial]});
+      jobId = Number(result.lastInsertRowid);
+    }
+    const entry = await tx.execute({sql: "INSERT INTO repair_updates(job_id,request_key,status,note) VALUES (?,?,?,?)",
+      args: [jobId, input.key, input.status, input.note]});
+    for (const image of input.photos) {
+      await tx.execute({sql: "INSERT INTO repair_photos(update_id,image) VALUES (?,?)", args: [Number(entry.lastInsertRowid),image]});
+    }
+    await tx.commit();
+    return jobId;
+  } finally {
+    tx.close();
+  }
+}

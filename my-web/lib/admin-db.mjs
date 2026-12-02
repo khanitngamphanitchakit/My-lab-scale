@@ -1,0 +1,61 @@
+import { createClient } from "@libsql/client";
+import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { mkdirSync } from "node:fs";
+
+/** @type {import("@libsql/client").Client | undefined} */
+let client;
+
+export function database() {
+  if (client) return client;
+  const url = process.env.TURSO_DATABASE_URL;
+  if (process.env.VERCEL && !url) {
+    throw new Error("Configure TURSO_DATABASE_URL for the deployed admin database.");
+  }
+  if (!url) mkdirSync("data", { recursive: true });
+  client = createClient({
+    url: url || "file:data/admin.db",
+    authToken: process.env.TURSO_AUTH_TOKEN,
+  });
+  return client;
+}
+
+function passwordHash(password, salt) {
+  return new Promise((resolve, reject) => {
+    scrypt(password, Buffer.from(salt, "hex"), 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 }, (error, key) => {
+      if (error) reject(error);
+      else resolve(key);
+    });
+  });
+}
+
+// A fresh salt also invalidates sessions issued before the last password change.
+export async function currentCredential() {
+  const { rows } = await database().execute("SELECT salt FROM admins WHERE id = 1");
+  const salt = rows[0]?.salt;
+  return typeof salt === "string" ? salt : undefined;
+}
+
+export async function verifyPassword(password) {
+  const { rows } = await database().execute("SELECT salt, password_hash FROM admins WHERE id = 1");
+  const admin = rows[0];
+  if (typeof admin?.salt !== "string" || typeof admin.password_hash !== "string") return null;
+  const candidate = await passwordHash(password, admin.salt);
+  return timingSafeEqual(candidate, Buffer.from(admin.password_hash, "hex")) ? admin.salt : null;
+}
+
+export async function setAdminPassword(password) {
+  const salt = randomBytes(16).toString("hex");
+  const hash = await passwordHash(password, salt);
+  await database().batch([
+    `CREATE TABLE IF NOT EXISTS admins (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      salt TEXT NOT NULL,
+      password_hash TEXT NOT NULL
+    )`,
+    {
+      sql: `INSERT INTO admins (id, salt, password_hash) VALUES (1, ?, ?)
+            ON CONFLICT (id) DO UPDATE SET salt = excluded.salt, password_hash = excluded.password_hash`,
+      args: [salt, hash.toString("hex")],
+    },
+  ], "write");
+}

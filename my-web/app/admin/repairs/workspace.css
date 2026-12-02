@@ -1,0 +1,63 @@
+.repair-work { max-width: 68rem; margin: 0 auto; color: var(--ink); }
+.admin:has(.repair-work) { padding-block: clamp(1.5rem, 4vw, 3.5rem); }
+.repair-work h1 { font-size: clamp(1.8rem, 4vw, 2.65rem); font-weight: 750; line-height: 1.35; overflow-wrap: anywhere; }
+.repair-work h2 { font-size: 1.35rem; font-weight: 700; margin-bottom: 1.15rem; }
+.repair-work h3 { font-size: 1.1rem; font-weight: 680; }
+.job-heading, .job-actions, .photo-controls, .photo-tools, .repair-thumbs { display: flex; align-items: center; flex-wrap: wrap; gap: .85rem; }
+.job-heading { justify-content: space-between; }
+.repair-back, .repair-link { color: var(--navy); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.repair-back { display: inline-block; margin-bottom: 1.1rem; }
+.job-meta, .job-number, .repair-work time, .repair-empty, .photo-tools span { color: var(--muted); }
+.job-number { font-family: monospace; font-weight: 700; letter-spacing: .04em; }
+.job-meta, .job-index li, .repair-timeline p { overflow-wrap: anywhere; }
+.job-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; align-items: start; }
+.repair-card { min-width: 0; margin-top: 1.25rem; padding: clamp(1.1rem, 3vw, 2rem); border: 1px solid var(--rule); border-top: 4px solid var(--aqua); border-radius: 9px; background: white; }
+.form-card { max-width: 42rem; }
+.repair-status { display: inline-block; padding: .25rem .75rem; border-radius: 100px; background: #e2f5f4; color: #175855; font-weight: 650; }
+.job-index li { border-top: 1px solid var(--rule); }
+.job-index li a { display: flex; gap: 1rem; justify-content: space-between; align-items: center; padding: 1rem .25rem; text-decoration: none; }
+.job-index li a:hover h3 { text-decoration: underline; }
+.job-index time { display: block; margin-top: .4rem; font-size: .9rem; }
+.repair-form fieldset { min-width: 0; display: grid; gap: .9rem; }
+.repair-form label { display: grid; gap: .35rem; font-weight: 600; }
+.repair-form :is(input:not([type=file]), textarea, select) { width: 100%; padding: .65rem; background: #fff; border: 1px solid #8ba0ad; border-radius: 5px; font: inherit; font-weight: 400; }
+.repair-form textarea { resize: vertical; }
+.repair-form fieldset:disabled { opacity: .7; }
+.photo-tools { gap: .6rem; }
+.photo-tools span { font-size: .9rem; }
+.file-button { position: relative; border: 1px solid var(--navy); border-radius: 5px; padding: .55rem .9rem; overflow: hidden; }
+.file-button input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.file-button:focus-within { outline: 3px solid #1977aa; }
+.repair-thumbs { gap: .6rem; }
+.repair-thumbs img { width: 6.5rem; height: 5rem; object-fit: cover; border-radius: 4px; }
+.repair-thumbs button { cursor: pointer; text-decoration: underline; }
+.repair-error { color: #962c24; }
+.repair-timeline li { border-left: 2px solid var(--aqua); padding: 0 0 1.5rem 1rem; }
+.repair-timeline li:last-child { padding-bottom: 0; }
+.repair-timeline time { font-size: .9rem; }
+.repair-timeline p { white-space: pre-wrap; margin: .4rem 0 .7rem; }
+@media (max-width: 760px) { .job-columns { grid-template-columns: 1fr; gap: 0; } .job-index li a { align-items: flex-start; flex-wrap: wrap; } }
+
+.repair-camera {
+  margin: auto;
+  width: min(36rem, 94vw);
+  max-height: 94dvh;
+  overflow: auto;
+  padding: clamp(1rem, 3vw, 1.6rem);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: white;
+  color: var(--ink);
+}
+.repair-camera::backdrop { background: rgb(10 26 42 / 72%); }
+.repair-camera :is(video, canvas):not([hidden]) {
+  display: block;
+  width: 100%;
+  max-height: 58dvh;
+  object-fit: contain;
+  background: #112135;
+  border-radius: 6px;
+}
+.repair-camera .photo-controls, .repair-camera p { margin-top: 1rem; }
+.photo-controls button { cursor: pointer; }
+.photo-controls button:disabled { cursor: default; opacity: .55; }

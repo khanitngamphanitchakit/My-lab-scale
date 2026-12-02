@@ -1,21 +1,17 @@
 "use server";
 
-import { createHash, timingSafeEqual } from "node:crypto";
 import { redirect } from "next/navigation";
 import { adminSession } from "./session";
-
-function digest(value: string) {
-  return createHash("sha256").update(value).digest();
-}
+import { verifyPassword } from "../../lib/admin-db.mjs";
 
 export async function login(form: FormData) {
   const supplied = form.get("password");
-  const expected = process.env.ADMIN_PASSWORD;
-  if (!expected || typeof supplied !== "string" || !timingSafeEqual(digest(supplied), digest(expected))) {
+  const credential = typeof supplied === "string" && await verifyPassword(supplied);
+  if (!credential) {
     redirect("/admin?error=1");
   }
   const session = await adminSession();
-  session.admin = true;
+  session.credential = credential;
   await session.save();
   redirect("/admin");
 }
