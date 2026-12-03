@@ -7,12 +7,12 @@ export const documentFields = {
 export const additionalFields = { delivery: "กำหนดส่งสินค้า / ส่งมอบ", promotion: "โปรโมชั่น", warranty: "การรับประกัน", notes: "หมายเหตุ" };
 export const lineFields = { description: "รายการซ่อม / รายละเอียด", quantity: "จำนวน", unit: "หน่วย", price: "ราคา/หน่วย", percent: "ส่วนลด %", discount: "ส่วนลดบาท" };
 export type QuoteLine = Record<keyof typeof lineFields, string>;
-export type Quotation = Record<keyof typeof contactFields | keyof typeof documentFields | keyof typeof additionalFields | "discount", string> & { lines: QuoteLine[] };
+export type Quotation = Record<keyof typeof contactFields | keyof typeof documentFields | keyof typeof additionalFields | "discount", string> & { lines: QuoteLine[]; vatEnabled?: boolean };
 export type QuoteVersion = { version: number; quote: Quotation };
 export const emptyLine = (): QuoteLine => ({description:"", quantity:"1", unit:"งาน", price:"", percent:"", discount:""});
 export function newQuotation(company: string, number: string, date: string): Quotation {
   return {company, number, date, recipient:"", department:"", address:"", phone:"", email:"", author:"", seller:"",
-    validity:"", payment:"", delivery:"", promotion:"", warranty:"", notes:"", discount:"", lines:[]};
+    validity:"", payment:"", delivery:"", promotion:"", warranty:"", notes:"", discount:"", lines:[], vatEnabled:true};
 }
 
 export function parseQuotation(raw: string): QuoteVersion | null {
@@ -20,8 +20,10 @@ export function parseQuotation(raw: string): QuoteVersion | null {
     const {version, quote} = JSON.parse(raw);
     if (!Number.isSafeInteger(version) || version < 0 || !quote || !Array.isArray(quote.lines)) return null;
     const base = newQuotation("", "", "");
+    if (quote.vatEnabled !== undefined && typeof quote.vatEnabled !== "boolean") return null;
+    base.vatEnabled = quote.vatEnabled ?? true;
     for (const key of Object.keys(base) as (keyof Quotation)[]) {
-      if (key === "lines") continue;
+      if (key === "lines" || key === "vatEnabled") continue;
       if (typeof quote[key] !== "string" || quote[key].length > 3000) return null;
       base[key] = quote[key].trim();
     }
@@ -63,7 +65,7 @@ export function calculateQuote(quote: Quotation) {
   const discount = hundredths(quote.discount || "0");
   if (!Number.isFinite(discount) || discount > subtotal) return null;
   const base = subtotal - discount;
-  const vat = Math.floor((base * 7 + 50) / 100);
+  const vat = quote.vatEnabled === false ? 0 : Math.floor((base * 7 + 50) / 100);
   return { amounts, subtotal, discount, base, vat, total: base + vat };
 }
 const currency = new Intl.NumberFormat("th-TH", {minimumFractionDigits:2, maximumFractionDigits:2});

@@ -26,7 +26,7 @@ export function QuotationProvider({initial, children}: {initial: QuoteVersion; c
   </QuoteContext.Provider>;
 }
 
-type Fields = Partial<Record<Exclude<keyof Quotation,"lines">,string>>;
+type Fields = Partial<Record<Exclude<keyof Quotation,"lines"|"vatEnabled">,string>>;
 export function IntakeContactFields() {
   return <details className="job-reference"><summary>ข้อมูลติดต่อลูกค้าสำหรับใบเสนอราคา</summary>
     {Object.entries(contactFields).filter(([key]) => key !== "company").map(([key,label]) =>
@@ -53,7 +53,7 @@ function QuotePaper({quote}: {quote: Quotation}) {
         <td>{line.price}</td><td>{line.percent || "0"}</td><td>{line.discount || "0"}</td><td>{totals ? money(totals.amounts[i]) : "—"}</td></tr>)}</tbody>
     </table>
     <div className="quote-bottom"><div>{facts(additionalFields)}</div>
-      {totals && <dl>{[["รวม",totals.subtotal],["ส่วนลดท้ายเอกสาร",totals.discount],["มูลค่าสินค้า",totals.base],["ภาษีมูลค่าเพิ่ม 7%",totals.vat],["ยอดสุทธิ",totals.total]].map(([label,value]) =>
+      {totals && <dl>{[["รวม",totals.subtotal],["ส่วนลดท้ายเอกสาร",totals.discount],["มูลค่าสินค้า",totals.base],[quote.vatEnabled === false ? "ไม่คิด VAT" : "ภาษีมูลค่าเพิ่ม 7%",totals.vat],["ยอดสุทธิ",totals.total]].map(([label,value]) =>
         <div key={label}><dt>{label}</dt><dd>{money(Number(value))}</dd></div>)}</dl>}</div>
     {totals && <p className="quote-words">{bahtWords(totals.total)}</p>}
     <p>บริษัทขอสงวนสิทธิ์ในการเปลี่ยนแปลงราคาอันเนื่องมาจากราคาต้นทุนของสินค้าเปลี่ยนโดยไม่จำเป็นต้องแจ้งให้ทราบล่วงหน้า</p>
@@ -102,8 +102,10 @@ export function QuotationPanel({job, editable}: {job:number; editable:boolean}) 
       </fieldset>)}
       <button type="button" className="ghost-button" onClick={()=>change({...quote,lines:[...quote.lines,emptyLine()]})}>+ เพิ่มรายการซ่อม</button>
       <label>ส่วนลดท้ายเอกสาร (บาท)<input type="number" min="0" step="0.01" value={quote.discount} onChange={e=>change({...quote,discount:e.target.value})} /></label>
+      <label className="quote-vat"><input type="checkbox" checked={quote.vatEnabled ?? true}
+        onChange={e => change({...quote, vatEnabled:e.target.checked})} />คิด VAT 7%</label>
       <details><summary>การส่งมอบ โปรโมชั่น การรับประกัน และหมายเหตุ</summary>{fields(additionalFields)}</details>
-      {totals ? <p>ก่อนภาษี {money(totals.base)} · VAT 7% {money(totals.vat)} · <strong>ยอดสุทธิ {money(totals.total)} บาท</strong></p> :
+      {totals ? <p>หลังหักส่วนลด {money(totals.base)} · {quote.vatEnabled === false ? "ไม่คิด VAT" : `VAT 7% ${money(totals.vat)}`} · <strong>ยอดสุทธิ {money(totals.total)} บาท</strong></p> :
         <p role="status">กรอกจำนวนและราคาให้ครบ โดยส่วนลดต้องไม่เกินมูลค่ารายการ</p>}
       <div className="page-actions"><button className="button" type="button" disabled={!dirty || busy} onClick={save}>บันทึกใบเสนอราคา</button>
         <span role="status">{dirty && (!message || message === "บันทึกใบเสนอราคาแล้ว") ? "มีข้อมูลรอบันทึก" : message}</span></div>
