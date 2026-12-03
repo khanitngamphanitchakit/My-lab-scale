@@ -42,6 +42,10 @@ export function canSet(actor: Operator, status: string) {
 export function canManageIntake(actor: Operator) {
   return actor.owner || actor.roles.includes("cs");
 }
+
+export function canEditQuotation(actor: Operator) {
+  return actor.owner || actor.roles.some(role => ["cs", "technician", "sales"].includes(role));
+}
 export function availableStatuses(actor: Operator, current: string) {
   const stage = stageOf(current);
   if (!stage || (!actor.owner && current === "ปิดงานแล้ว")) return [];

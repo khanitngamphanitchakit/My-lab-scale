@@ -1,7 +1,10 @@
 import "server-only";
 import { database } from "../../../lib/admin-db.mjs";
 import { allowedChange, canManageIntake, canRecordEstimate, correctionTargets, handoffAfter, waitingStatus, type Operator } from "./permissions";
-import { workflow } from "./model";
+import { jobNumber, workflow } from "./model";
+import { newQuotation, type Quotation, type QuoteVersion } from "./quotation";
+import { canEditQuotation } from "./permissions";
+import type { Transaction } from "@libsql/client";
 
 let initialization: Promise<unknown> | undefined;
 async function repairDatabase() {
@@ -23,6 +26,8 @@ async function repairDatabase() {
     `CREATE TABLE IF NOT EXISTS repair_estimates (
       update_id INTEGER PRIMARY KEY REFERENCES repair_updates(id),
       amount_satang INTEGER NOT NULL CHECK (amount_satang >= 0))`,
+    `CREATE TABLE IF NOT EXISTS repair_quotations (job_id INTEGER PRIMARY KEY REFERENCES repair_jobs(id),
+      version INTEGER NOT NULL, contents TEXT NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS repair_actors (
       update_id INTEGER PRIMARY KEY REFERENCES repair_updates(id), username TEXT NOT NULL, roles TEXT NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS repair_overrides (update_id INTEGER PRIMARY KEY REFERENCES repair_updates(id))`,
@@ -65,7 +70,7 @@ export async function listJobs() {
 
 export async function readJob(id: number) {
   const db = await repairDatabase();
-  const [jobs, entries, photos, customerUpdates] = await db.batch([
+  const [jobs, entries, photos, customerUpdates, quotations] = await db.batch([
     {sql: summary + " WHERE j.id = ?", args: [id]},
     {sql: `SELECT u.id,u.status,u.note,u.created_at,r.kind,r.reference,a.username,e.amount_satang,
            EXISTS (SELECT 1 FROM repair_overrides o WHERE o.update_id=u.id) AS is_override FROM repair_updates u
@@ -77,12 +82,15 @@ export async function readJob(id: number) {
     {sql: `SELECT c.*, (SELECT json_group_array(photo_id) FROM repair_customer_pictures
            WHERE revision=c.id) AS pictures FROM repair_customer_updates c
            WHERE c.job_id=? ORDER BY c.id DESC`, args: [id]},
+    {sql:"SELECT version,contents FROM repair_quotations WHERE job_id=?", args:[id]},
   ], "read");
   if (!jobs.rows.length) return null;
   const revisions = customerUpdates.rows.map(row => ({
     ...row, photoIds: JSON.parse(String(row.pictures))
   })) as unknown as CustomerUpdate[];
-  return { job: jobs.rows[0] as unknown as RepairJob, entries: entries.rows as unknown as Entry[],
+  const saved = quotations.rows[0];
+  const quotation: QuoteVersion | null = saved ? {version:Number(saved.version), quote:JSON.parse(String(saved.contents))} : null;
+  return { quotation, job: jobs.rows[0] as unknown as RepairJob, entries: entries.rows as unknown as Entry[],
     photos: photos.rows as unknown as Photo[], revisions };
 }
 
@@ -127,7 +135,32 @@ export async function readPhoto(id: number) {
 }
 
 type RepairInput = { job: number; latest: number; customer: string; equipment: string; serial: string;
-  status: string; note: string; key: string; photos: Buffer[]; kind: string; reference: string; estimateSatang?: number | null };
+  status: string; note: string; key: string; photos: Buffer[]; kind: string; reference: string; estimateSatang?: number | null;
+  quotation?: QuoteVersion | null; contact?: Pick<Quotation,"recipient"|"department"|"address"|"phone"|"email"> };
+
+async function writeQuote(tx: Transaction, job: number, {version, quote}: QuoteVersion) {
+  const args = [JSON.stringify(quote), job, version];
+  const result = version === 0
+    ? await tx.execute({sql:`INSERT INTO repair_quotations(contents,job_id,version)
+        SELECT ?,id,1 FROM active_repair_jobs WHERE id=? ON CONFLICT(job_id) DO NOTHING`,args:args.slice(0,2)})
+    : await tx.execute({sql:`UPDATE repair_quotations SET contents=?,version=version+1
+        WHERE job_id=? AND version=? AND job_id IN (SELECT id FROM active_repair_jobs)`,args});
+  return result.rowsAffected === 1;
+}
+
+export async function saveQuotation(actor: Operator, job: number, data: QuoteVersion) {
+  const tx = await (await repairDatabase()).transaction("write");
+  try {
+    if (!actor.owner) {
+      const staff = await tx.execute({sql:"SELECT roles FROM staff_accounts WHERE username=? AND active=1",args:[actor.username]});
+      actor = {...actor,roles:JSON.parse(String(staff.rows[0]?.roles ?? "[]"))};
+    }
+    if (!canEditQuotation(actor)) return "บัญชีนี้ไม่มีสิทธิ์แก้ไขใบเสนอราคา";
+    if (!await writeQuote(tx,job,data)) return "ใบเสนอราคามีการเปลี่ยนแปลง กรุณาโหลดข้อมูลล่าสุด";
+    await tx.commit();
+    return null;
+  } finally { tx.close(); }
+}
 
 type IntakeFields = Pick<RepairInput, "customer" | "equipment" | "serial" | "note" | "reference">;
 
@@ -195,6 +228,15 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
       const result = await tx.execute({sql: "INSERT INTO repair_jobs(customer,equipment,serial) VALUES (?,?,?)",
         args: [input.customer, input.equipment, input.serial]});
       jobId = Number(result.lastInsertRowid);
+      if (input.contact && Object.values(input.contact).some(Boolean)) {
+        const date = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok"}).format(new Date());
+        const quote = {...newQuotation(input.customer,"QT-"+jobNumber(jobId),date), ...input.contact};
+        await writeQuote(tx,jobId,{version:0,quote});
+      }
+    }
+    if (input.quotation) {
+      if (!current || correction || !canEditQuotation(actor)) return "forbidden";
+      if (!await writeQuote(tx,jobId,input.quotation)) return null;
     }
     const entry = await tx.execute({sql: "INSERT INTO repair_updates(job_id,request_key,status,note) VALUES (?,?,?,?)",
       args: [jobId, input.key, input.status, input.note]});
