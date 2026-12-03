@@ -3,13 +3,15 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
-import { maxPhotos, statuses } from "./model";
+import { maxPhotos, stageOf, workflow } from "./model";
 import { preparePhoto } from "./photo";
 import { RepairCamera } from "./camera";
 
 
-export function RepairForm({ job = 0, latest = 0, status = statuses[0] }: { job?: number; latest?: number; status?: string }) {
+export function RepairForm({ job = 0, latest = 0, status = workflow[0].options[0] }: { job?: number; latest?: number; status?: string }) {
   const router = useRouter();
+  const [stageTitle, setStageTitle] = useState((stageOf(status) ?? workflow[0]).title);
+  const stage = workflow.find(item => item.title === stageTitle)!;
   const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
   const [cameraOpen, setCameraOpen] = useState(false);
   const urls = useRef(new Set<string>());
@@ -58,7 +60,6 @@ export function RepairForm({ job = 0, latest = 0, status = statuses[0] }: { job?
     data.set("latest", String(latest));
     requestKey.current ||= Array.from(crypto.getRandomValues(new Uint8Array(18)), n => n.toString(16).padStart(2, "0")).join("");
     data.set("key", requestKey.current);
-    if (!job) data.set("status", statuses[0]);
     for (const photo of photos) data.append("photos", photo.file);
     setBusy("กำลังบันทึก…");
     setError("");
@@ -79,10 +80,21 @@ export function RepairForm({ job = 0, latest = 0, status = statuses[0] }: { job?
         <label>ชื่อเครื่อง / รุ่น<input name="equipment" required maxLength={150} /></label>
         <label>หมายเลขเครื่อง (ถ้ามี)<input name="serial" maxLength={100} /></label>
       </>}
-      {job > 0 && <label>สถานะงานซ่อม<select name="status" defaultValue={status}>{statuses.map(s => <option key={s}>{s}</option>)}</select></label>}
+      {job > 0 && <label>ขั้นตอนงาน<select value={stageTitle} onChange={event => setStageTitle(event.target.value)}>
+        {workflow.map((item, i) => <option key={item.title} value={item.title}>{i + 1}. {item.title}</option>)}
+      </select></label>}
+      <div className="stage-guide"><strong>{stage.role}</strong><p>{stage.activity}</p></div>
+      <label>สถานะงานซ่อม<select key={stageTitle} name="status" defaultValue={stage.options.includes(status) ? status : stage.options[0]}>
+        {stage.options.map(option => <option key={option}>{option}</option>)}
+      </select></label>
       <label>{job ? "รายละเอียดที่ซ่อมสำหรับลูกค้า" : "อาการที่แจ้งเมื่อรับเครื่อง"}
         <textarea name="note" required maxLength={3000} rows={4} placeholder={job ? "ระบุสิ่งที่ตรวจพบ งานที่ทำ และขั้นตอนถัดไป" : "เช่น เครื่องชั่งเปิดติด แต่น้ำหนักแสดงผลไม่คงที่"} />
       </label>
+      <details className="job-reference" key={stageTitle + "-reference"}>
+        <summary>บันทึกเอกสารหรือการติดต่อ (ถ้ามี)</summary>
+        <label>ประเภท<select name="kind">{stage.records.map(kind => <option key={kind}>{kind}</option>)}</select></label>
+        <label>เลขที่หรือรายละเอียดอ้างอิง<input name="reference" maxLength={200} /></label>
+      </details>
       <div className="photo-tools"><strong>รูปประกอบ</strong><span>สูงสุด 4 รูปต่อบันทึก</span></div>
       <div className="photo-controls">
         <button type="button" className="file-button" disabled={photos.length >= maxPhotos} onClick={() => { setError(""); setCameraOpen(true); }}>ถ่ายรูป</button>

@@ -15,13 +15,15 @@ async function repairDatabase() {
     `CREATE TABLE IF NOT EXISTS repair_photos (
       id INTEGER PRIMARY KEY, update_id INTEGER NOT NULL REFERENCES repair_updates(id), image BLOB NOT NULL)`,
     "CREATE INDEX IF NOT EXISTS repair_photos_update ON repair_photos(update_id)",
+    `CREATE TABLE IF NOT EXISTS repair_references (
+      update_id INTEGER PRIMARY KEY REFERENCES repair_updates(id), kind TEXT NOT NULL, reference TEXT NOT NULL)`,
   ], "write").catch(error => { initialization = undefined; throw error; });
   await initialization;
   return db;
 }
 
 export type RepairJob = { id: number; customer: string; equipment: string; serial: string; status: string; updated: string };
-type Entry = { id: number; status: string; note: string; created_at: string };
+type Entry = { id: number; status: string; note: string; created_at: string; kind: string | null; reference: string | null };
 type Photo = { id: number; update_id: number };
 
 const summary = `SELECT j.*, u.status, u.created_at AS updated FROM repair_jobs j
@@ -36,7 +38,8 @@ export async function readJob(id: number) {
   const db = await repairDatabase();
   const [jobs, entries, photos] = await db.batch([
     {sql: summary + " WHERE j.id = ?", args: [id]},
-    {sql: "SELECT id,status,note,created_at FROM repair_updates WHERE job_id=? ORDER BY id DESC", args: [id]},
+    {sql: `SELECT u.id,u.status,u.note,u.created_at,r.kind,r.reference FROM repair_updates u
+           LEFT JOIN repair_references r ON r.update_id=u.id WHERE u.job_id=? ORDER BY u.id DESC`, args: [id]},
     {sql: `SELECT p.id,p.update_id FROM repair_photos p JOIN repair_updates u ON u.id=p.update_id
            WHERE u.job_id=? ORDER BY p.id`, args: [id]},
   ], "read");
@@ -51,7 +54,7 @@ export async function readPhoto(id: number) {
 }
 
 type RepairInput = { job: number; latest: number; customer: string; equipment: string; serial: string;
-  status: string; note: string; key: string; photos: Buffer[] };
+  status: string; note: string; key: string; photos: Buffer[]; kind: string; reference: string };
 
 export async function saveRepair(input: RepairInput) {
   const db = await repairDatabase();
@@ -70,6 +73,10 @@ export async function saveRepair(input: RepairInput) {
     }
     const entry = await tx.execute({sql: "INSERT INTO repair_updates(job_id,request_key,status,note) VALUES (?,?,?,?)",
       args: [jobId, input.key, input.status, input.note]});
+    if (input.reference) {
+      await tx.execute({sql: "INSERT INTO repair_references(update_id,kind,reference) VALUES (?,?,?)",
+        args: [Number(entry.lastInsertRowid), input.kind, input.reference]});
+    }
     for (const image of input.photos) {
       await tx.execute({sql: "INSERT INTO repair_photos(update_id,image) VALUES (?,?)", args: [Number(entry.lastInsertRowid),image]});
     }
