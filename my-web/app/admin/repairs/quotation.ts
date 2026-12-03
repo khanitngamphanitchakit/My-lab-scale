@@ -42,7 +42,7 @@ export function parseQuotation(raw: string): QuoteVersion | null {
     }
     if (!base.company || !base.number || !/^\d{4}-\d{2}-\d{2}$/.test(base.date) ||
         !Number.isFinite(Date.parse(base.date)) || new Date(base.date).toISOString().slice(0,10) !== base.date ||
-        base.lines.some(row => !row.description || !row.unit) || !calculateQuote(base)) return null;
+        base.lines.some(row => !row.description || (!row.unit && !isFlatFee(row))) || !calculateQuote(base)) return null;
     return {version, quote:base};
   } catch { return null; }
 }
@@ -53,6 +53,9 @@ function hundredths(value: string) {
   return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
 }
 const maxSatang = 99999999999999;
+export function isFlatFee(line: QuoteLine) {
+  return hundredths(line.quantity) === 0;
+}
 export function calculateQuote(quote: Quotation) {
   const amounts: number[] = [];
   let subtotal = 0;
@@ -60,9 +63,10 @@ export function calculateQuote(quote: Quotation) {
   for (const line of quote.lines) {
     const quantity = hundredths(line.quantity), price = hundredths(line.price);
     const percent = hundredths(line.percent || "0"), discount = hundredths(line.discount || "0");
-    if (![quantity,price,percent,discount].every(Number.isFinite) || quantity <= 0 || percent > 10000) return null;
+    if (![quantity,price,percent,discount].every(Number.isFinite) || percent > 10000) return null;
     // Keep fractional quantities and percentage discounts exact until rounding the line to satang.
-    const numerator = BigInt(quantity) * BigInt(price) * BigInt(10000 - percent);
+    const billableQuantity = quantity === 0 ? 100 : quantity; // A zero quantity charges the entered flat fee once.
+    const numerator = BigInt(billableQuantity) * BigInt(price) * BigInt(10000 - percent);
     const net = Number((numerator + BigInt(500000)) / BigInt(1000000)) - discount;
     if (net < 0 || net > maxSatang - subtotal) return null;
     amounts.push(net);
