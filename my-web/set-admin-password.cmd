@@ -6,3 +6,4 @@ call npm.cmd run admin:password
 set "result=%errorlevel%"
 pause
 exit /b %result%
+
