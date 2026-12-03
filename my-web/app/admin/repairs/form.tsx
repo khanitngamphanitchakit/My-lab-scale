@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "r
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
 import { maxPhotos, stageOf, workflow } from "./model";
-import { availableStatuses, correctionTargets, handoffAfter, type Operator } from "./permissions";
+import { availableStatuses, canRecordEstimate, correctionTargets, handoffAfter, type Operator } from "./permissions";
 import { preparePhoto } from "./photo";
 import { RepairCamera } from "./camera";
 
@@ -16,6 +16,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
   const options = actor.owner ? stage.options : availableStatuses(actor,status);
   const [chosen, setChosen] = useState(status);
   const selectedStatus = options.includes(chosen) ? chosen : options[0];
+  const technicianEntry = job > 0 && canRecordEstimate(actor, status, selectedStatus);
   const next = handoffAfter.indexOf(selectedStatus) + 1;
   const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -106,9 +107,12 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
       <label>สถานะงานซ่อม<select key={stageTitle} name="status" value={selectedStatus} onChange={event => setChosen(event.target.value)}>
         {options.map(option => <option key={option}>{option}</option>)}
       </select></label>}
-      <label>{job ? "รายละเอียดงานซ่อมภายใน" : "อาการที่แจ้งเมื่อรับเครื่อง"}
-        <textarea name="note" required maxLength={3000} rows={4} placeholder={job ? "ระบุสิ่งที่ตรวจพบ งานที่ทำ และขั้นตอนถัดไป" : "เช่น เครื่องชั่งเปิดติด แต่น้ำหนักแสดงผลไม่คงที่"} />
+      <label>{technicianEntry ? "รายละเอียดที่ต้องซ่อม / อาการ" : job ? "รายละเอียดงานซ่อมภายใน" : "อาการที่แจ้งเมื่อรับเครื่อง"}
+        <textarea name="note" required maxLength={3000} rows={4} placeholder={technicianEntry ? "อธิบายอาการที่ตรวจพบและงานที่ต้องซ่อม" : job ? "ระบุสิ่งที่ตรวจพบ งานที่ทำ และขั้นตอนถัดไป" : "เช่น เครื่องชั่งเปิดติด แต่น้ำหนักแสดงผลไม่คงที่"} />
       </label>
+      {technicianEntry && <label>จำนวนเงินสำหรับใบเสนอราคา (บาท)
+        <input type="number" inputMode="decimal" name="estimateAmount" min="0" max="999999999999.99" step="0.01" placeholder="เช่น 1,500.00" />
+      </label>}
       <details className="job-reference" key={stageTitle + "-reference"}>
         <summary>บันทึกเอกสารหรือการติดต่อ (ถ้ามี)</summary>
         <label>ประเภท<select name="kind">{stage.records.map(kind => <option key={kind}>{kind}</option>)}</select></label>

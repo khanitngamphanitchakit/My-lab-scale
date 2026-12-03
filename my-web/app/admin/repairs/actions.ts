@@ -63,6 +63,15 @@ export async function recordRepair(form: FormData) {
   const reference = field("reference");
   const note = field("note");
   const key = field("key");
+  const amount = field("estimateAmount");
+  let estimateSatang: number | null = null;
+  if (amount) {
+    if (!/^(?:\d{1,12}(?:\.\d{0,2})?|\.\d{1,2})$/.test(amount)) {
+      return { error: "กรุณากรอกจำนวนเงินเป็นบาท ตั้งแต่ 0 ถึง 999,999,999,999.99 และมีทศนิยมไม่เกิน 2 ตำแหน่ง" };
+    }
+    const [baht, fraction = ""] = amount.split(".");
+    estimateSatang = Number(baht) * 100 + Number(fraction.padEnd(2, "0"));
+  }
   if (!Number.isSafeInteger(job) || job < 0 || !Number.isSafeInteger(latest) || latest < 0 ||
       (job > 0 && !latest) || !/^[a-f0-9-]{36}$/i.test(key)) return { error: "กรุณาเปิดใบงานอีกครั้ง" };
   if (!job && (!customer || !equipment || customer.length > 150 || equipment.length > 150 || serial.length > 100)) {
@@ -87,7 +96,7 @@ export async function recordRepair(form: FormData) {
       return { error: "อ่านรูปภาพไม่ได้ กรุณาเลือกรูปอีกครั้ง" };
     }
   }
-  const id = await saveRepair({ job, latest, customer, equipment, serial, status, note, key, photos, kind, reference },actor,field("handoff") === "on",field("correction") === "1");
+  const id = await saveRepair({ job, latest, customer, equipment, serial, status, note, key, photos, kind, reference, estimateSatang },actor,field("handoff") === "on",field("correction") === "1");
   if (id === "forbidden") return {error:"บัญชีนี้ไม่มีสิทธิ์บันทึกสถานะหรือส่งต่อใบงานในขั้นตอนนี้"};
   if (!id) return { error: "ใบงานนี้มีการอัปเดตจากอีกหน้าต่าง กรุณาโหลดข้อมูลล่าสุดก่อนบันทึก" };
   revalidatePath("/admin");
