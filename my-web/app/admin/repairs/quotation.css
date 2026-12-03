@@ -12,7 +12,7 @@
 .quote-editor > button { justify-self: start; }
 .quotation-paper { display: none; }
 
-@page { size: A4 portrait; margin: 12mm; }
+@page mls-quotation { size: A4 portrait; margin: 12mm; }
 @media print {
   body:has(.quotation-paper) *:not(.quotation-paper):not(.quotation-paper *):not(:has(.quotation-paper)) { display: none !important; }
   html:has(.quotation-paper), body:has(.quotation-paper), body :has(.quotation-paper) {
@@ -20,7 +20,7 @@
     height: auto !important; min-height: 0 !important; width: auto !important; max-width: none !important;
     margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: white !important;
   }
-  .quotation-paper { display: block; font: 10pt/1.48 Tahoma,"Leelawadee UI",sans-serif; color: #111; overflow-wrap: anywhere; }
+  .quotation-paper { display: block; page: mls-quotation; font: 10pt/1.48 Tahoma,"Leelawadee UI",sans-serif; color: #111; overflow-wrap: anywhere; }
   .quotation-paper p, .quotation-paper dl, .quotation-paper dd { margin: 0; }
   .quotation-paper .quote-letterhead { display: flex; gap: 6mm; align-items: center; padding-bottom: 3mm; border-bottom: 1pt solid #38663a; }
   .quote-letterhead img { object-fit: contain; }

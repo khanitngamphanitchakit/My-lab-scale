@@ -2,7 +2,7 @@ import "server-only";
 import { database } from "../../../lib/admin-db.mjs";
 import { allowedChange, canManageIntake, canRecordEstimate, correctionTargets, handoffAfter, waitingStatus, type Operator } from "./permissions";
 import { jobNumber, workflow } from "./model";
-import { newQuotation, type Quotation, type QuoteVersion } from "./quotation";
+import { calculateQuote, newQuotation, type Quotation, type QuoteVersion } from "./quotation";
 import { canEditQuotation } from "./permissions";
 import type { Transaction } from "@libsql/client";
 
@@ -240,9 +240,18 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     }
     const entry = await tx.execute({sql: "INSERT INTO repair_updates(job_id,request_key,status,note) VALUES (?,?,?,?)",
       args: [jobId, input.key, input.status, input.note]});
-    if (input.estimateSatang != null) {
+    let estimateSatang = input.estimateSatang;
+    if (estimateSatang == null && current && !correction && canRecordEstimate(actor,current,input.status)) {
+      let quote = input.quotation?.quote;
+      if (!quote) {
+        const result = await tx.execute({sql:"SELECT contents FROM repair_quotations WHERE job_id=?", args:[jobId]});
+        if (result.rows.length) quote = JSON.parse(String(result.rows[0].contents)) as Quotation;
+      }
+      if (quote?.lines.length) estimateSatang = calculateQuote(quote)?.base;
+    }
+    if (estimateSatang != null) {
       await tx.execute({sql: "INSERT INTO repair_estimates(update_id,amount_satang) VALUES (?,?)",
-        args: [Number(entry.lastInsertRowid), input.estimateSatang]});
+        args: [Number(entry.lastInsertRowid), estimateSatang]});
     }
     if (correction) await tx.execute({sql: "INSERT INTO repair_overrides(update_id) VALUES (?)", args: [Number(entry.lastInsertRowid)]});
     const auditSql = "INSERT INTO repair_actors(update_id,username,roles) VALUES (?,?,?)";

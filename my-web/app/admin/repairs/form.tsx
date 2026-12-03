@@ -76,7 +76,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
     try {
       const result = await recordRepair(data);
       if (result.error) { setError(result.error); return; }
-      if (quoteToSave && draft) draft.saved(quoteToSave);
+      if (quoteToSave && draft) draft.saved(quoteToSave,draft.version+1);
       router.replace("/admin?job=" + result.id);
       router.refresh();
     } catch {

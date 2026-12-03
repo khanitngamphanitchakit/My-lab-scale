@@ -1,13 +1,14 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
+import Image from "next/image";
 import { recordQuotation } from "./actions";
 import { additionalFields, bahtWords, calculateQuote, contactFields, documentFields, emptyLine, lineFields, money, parseQuotation, type Quotation, type QuoteLine, type QuoteVersion } from "./quotation";
 import "./quotation.css";
 
 type Draft = {
   quote: Quotation; dirty: boolean; version: number;
-  change: (quote: Quotation) => void; saved: (snapshot: Quotation) => void;
+  change: (quote: Quotation) => void; saved: (snapshot: Quotation, version: number) => void;
 };
 const QuoteContext = createContext<Draft | null>(null);
 export const useQuoteDraft = () => useContext(QuoteContext);
@@ -15,7 +16,11 @@ export const useQuoteDraft = () => useContext(QuoteContext);
 export function QuotationProvider({initial, children}: {initial: QuoteVersion; children: ReactNode}) {
   const [quote, change] = useState(initial.quote);
   const [baseline, setBaseline] = useState(initial);
-  const saved = (snapshot: Quotation) => setBaseline(previous => ({version: previous.version + 1, quote:snapshot}));
+  const saved = (snapshot: Quotation, version: number) => setBaseline({version, quote:snapshot});
+  if (initial.version > baseline.version && quote === baseline.quote) {
+    change(initial.quote);
+    setBaseline(initial);
+  }
   return <QuoteContext.Provider value={{quote, change, dirty:quote !== baseline.quote, version:baseline.version, saved}}>
     {children}
   </QuoteContext.Provider>;
@@ -34,7 +39,7 @@ function QuotePaper({quote}: {quote: Quotation}) {
   const facts = (fields: Fields) => <dl>{Object.entries(fields).map(([key,label]) =>
     <div key={key}><dt>{label}</dt><dd>{quote[key as keyof Fields] || "—"}</dd></div>)}</dl>;
   return <article className="quotation-paper" aria-label="ใบเสนอราคาสำหรับพิมพ์">
-    <header className="quote-letterhead"><img src="/logo.png" alt="My Lab Scale" width="115" height="45" />
+    <header className="quote-letterhead"><Image src="/logo.png" alt="My Lab Scale" width={115} height={45} unoptimized loading="eager" />
       <div><strong>บริษัท มาย แล็บ สเกล จำกัด</strong>
         <p>999/71 หมู่ 1 ตำบลสุรนารี อำเภอเมืองนครราชสีมา จังหวัดนครราชสีมา 30000</p>
         <p>โทร. 0863243620, 0882553287 · ko0878718915@gmail.com · salesmylabscale@gmail.com</p>
@@ -77,7 +82,7 @@ export function QuotationPanel({job, editable}: {job:number; editable:boolean}) 
     setBusy(true);
     try {
       const error = await recordQuotation(job,raw);
-      if (!error) saved(quote);
+      if (!error) saved(quote,version+1);
       setMessage(error || "บันทึกใบเสนอราคาแล้ว");
     } catch { setMessage("บันทึกไม่ได้ กรุณาลองอีกครั้ง"); }
     finally { setBusy(false); }
@@ -101,7 +106,7 @@ export function QuotationPanel({job, editable}: {job:number; editable:boolean}) 
       {totals ? <p>ก่อนภาษี {money(totals.base)} · VAT 7% {money(totals.vat)} · <strong>ยอดสุทธิ {money(totals.total)} บาท</strong></p> :
         <p role="status">กรอกจำนวนและราคาให้ครบ โดยส่วนลดต้องไม่เกินมูลค่ารายการ</p>}
       <div className="page-actions"><button className="button" type="button" disabled={!dirty || busy} onClick={save}>บันทึกใบเสนอราคา</button>
-        <span role="status">{dirty ? message || "มีข้อมูลรอบันทึก" : message}</span></div>
+        <span role="status">{dirty && (!message || message === "บันทึกใบเสนอราคาแล้ว") ? "มีข้อมูลรอบันทึก" : message}</span></div>
     </fieldset> : <p>จำนวน {quote.lines.length} รายการ · ยอดสุทธิ {totals ? money(totals.total) : "—"} บาท</p>}
     <QuotePaper quote={quote}/>
   </section>;
