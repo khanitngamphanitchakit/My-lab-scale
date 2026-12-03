@@ -1,0 +1,86 @@
+export const contactFields = {
+  recipient: "เรียน", department: "แผนก", company: "บริษัท / หน่วยงาน", address: "ที่อยู่", phone: "โทรศัพท์", email: "อีเมล / ช่องทางติดต่อ",
+};
+export const documentFields = {
+  date: "วันที่", number: "เลขที่ใบเสนอราคา", author: "ผู้จัดทำใบเสนอราคา", seller: "ฝ่ายขาย", validity: "ยืนราคา", payment: "เงื่อนไขการชำระเงิน",
+};
+export const additionalFields = { delivery: "กำหนดส่งสินค้า / ส่งมอบ", promotion: "โปรโมชั่น", warranty: "การรับประกัน", notes: "หมายเหตุ" };
+export const lineFields = { description: "รายการซ่อม / รายละเอียด", quantity: "จำนวน", unit: "หน่วย", price: "ราคา/หน่วย", percent: "ส่วนลด %", discount: "ส่วนลดบาท" };
+export type QuoteLine = Record<keyof typeof lineFields, string>;
+export type Quotation = Record<keyof typeof contactFields | keyof typeof documentFields | keyof typeof additionalFields | "discount", string> & { lines: QuoteLine[] };
+export type QuoteVersion = { version: number; quote: Quotation };
+export const emptyLine = (): QuoteLine => ({description:"", quantity:"1", unit:"งาน", price:"", percent:"", discount:""});
+export function newQuotation(company: string, number: string, date: string): Quotation {
+  return {company, number, date, recipient:"", department:"", address:"", phone:"", email:"", author:"", seller:"",
+    validity:"", payment:"", delivery:"", promotion:"", warranty:"", notes:"", discount:"", lines:[]};
+}
+
+export function parseQuotation(raw: string): QuoteVersion | null {
+  try {
+    const {version, quote} = JSON.parse(raw);
+    if (!Number.isSafeInteger(version) || version < 0 || !quote || !Array.isArray(quote.lines)) return null;
+    const base = newQuotation("", "", "");
+    for (const key of Object.keys(base) as (keyof Quotation)[]) {
+      if (key === "lines") continue;
+      if (typeof quote[key] !== "string" || quote[key].length > 3000) return null;
+      base[key] = quote[key].trim();
+    }
+    for (const row of quote.lines) {
+      const line = emptyLine();
+      for (const key of Object.keys(lineFields) as (keyof QuoteLine)[]) {
+        if (typeof row?.[key] !== "string" || row[key].length > 3000) return null;
+        line[key] = row[key].trim();
+      }
+      base.lines.push(line);
+    }
+    if (!base.company || !base.number || !/^\d{4}-\d{2}-\d{2}$/.test(base.date) ||
+        !Number.isFinite(Date.parse(base.date)) || new Date(base.date).toISOString().slice(0,10) !== base.date ||
+        base.lines.some(row => !row.description || !row.unit) || !calculateQuote(base)) return null;
+    return {version, quote:base};
+  } catch { return null; }
+}
+
+function hundredths(value: string) {
+  if (!/^\d{1,12}(?:\.\d{1,2})?$/.test(value)) return NaN;
+  const [whole, fraction = ""] = value.split(".");
+  return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+}
+const maxSatang = 99999999999999;
+export function calculateQuote(quote: Quotation) {
+  const amounts: number[] = [];
+  let subtotal = 0;
+  for (const line of quote.lines) {
+    const quantity = hundredths(line.quantity), price = hundredths(line.price);
+    const percent = hundredths(line.percent || "0"), discount = hundredths(line.discount || "0");
+    if (![quantity,price,percent,discount].every(Number.isFinite) || quantity <= 0 || percent > 10000) return null;
+    // Keep fractional quantities and percentage discounts exact until rounding the line to satang.
+    const numerator = BigInt(quantity) * BigInt(price) * BigInt(10000 - percent);
+    const net = Number((numerator + BigInt(500000)) / BigInt(1000000)) - discount;
+    if (net < 0 || net > maxSatang - subtotal) return null;
+    amounts.push(net);
+    subtotal += net;
+  }
+  const discount = hundredths(quote.discount || "0");
+  if (!Number.isFinite(discount) || discount > subtotal) return null;
+  const base = subtotal - discount;
+  const vat = Math.floor((base * 7 + 50) / 100);
+  return { amounts, subtotal, discount, base, vat, total: base + vat };
+}
+const currency = new Intl.NumberFormat("th-TH", {minimumFractionDigits:2, maximumFractionDigits:2});
+export const money = (satang: number) => currency.format(satang / 100);
+
+export function bahtWords(satang: number) {
+  const digits = ["", "หนึ่ง", "สอง", "สาม", "สี่", "ห้า", "หก", "เจ็ด", "แปด", "เก้า"];
+  const places = ["", "สิบ", "ร้อย", "พัน", "หมื่น", "แสน"];
+  function words(n: number, followingMillion = false): string {
+    if (n >= 1000000) return words(Math.floor(n / 1000000)) + "ล้าน" + words(n % 1000000, true);
+    return String(n).split("").map((digit, i, all) => {
+      const d = Number(digit), place = all.length - i - 1;
+      if (!d) return "";
+      if (place === 0 && d === 1 && (i > 0 || followingMillion)) return "เอ็ด";
+      if (place === 1 && d <= 2) return d === 1 ? "สิบ" : "ยี่สิบ";
+      return digits[d] + places[place];
+    }).join("");
+  }
+  return (words(Math.floor(satang / 100)) || "ศูนย์") + "บาท" + (satang % 100 ? words(satang % 100) + "สตางค์" : "ถ้วน");
+}
