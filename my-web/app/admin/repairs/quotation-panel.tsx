@@ -111,6 +111,7 @@ export function QuotationPanel({job, editable}: {job:number; editable:boolean}) 
   }
   return <section id="quotation" className="surface quote-panel">
     <div className="surface-head"><h2>ใบเสนอราคา</h2></div>
+    <div className={editable ? "quote-layout quote-layout-editable" : "quote-layout"}>
     {editable ? <fieldset className="quote-editor" disabled={busy}>
       <details><summary>ข้อมูลลูกค้าและเอกสาร</summary>{fields(contactFields)}{fields(documentFields)}</details>
       <h3>รายการซ่อม</h3>
@@ -128,9 +129,12 @@ export function QuotationPanel({job, editable}: {job:number; editable:boolean}) 
       <button type="button" className="ghost-button" onClick={()=>change({...quote,lines:[...quote.lines,emptyLine()]})}>+ เพิ่มรายการซ่อม</button>
       <label>ส่วนลดท้ายเอกสาร (บาท)<input type="number" min="0" step="0.01" value={quote.discount} onChange={e=>change({...quote,discount:e.target.value})} /></label>
       <details><summary>การส่งมอบ โปรโมชั่น การรับประกัน และหมายเหตุ</summary>{fields(additionalFields)}</details>
-      {!totals && <p role="status">กรอกจำนวนและราคาให้ครบ โดยส่วนลดต้องไม่เกินมูลค่ารายการ</p>}
     </fieldset> : null}
-    <div className="quote-table-preview"><QuoteTable quote={quote}/></div>
+      <div className="quote-preview">
+        {editable && !totals && <p role="status">กรอกจำนวนและราคาให้ครบ โดยส่วนลดต้องไม่เกินมูลค่ารายการ</p>}
+        <div className="quote-table-preview"><QuoteTable quote={quote}/></div>
+      </div>
+    </div>
     <div className="page-actions quote-actions">
       {editable && <button className="button" type="button" disabled={!dirty || busy} onClick={save}>บันทึกใบเสนอราคา</button>}
       <button className="ghost-button" type="button" onClick={() => window.print()}>พิมพ์ใบเสนอราคา</button>

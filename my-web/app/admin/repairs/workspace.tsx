@@ -98,8 +98,8 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
             id: photo.id, label: `รูปที่ ${i + 1} · ${entries.find(entry => entry.id === photo.update_id)?.status ?? ""}`,
           }))} />
       </div> : <div className="job-layout">
+        <QuotationPanel job={id} editable={canEditQuotation(actor)} />
         <div className="job-main">
-          <QuotationPanel job={id} editable={canEditQuotation(actor)} />
           <section className="surface">
             <div className="surface-head">
               <div><h2>ความคืบหน้างานซ่อม</h2><p>ติดตามสถานะตั้งแต่รับแจ้งจนถึงปิดงาน</p></div>
