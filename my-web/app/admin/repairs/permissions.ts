@@ -24,7 +24,7 @@ export function correctionTargets(current: string) {
 }
 
 const rights: Record<string, Role[]> = {
-  "รับเครื่องแล้ว": ["cs"], "ตรวจสภาพภายนอกแล้ว": ["cs"],
+  "รับเครื่องแล้ว": ["cs"],
   "กำลังตรวจอาการ": ["technician"], "วิเคราะห์อาการแล้ว": ["technician"], "รออนุมัติราคา": ["sales"], "อนุมัติราคาแล้ว": ["sales"],
   "ตรวจสต็อก": ["warehouse"], "ขอจัดซื้ออะไหล่": ["warehouse"], "รออะไหล่": ["purchasing"], "ได้รับอะไหล่แล้ว": ["purchasing"], "เบิกอะไหล่แล้ว": ["warehouse"],
   "กำลังซ่อม": ["technician"], "กำลังสอบเทียบ": ["technician"], "ทดสอบหลังซ่อม": ["technician","qc"],
@@ -32,11 +32,15 @@ const rights: Record<string, Role[]> = {
   "นัดรับเอง": ["delivery"], "จัดส่งทางขนส่ง": ["delivery"], "ส่งมอบแล้ว": ["delivery"],
   "ออกใบแจ้งหนี้แล้ว": ["finance"], "รอชำระเงิน": ["finance"], "รับชำระแล้ว": ["finance"], "ปิดงานแล้ว": ["finance"],
 };
-export const handoffAfter = ["ตรวจสภาพภายนอกแล้ว","อนุมัติราคาแล้ว","เบิกอะไหล่แล้ว","ผ่าน QC","นัดส่งมอบแล้ว","ส่งมอบแล้ว","รับชำระแล้ว"];
+export const handoffAfter = ["รับเครื่องแล้ว","อนุมัติราคาแล้ว","เบิกอะไหล่แล้ว","ผ่าน QC","นัดส่งมอบแล้ว","ส่งมอบแล้ว","รับชำระแล้ว"];
 export const waitingStatus = (index: number) => "รอเริ่มขั้นตอน " + workflow[index].title;
 
 export function canSet(actor: Operator, status: string) {
   return (rights[status] ?? []).some(role => actor.owner || actor.roles.includes(role));
+}
+
+export function canManageIntake(actor: Operator, creator: string | null) {
+  return actor.owner || (actor.roles.includes("cs") && actor.username === creator);
 }
 export function availableStatuses(actor: Operator, current: string) {
   const stage = stageOf(current);
