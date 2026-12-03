@@ -18,7 +18,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Link className="brand" href="/" aria-label={`${siteName} หน้าแรก`}>
             <Image src="/logo.png" alt="" width={160} height={48} />{siteName}
           </Link>
-          <Link href="/#palettes">คลังคู่สี</Link>
+          <Link href="/#palettes"></Link>
         </header>
         {children}
       </body>
