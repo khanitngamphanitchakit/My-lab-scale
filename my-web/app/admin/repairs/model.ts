@@ -11,6 +11,7 @@ export const workflow = [
 
 export function stageOf(status: string) {
   if (status === "ตรวจสภาพภายนอกแล้ว") return workflow[0]; // Historical intake records.
+  if (status === "กำลังตรวจอาการ") return workflow[1]; // Older jobs may still be under inspection.
   return workflow.find(stage => stage.options.includes(status) || status === "รอเริ่มขั้นตอน " + stage.title);
 }
 export const maxPhotos = 4;

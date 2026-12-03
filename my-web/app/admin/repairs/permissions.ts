@@ -60,6 +60,12 @@ export function canWork(actor: Operator, current: string) {
   return actor.owner || availableStatuses(actor,current).length > 0;
 }
 
+export function canRecordEstimate(actor: Operator, current: string, target: string) {
+  if (actor.owner) return rights[target]?.includes("technician") ?? false;
+  return actor.roles.includes("technician") &&
+    availableStatuses({ ...actor, roles: ["technician"] }, current).includes(target);
+}
+
 export type QueueFilter = "mine" | "all" | "waiting" | "closed";
 
 export function matchesQueue(actor: Operator, status: string, filter: QueueFilter) {
