@@ -1,4 +1,5 @@
 .quote-panel { min-width: 0; }
+.quote-actions { margin-top: .85rem; align-items: center; }
 .quote-editor, .quote-line { min-width: 0; display: grid; gap: .85rem; border: 0; padding: 0; }
 .quote-editor details { padding: .7rem; border: 1px solid var(--rule); border-radius: .5rem; }
 .quote-editor summary { cursor: pointer; font-weight: 600; }
