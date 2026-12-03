@@ -3,9 +3,25 @@ import { stageOf, workflow } from "./model";
 export const roleNames = {
   cs: "บริการลูกค้า", technician: "ช่างเทคนิค", sales: "ฝ่ายขาย", purchasing: "จัดซื้อ",
   warehouse: "คลังสินค้า", qc: "ควบคุมคุณภาพ (QC)", delivery: "จัดส่ง / รับมอบ", finance: "บัญชีและการเงิน",
+  manager: "ผู้จัดการ",
 };
 export type Role = keyof typeof roleNames;
 export type Operator = { username: string; displayName?: string; owner: boolean; roles: Role[] };
+
+// Earlier releases used the eight department names as shared account IDs.
+export function legacyStaffId(username: string) {
+  return username !== "manager" && Object.hasOwn(roleNames, username);
+}
+
+export function canViewOverview(actor: Operator) {
+  return actor.owner || actor.roles.includes("manager");
+}
+
+export function correctionTargets(current: string) {
+  const stage = stageOf(current);
+  if (!stage || current === "รับชำระแล้ว" || stage === workflow.at(-1)) return [];
+  return workflow.slice(0, workflow.indexOf(stage)).map((_, index) => waitingStatus(index));
+}
 
 const rights: Record<string, Role[]> = {
   "รับเครื่องแล้ว": ["cs"], "ตรวจสภาพภายนอกแล้ว": ["cs"],
