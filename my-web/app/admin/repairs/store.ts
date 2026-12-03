@@ -1,6 +1,6 @@
 import "server-only";
 import { database } from "../../../lib/admin-db.mjs";
-import { allowedChange, canManageIntake, correctionTargets, handoffAfter, waitingStatus, type Operator } from "./permissions";
+import { allowedChange, canManageIntake, canRecordEstimate, correctionTargets, handoffAfter, waitingStatus, type Operator } from "./permissions";
 import { workflow } from "./model";
 
 let initialization: Promise<unknown> | undefined;
@@ -20,6 +20,9 @@ async function repairDatabase() {
       request_key TEXT NOT NULL UNIQUE, status TEXT NOT NULL, note TEXT NOT NULL,
       created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))`,
     "CREATE INDEX IF NOT EXISTS repair_updates_job ON repair_updates(job_id,id)",
+    `CREATE TABLE IF NOT EXISTS repair_estimates (
+      update_id INTEGER PRIMARY KEY REFERENCES repair_updates(id),
+      amount_satang INTEGER NOT NULL CHECK (amount_satang >= 0))`,
     `CREATE TABLE IF NOT EXISTS repair_actors (
       update_id INTEGER PRIMARY KEY REFERENCES repair_updates(id), username TEXT NOT NULL, roles TEXT NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS repair_overrides (update_id INTEGER PRIMARY KEY REFERENCES repair_updates(id))`,
@@ -45,7 +48,7 @@ async function repairDatabase() {
 }
 
 export type RepairJob = { id: number; customer: string; equipment: string; serial: string; status: string; updated: string; latest: number; version: number };
-type Entry = { id: number; is_override: number; status: string; note: string; created_at: string; kind: string | null; reference: string | null; username: string | null };
+type Entry = { id: number; is_override: number; status: string; note: string; created_at: string; kind: string | null; reference: string | null; username: string | null; amount_satang: number | null };
 type Photo = { id: number; update_id: number };
 export type CustomerUpdate = {
   id: number; state: "draft" | "approved"; status: string; message: string;
@@ -64,9 +67,10 @@ export async function readJob(id: number) {
   const db = await repairDatabase();
   const [jobs, entries, photos, customerUpdates] = await db.batch([
     {sql: summary + " WHERE j.id = ?", args: [id]},
-    {sql: `SELECT u.id,u.status,u.note,u.created_at,r.kind,r.reference,a.username,
+    {sql: `SELECT u.id,u.status,u.note,u.created_at,r.kind,r.reference,a.username,e.amount_satang,
            EXISTS (SELECT 1 FROM repair_overrides o WHERE o.update_id=u.id) AS is_override FROM repair_updates u
            LEFT JOIN repair_actors a ON a.update_id=u.id
+           LEFT JOIN repair_estimates e ON e.update_id=u.id
            LEFT JOIN repair_references r ON r.update_id=u.id WHERE u.job_id=? ORDER BY u.id DESC`, args: [id]},
     {sql: `SELECT p.id,p.update_id FROM repair_photos p JOIN repair_updates u ON u.id=p.update_id
            WHERE u.job_id=? ORDER BY p.id`, args: [id]},
@@ -123,7 +127,7 @@ export async function readPhoto(id: number) {
 }
 
 type RepairInput = { job: number; latest: number; customer: string; equipment: string; serial: string;
-  status: string; note: string; key: string; photos: Buffer[]; kind: string; reference: string };
+  status: string; note: string; key: string; photos: Buffer[]; kind: string; reference: string; estimateSatang?: number | null };
 
 type IntakeFields = Pick<RepairInput, "customer" | "equipment" | "serial" | "note" | "reference">;
 
@@ -182,6 +186,7 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
       actor = {...actor,roles:JSON.parse(String(account.rows[0].roles))};
     }
     const nextStage = handoffAfter.indexOf(input.status) + 1;
+    if (input.estimateSatang != null && (correction || !current || !canRecordEstimate(actor,current,input.status))) return "forbidden";
     if (correction) {
       if (!actor.roles.includes("manager") || !current || handoff || !input.note.trim() ||
           !correctionTargets(current).includes(input.status)) return "forbidden";
@@ -193,6 +198,10 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     }
     const entry = await tx.execute({sql: "INSERT INTO repair_updates(job_id,request_key,status,note) VALUES (?,?,?,?)",
       args: [jobId, input.key, input.status, input.note]});
+    if (input.estimateSatang != null) {
+      await tx.execute({sql: "INSERT INTO repair_estimates(update_id,amount_satang) VALUES (?,?)",
+        args: [Number(entry.lastInsertRowid), input.estimateSatang]});
+    }
     if (correction) await tx.execute({sql: "INSERT INTO repair_overrides(update_id) VALUES (?)", args: [Number(entry.lastInsertRowid)]});
     const auditSql = "INSERT INTO repair_actors(update_id,username,roles) VALUES (?,?,?)";
     const roles = JSON.stringify(actor.owner ? ["admin"] : actor.roles);

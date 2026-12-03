@@ -12,6 +12,7 @@ import { Icon } from "../shell";
 import "./workspace.css";
 
 const dayFormat = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium" });
+const baht = new Intl.NumberFormat("th-TH", {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const timeFormat = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit" });
 const stamp = (iso: string) => { const d = new Date(iso); return `${dayFormat.format(d)} · ${timeFormat.format(d)} น.`; };
 
@@ -53,6 +54,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const doneCount = closed ? workflow.length : currentIndex;
     const tone = closed ? "done" : waiting ? "waiting" : "active";
     const latest = entries[0];
+    const estimate = entries.find(entry => entry.amount_satang !== null);
 
     return <section className="repair-work">
       <PageHead title={`เลข Job ${jobNumber(job.id)}`} lead={job.status === waitingStatus(1)
@@ -89,6 +91,13 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
           }))} />
       </div> : <div className="job-layout">
         <div className="job-main">
+          {estimate && estimate.amount_satang !== null && <section className="surface">
+            <h2>ข้อมูลสำหรับใบเสนอราคา</h2>
+            <dl className="job-facts">
+              <div><dt>รายละเอียดที่ต้องซ่อม / อาการ</dt><dd>{estimate.note}</dd></div>
+              <div><dt>ยอดประเมินล่าสุด</dt><dd>{baht.format(estimate.amount_satang / 100)} บาท</dd></div>
+            </dl>
+          </section>}
           <section className="surface">
             <div className="surface-head">
               <div><h2>ความคืบหน้างานซ่อม</h2><p>ติดตามสถานะตั้งแต่รับแจ้งจนถึงปิดงาน</p></div>
@@ -121,6 +130,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
               <div className="timeline-meta"><time dateTime={entry.created_at}>{stamp(entry.created_at)}</time>
                 {entry.username && <span>· {entry.username}</span>}</div>
               <h3>{entry.status}</h3>{!!entry.is_override && <strong>ผู้จัดการย้อนสถานะ</strong>}<p>{entry.note}</p>
+              {entry.amount_satang !== null && <p>จำนวนเงินสำหรับใบเสนอราคา {baht.format(entry.amount_satang / 100)} บาท</p>}
               {entry.reference && <p className="history-reference"><strong>{entry.kind}</strong> · {entry.reference}</p>}
               <div className="repair-thumbs">{photos.filter(p => p.update_id === entry.id).map((photo, i) =>
                 <a key={photo.id} href={`/admin/photos?id=${photo.id}`} target="_blank" rel="noreferrer">
