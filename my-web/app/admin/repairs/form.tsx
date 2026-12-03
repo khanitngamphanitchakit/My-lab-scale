@@ -102,9 +102,10 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
         {workflow.map((item, i) => <option key={item.title} value={item.title}>{i + 1}. {item.title}</option>)}
       </select></label>}
       <div className="stage-guide"><strong>{stage.role}</strong><p>{stage.activity}</p></div>
+      {stage === workflow[0] ? <label>สถานะงานซ่อม<input name="status" value="รับเครื่องแล้ว" readOnly /></label> :
       <label>สถานะงานซ่อม<select key={stageTitle} name="status" value={selectedStatus} onChange={event => setChosen(event.target.value)}>
         {options.map(option => <option key={option}>{option}</option>)}
-      </select></label>
+      </select></label>}
       <label>{job ? "รายละเอียดงานซ่อมภายใน" : "อาการที่แจ้งเมื่อรับเครื่อง"}
         <textarea name="note" required maxLength={3000} rows={4} placeholder={job ? "ระบุสิ่งที่ตรวจพบ งานที่ทำ และขั้นตอนถัดไป" : "เช่น เครื่องชั่งเปิดติด แต่น้ำหนักแสดงผลไม่คงที่"} />
       </label>
@@ -129,7 +130,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
           setPhotos(photos.filter(p => p.url !== url)); urls.current.delete(url); URL.revokeObjectURL(url);
         }} aria-label={`เอารูปที่ ${i + 1} ออก`}>เอาออก</button>
       </div>)}</div>}
-      {next > 0 && <label className="handoff-option" key={selectedStatus}><input type="checkbox" name="handoff" /> ส่งต่อไปขั้น {workflow[next].title} · {workflow[next].role}</label>}
+      {next > 1 && <label className="handoff-option" key={selectedStatus}><input type="checkbox" name="handoff" /> ส่งต่อไปขั้น {workflow[next].title} · {workflow[next].role}</label>}
       {error && <p className="repair-error" role="alert">{error}</p>}
       <button className="button" type="submit">{busy || (job ? "บันทึกภายใน" : "รับเครื่องและออกเลข Job")}</button>
     </fieldset>
