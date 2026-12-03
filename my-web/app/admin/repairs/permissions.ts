@@ -39,8 +39,8 @@ export function canSet(actor: Operator, status: string) {
   return (rights[status] ?? []).some(role => actor.owner || actor.roles.includes(role));
 }
 
-export function canManageIntake(actor: Operator, creator: string | null) {
-  return actor.owner || (actor.roles.includes("cs") && actor.username === creator);
+export function canManageIntake(actor: Operator) {
+  return actor.owner || actor.roles.includes("cs");
 }
 export function availableStatuses(actor: Operator, current: string) {
   const stage = stageOf(current);

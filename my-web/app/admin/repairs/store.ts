@@ -44,7 +44,7 @@ async function repairDatabase() {
   return db;
 }
 
-export type RepairJob = { id: number; customer: string; equipment: string; serial: string; status: string; updated: string; version: number };
+export type RepairJob = { id: number; customer: string; equipment: string; serial: string; status: string; updated: string; latest: number; version: number };
 type Entry = { id: number; is_override: number; status: string; note: string; created_at: string; kind: string | null; reference: string | null; username: string | null };
 type Photo = { id: number; update_id: number };
 export type CustomerUpdate = {
@@ -52,7 +52,7 @@ export type CustomerUpdate = {
   next_step: string; next_date: string; admin_id: number; recorded_at: string; photoIds: number[];
 };
 
-const summary = `SELECT j.*, u.status, u.created_at AS updated FROM active_repair_jobs j
+const summary = `SELECT j.*, u.status, u.id AS latest, u.created_at AS updated FROM active_repair_jobs j
   JOIN repair_updates u ON u.id = (SELECT MAX(id) FROM repair_updates WHERE job_id = j.id)`;
 
 export async function listJobs() {
@@ -131,17 +131,17 @@ export async function changeIntake(actor: Operator, job: number, latest: number,
   const db = await repairDatabase();
   const tx = await db.transaction("write");
   try {
-    const {rows} = await tx.execute({sql: `SELECT j.version, u.id AS first_id, a.username AS creator,
+    const {rows} = await tx.execute({sql: `SELECT j.version, u.id AS first_id,
         (SELECT MAX(id) FROM repair_updates WHERE job_id=j.id) AS latest
       FROM active_repair_jobs j JOIN repair_updates u ON u.job_id=j.id
-      LEFT JOIN repair_actors a ON a.update_id=u.id WHERE j.id=? ORDER BY u.id LIMIT 1`, args:[job]});
+      WHERE j.id=? ORDER BY u.id LIMIT 1`, args:[job]});
     const row = rows[0];
     if (!row) return "ไม่พบใบงานนี้";
     if (!actor.owner) {
       const account = await tx.execute({sql:"SELECT roles FROM staff_accounts WHERE username=? AND active=1", args:[actor.username]});
       actor = {...actor, roles: JSON.parse(String(account.rows[0]?.roles ?? "[]"))};
     }
-    if (!canManageIntake(actor, row.creator === null ? null : String(row.creator))) return "บัญชีนี้ไม่มีสิทธิ์แก้ไขหรือลบใบงานนี้";
+    if (!canManageIntake(actor)) return "บัญชีนี้ไม่มีสิทธิ์แก้ไขหรือลบใบงานนี้";
     if (row.version !== version || row.latest !== latest) return "ใบงานมีการเปลี่ยนแปลง กรุณาโหลดข้อมูลล่าสุดก่อนลองอีกครั้ง";
     if (edit) {
       await tx.execute({sql:"UPDATE repair_jobs SET customer=?,equipment=?,serial=? WHERE id=?", args:[edit.customer,edit.equipment,edit.serial,job]});
