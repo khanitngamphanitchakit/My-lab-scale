@@ -1,6 +1,6 @@
 import "server-only";
 import { database } from "../../../lib/admin-db.mjs";
-import { allowedChange, correctionTargets, handoffAfter, waitingStatus, type Operator } from "./permissions";
+import { allowedChange, canManageIntake, correctionTargets, handoffAfter, waitingStatus, type Operator } from "./permissions";
 import { workflow } from "./model";
 
 let initialization: Promise<unknown> | undefined;
@@ -9,6 +9,12 @@ async function repairDatabase() {
   initialization ??= db.batch([
     `CREATE TABLE IF NOT EXISTS repair_jobs (
       id INTEGER PRIMARY KEY, customer TEXT NOT NULL, equipment TEXT NOT NULL, serial TEXT NOT NULL)`,
+    `CREATE TABLE IF NOT EXISTS repair_intake_changes (
+      job_id INTEGER PRIMARY KEY REFERENCES repair_jobs(id), version INTEGER NOT NULL,
+      deleted INTEGER NOT NULL, changed_by TEXT NOT NULL)`,
+    `CREATE VIEW IF NOT EXISTS active_repair_jobs AS
+      SELECT j.*, COALESCE(c.version,0) AS version FROM repair_jobs j
+      LEFT JOIN repair_intake_changes c ON c.job_id=j.id WHERE COALESCE(c.deleted,0)=0`,
     `CREATE TABLE IF NOT EXISTS repair_updates (
       id INTEGER PRIMARY KEY, job_id INTEGER NOT NULL REFERENCES repair_jobs(id),
       request_key TEXT NOT NULL UNIQUE, status TEXT NOT NULL, note TEXT NOT NULL,
@@ -38,7 +44,7 @@ async function repairDatabase() {
   return db;
 }
 
-export type RepairJob = { id: number; customer: string; equipment: string; serial: string; status: string; updated: string };
+export type RepairJob = { id: number; customer: string; equipment: string; serial: string; status: string; updated: string; version: number };
 type Entry = { id: number; is_override: number; status: string; note: string; created_at: string; kind: string | null; reference: string | null; username: string | null };
 type Photo = { id: number; update_id: number };
 export type CustomerUpdate = {
@@ -46,7 +52,7 @@ export type CustomerUpdate = {
   next_step: string; next_date: string; admin_id: number; recorded_at: string; photoIds: number[];
 };
 
-const summary = `SELECT j.*, u.status, u.created_at AS updated FROM repair_jobs j
+const summary = `SELECT j.*, u.status, u.created_at AS updated FROM active_repair_jobs j
   JOIN repair_updates u ON u.id = (SELECT MAX(id) FROM repair_updates WHERE job_id = j.id)`;
 
 export async function listJobs() {
@@ -84,10 +90,11 @@ export async function saveCustomerReview(job: number, source: number, version: n
   try {
     const check = await tx.execute({
       sql: `SELECT (SELECT MAX(id) FROM repair_updates WHERE job_id=?) AS source,
-                   (SELECT COALESCE(MAX(id),0) FROM repair_customer_updates WHERE job_id=?) AS version`,
-      args: [job, job],
+                   (SELECT COALESCE(MAX(id),0) FROM repair_customer_updates WHERE job_id=?) AS version
+            FROM active_repair_jobs WHERE id=?`,
+      args: [job, job, job],
     });
-    if (check.rows[0].source !== source || check.rows[0].version !== version) {
+    if (check.rows[0]?.source !== source || check.rows[0].version !== version) {
       return "ข้อมูลใบงานเปลี่ยนแล้ว กรุณาโหลดหน้าล่าสุดก่อนบันทึกอีกครั้ง";
     }
     const revision = await tx.execute({
@@ -110,7 +117,8 @@ export async function saveCustomerReview(job: number, source: number, version: n
 
 export async function readPhoto(id: number) {
   const db = await repairDatabase();
-  const result = await db.execute({sql: "SELECT image FROM repair_photos WHERE id=?", args: [id]});
+  const result = await db.execute({sql: `SELECT p.image FROM repair_photos p JOIN repair_updates u ON u.id=p.update_id
+    JOIN active_repair_jobs j ON j.id=u.job_id WHERE p.id=?`, args: [id]});
   return result.rows[0]?.image as ArrayBuffer | undefined;
 }
 
@@ -121,12 +129,14 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
   const db = await repairDatabase();
   const tx = await db.transaction("write");
   try {
-    const seen = await tx.execute({sql: "SELECT job_id FROM repair_updates WHERE request_key=?", args: [input.key]});
-    if (seen.rows.length) return Number(seen.rows[0].job_id);
+    const seen = await tx.execute({sql: `SELECT j.id FROM repair_updates u LEFT JOIN active_repair_jobs j ON j.id=u.job_id
+      WHERE u.request_key=?`, args: [input.key]});
+    if (seen.rows.length) return seen.rows[0].id === null ? null : Number(seen.rows[0].id);
     let jobId = input.job;
     let current: string | null = null;
     if (jobId) {
-      const result = await tx.execute({sql: "SELECT id,status FROM repair_updates WHERE job_id=? ORDER BY id DESC LIMIT 1", args: [jobId]});
+      const result = await tx.execute({sql: `SELECT u.id,u.status FROM repair_updates u JOIN active_repair_jobs j ON j.id=u.job_id
+        WHERE j.id=? ORDER BY u.id DESC LIMIT 1`, args: [jobId]});
       if (result.rows[0]?.id !== input.latest) return null;
       current = String(result.rows[0].status);
     }
@@ -158,9 +168,9 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     for (const image of input.photos) {
       await tx.execute({sql: "INSERT INTO repair_photos(update_id,image) VALUES (?,?)", args: [Number(entry.lastInsertRowid),image]});
     }
-    if (handoff) {
+    if (handoff || nextStage === 1) {
       const next = await tx.execute({sql:"INSERT INTO repair_updates(job_id,request_key,status,note) VALUES (?,?,?,?)",
-        args:[jobId,input.key + ":next",waitingStatus(nextStage),"ส่งงานให้ " + workflow[nextStage].role]});
+        args:[jobId,input.key + ":next",waitingStatus(nextStage),nextStage === 1 ? "ส่งงานให้ช่างเทคนิคตรวจอาการ" : "ส่งงานให้ " + workflow[nextStage].role]});
       await tx.execute({sql:auditSql,args:[Number(next.lastInsertRowid),actor.username,roles]});
     }
     await tx.commit();
