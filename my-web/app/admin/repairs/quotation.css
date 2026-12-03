@@ -14,6 +14,19 @@
 .quote-line legend { font-weight: 600; }
 .quote-editor > button { justify-self: start; }
 .quotation-paper { display: none; }
+.quote-table-preview { overflow-x: auto; margin-top: 1rem; }
+.quote-table-preview .quote-items { min-width: 38rem; font-size: .84rem; }
+.quote-items { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.quote-items :is(th,td) { padding: .25em; border: 1px solid #444; text-align: right; overflow-wrap: anywhere; }
+.quote-items thead th { background: #548235; color: white; text-align: center; }
+.quote-items .quote-item-rows td { vertical-align: top; border-top: 0; border-bottom: 0; }
+.quote-items .quote-item-rows td:first-child, .quote-items .quote-item-rows td:nth-child(4) { text-align: center; }
+.quote-items .quote-item-rows td:nth-child(2) { text-align: left; white-space: pre-line; }
+.quote-items small { display: block; font-size: .8em; }
+.quote-items .quote-terms td { padding-top: 1em; }
+.quote-items .quote-sums { break-inside: avoid; }
+.quote-items .quote-sums th { font-weight: normal; }
+.quote-items .quote-sums tr:last-child > * { font-weight: bold; background: #edf3e8; }
 
 @page mls-quotation { size: A4 portrait; margin: 12mm; }
 @media print {
@@ -36,9 +49,7 @@
   .quotation-paper dd, .quotation-paper td { white-space: pre-line; }
   .quotation-paper table { border-collapse: collapse; width: 100%; font-size: 9pt; margin: 3mm 0; }
   .quotation-paper thead { display: table-header-group; }
-  .quotation-paper th, .quotation-paper td { border: .5pt solid #888; padding: 1mm; text-align: right; }
-  .quotation-paper td:nth-child(2), .quotation-paper th:nth-child(2) { text-align: left; width: 34%; }
-  .quotation-paper th { background: #548235; color: white; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .quotation-paper .quote-items { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .quotation-paper tr, .quote-bottom, .quotation-paper footer { break-inside: avoid; }
   .quote-bottom > dl dd { text-align: right; }
   .quote-words { text-align: right; font-weight: bold; }
