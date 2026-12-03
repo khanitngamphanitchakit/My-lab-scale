@@ -4,6 +4,7 @@ import { logout } from "../actions";
 import { RepairForm } from "./form";
 import { jobNumber, stageOf, workflow } from "./model";
 import { JobQueue } from "./job-queue";
+import { CustomerReview } from "./customer-review";
 import { listJobs, readJob } from "./store";
 import "./workspace.css";
 
@@ -11,7 +12,7 @@ const formatDate = new Intl.DateTimeFormat("th-TH", {
   timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short",
 });
 
-export async function RepairWorkspace({ selected }: { selected?: string }) {
+export async function RepairWorkspace({ selected, customerReview }: { selected?: string; customerReview: boolean }) {
   if (selected === "new") return <section className="repair-work">
     <Link className="repair-back" href="/admin">กลับไปรายการงานซ่อม</Link>
     <h1>เปิดใบงานซ่อม</h1>
@@ -22,7 +23,7 @@ export async function RepairWorkspace({ selected }: { selected?: string }) {
     const id = Number(selected);
     const detail = Number.isSafeInteger(id) && id > 0 ? await readJob(id) : null;
     if (!detail) return <section className="repair-work"><h1>ไม่พบใบงานนี้</h1><Link href="/admin">กลับไปรายการงานซ่อม</Link></section>;
-    const { job, entries, photos } = detail;
+    const { job, entries, photos, revisions } = detail;
     const current = stageOf(job.status);
     return <section className="repair-work">
       <Link className="repair-back" href="/admin">กลับไปรายการงานซ่อม</Link>
@@ -34,7 +35,14 @@ export async function RepairWorkspace({ selected }: { selected?: string }) {
           <span>{index + 1}</span>{step.title}
         </li>)}
       </ol>
-      <div className="job-columns">
+      <nav className="job-views" aria-label="ข้อมูลใบงาน">
+        <Link href={`/admin?job=${id}`} aria-current={!customerReview ? "page" : undefined}>บันทึกภายใน</Link>
+        <Link href={`/admin?job=${id}&view=review`} aria-current={customerReview ? "page" : undefined}>ข้อมูลสำหรับลูกค้า</Link>
+      </nav>
+      {customerReview ? <CustomerReview key={`${id}-${revisions[0]?.id ?? 0}`} job={id} source={entries[0].id}
+        internalStatus={job.status} revisions={revisions} photos={photos.map((photo,i) => ({
+          id: photo.id, label: `รูปที่ ${i+1} · ${entries.find(entry => entry.id === photo.update_id)?.status ?? ""}`,
+        }))} /> : <div className="job-columns">
         <section className="repair-card"><h2>อัปเดตงานซ่อม</h2><RepairForm key={entries[0].id} job={id} latest={entries[0].id} status={job.status} /></section>
         <section className="repair-card"><h2>ประวัติงานซ่อม</h2>
           <ol className="repair-timeline">{entries.map(entry => <li key={entry.id}>
@@ -47,7 +55,7 @@ export async function RepairWorkspace({ selected }: { selected?: string }) {
               </a>)}</div>
           </li>)}</ol>
         </section>
-      </div>
+      </div>}
     </section>;
   }
 

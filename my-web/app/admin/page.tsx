@@ -24,8 +24,8 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
       </section>
     );
   }
-  const { job } = await searchParams;
-  return <RepairWorkspace selected={typeof job === "string" ? job : undefined} />;
+  const { job, view } = await searchParams;
+  return <RepairWorkspace selected={typeof job === "string" ? job : undefined} customerReview={view === "review"} />;
 }
 
 export default function AdminPage(props: PageProps<"/admin">) {
