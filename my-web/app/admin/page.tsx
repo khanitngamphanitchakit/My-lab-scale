@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { RepairWorkspace } from "./repairs/workspace";
 import { login } from "./actions";
 import { currentOperator } from "./session";
@@ -16,10 +17,10 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
     const { error } = await searchParams;
     return (
       <section className="panel">
-        <h1>เข้าสู่ระบบผู้ดูแล</h1>
+        <h1>เข้าสู่ระบบพนักงาน</h1>
         <form action={login} className="login-form">
-          <label htmlFor="username">ชื่อผู้ใช้</label>
-          <input id="username" name="username" autoComplete="username" required defaultValue="admin" />
+          <label htmlFor="username">รหัสพนักงาน / ชื่อผู้ใช้</label>
+          <input id="username" name="username" autoComplete="username" autoCapitalize="none" required />
           <label htmlFor="password">รหัสผ่าน</label>
           <input id="password" name="password" type="password" autoComplete="current-password" required />
           {error === "1" && <p role="alert">ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง หรือบัญชียังไม่เปิดใช้งาน</p>}
@@ -29,6 +30,7 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
     );
   }
   const { job, view, result } = await searchParams;
+  if (!actor.owner && (view === "accounts" || view === "review")) redirect("/admin");
   if (view === "accounts" && actor.owner) return <AccountsPanel result={typeof result === "string" ? result : undefined} />;
   return <RepairWorkspace actor={actor} selected={typeof job === "string" ? job : undefined} customerReview={view === "review" && actor.owner} />;
 }

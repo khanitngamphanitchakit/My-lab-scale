@@ -8,16 +8,20 @@ import { roleNames, type Role } from "../repairs/permissions";
 export async function manageStaff(form: FormData) {
   if (!await isAdmin()) redirect("/admin");
   const username = String(form.get("username") ?? "").trim().toLowerCase();
+  const previous = String(form.get("previous") ?? "").trim().toLowerCase();
+  const name = String(form.get("displayName") ?? "").trim();
   const roles = [...new Set(form.getAll("roles").map(String))] as Role[];
   const password = String(form.get("password") ?? "");
   const action = String(form.get("intent"));
   let result = "invalid";
   if (/^[a-z0-9][a-z0-9_.-]{1,39}$/.test(username) && username !== "admin") {
-    if (action === "disable") {
-      await disableStaff(username); result = "saved";
-    } else if (["create","save"].includes(action) && roles.length && roles.every(role => Object.hasOwn(roleNames,role)) &&
+    if (action === "disable" && previous && previous !== "admin") {
+      await disableStaff(previous); result = "saved";
+    } else if (!Object.hasOwn(roleNames,username) && name && name.length <= 100 &&
+      ((action === "create" && !previous) || (action === "save" && previous)) &&
+      roles.length && roles.every(role => Object.hasOwn(roleNames,role)) &&
       password.length <= 256 && (!password || password.length >= 8)) {
-      result = await writeStaff(username,roles,password,action === "create") ? "saved" : "conflict";
+      result = await writeStaff(username,name,roles,password,previous) ? "saved" : "conflict";
     }
   }
   redirect("/admin?view=accounts&result=" + result);
