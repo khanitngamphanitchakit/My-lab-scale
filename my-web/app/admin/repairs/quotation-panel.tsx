@@ -1,0 +1,108 @@
+"use client";
+
+import { createContext, useContext, useState, type ReactNode } from "react";
+import { recordQuotation } from "./actions";
+import { additionalFields, bahtWords, calculateQuote, contactFields, documentFields, emptyLine, lineFields, money, parseQuotation, type Quotation, type QuoteLine, type QuoteVersion } from "./quotation";
+import "./quotation.css";
+
+type Draft = {
+  quote: Quotation; dirty: boolean; version: number;
+  change: (quote: Quotation) => void; saved: (snapshot: Quotation) => void;
+};
+const QuoteContext = createContext<Draft | null>(null);
+export const useQuoteDraft = () => useContext(QuoteContext);
+
+export function QuotationProvider({initial, children}: {initial: QuoteVersion; children: ReactNode}) {
+  const [quote, change] = useState(initial.quote);
+  const [baseline, setBaseline] = useState(initial);
+  const saved = (snapshot: Quotation) => setBaseline(previous => ({version: previous.version + 1, quote:snapshot}));
+  return <QuoteContext.Provider value={{quote, change, dirty:quote !== baseline.quote, version:baseline.version, saved}}>
+    {children}
+  </QuoteContext.Provider>;
+}
+
+type Fields = Partial<Record<Exclude<keyof Quotation,"lines">,string>>;
+export function IntakeContactFields() {
+  return <details className="job-reference"><summary>ข้อมูลติดต่อลูกค้าสำหรับใบเสนอราคา</summary>
+    {Object.entries(contactFields).filter(([key]) => key !== "company").map(([key,label]) =>
+      <label key={key}>{label}<input name={key} maxLength={3000} /></label>)}
+  </details>;
+}
+
+function QuotePaper({quote}: {quote: Quotation}) {
+  const totals = calculateQuote(quote);
+  const facts = (fields: Fields) => <dl>{Object.entries(fields).map(([key,label]) =>
+    <div key={key}><dt>{label}</dt><dd>{quote[key as keyof Fields] || "—"}</dd></div>)}</dl>;
+  return <article className="quotation-paper" aria-label="ใบเสนอราคาสำหรับพิมพ์">
+    <header className="quote-letterhead"><img src="/logo.png" alt="My Lab Scale" width="115" height="45" />
+      <div><strong>บริษัท มาย แล็บ สเกล จำกัด</strong>
+        <p>999/71 หมู่ 1 ตำบลสุรนารี อำเภอเมืองนครราชสีมา จังหวัดนครราชสีมา 30000</p>
+        <p>โทร. 0863243620, 0882553287 · ko0878718915@gmail.com · salesmylabscale@gmail.com</p>
+        <p>www.mylabscale.com · LINE @mylab</p>
+      </div></header>
+    <h1>ใบเสนอราคา</h1>
+    <div className="quote-facts">{facts(contactFields)}{facts(documentFields)}</div>
+    <p>บริษัท มาย แล็บ สเกล จำกัด มีความยินดีเสนอราคาดังรายการต่อไปนี้</p>
+    <table><thead><tr>{["ลำดับ","รายการ","จำนวน","หน่วย","ราคา/หน่วย","ส่วนลด %","ส่วนลดบาท","ราคาสุทธิ"].map(label => <th key={label}>{label}</th>)}</tr></thead>
+      <tbody>{quote.lines.map((line,i) => <tr key={i}><td>{i+1}</td><td>{line.description}</td><td>{line.quantity}</td><td>{line.unit}</td>
+        <td>{line.price}</td><td>{line.percent || "0"}</td><td>{line.discount || "0"}</td><td>{totals ? money(totals.amounts[i]) : "—"}</td></tr>)}</tbody>
+    </table>
+    <div className="quote-bottom"><div>{facts(additionalFields)}</div>
+      {totals && <dl>{[["รวม",totals.subtotal],["ส่วนลดท้ายเอกสาร",totals.discount],["มูลค่าสินค้า",totals.base],["ภาษีมูลค่าเพิ่ม 7%",totals.vat],["ยอดสุทธิ",totals.total]].map(([label,value]) =>
+        <div key={label}><dt>{label}</dt><dd>{money(Number(value))}</dd></div>)}</dl>}</div>
+    {totals && <p className="quote-words">{bahtWords(totals.total)}</p>}
+    <p>บริษัทขอสงวนสิทธิ์ในการเปลี่ยนแปลงราคาอันเนื่องมาจากราคาต้นทุนของสินค้าเปลี่ยนโดยไม่จำเป็นต้องแจ้งให้ทราบล่วงหน้า</p>
+    <footer><div>ลงชื่อ _________________________<br/>ผู้อนุมัติสั่งซื้อ<br/>วันที่ __________________</div>
+      <div>ลงชื่อ _________________________<br/>กรรมการบริษัท<br/>บริษัท มาย แล็บ สเกล จำกัด</div></footer>
+  </article>;
+}
+
+export function QuotationPanel({job, editable}: {job:number; editable:boolean}) {
+  const {quote, change, dirty, saved, version} = useQuoteDraft()!;
+  const [message,setMessage] = useState("");
+  const [busy,setBusy] = useState(false);
+  const totals = calculateQuote(quote);
+  function fields(group: Fields) {
+    return <div className="quote-fields">{Object.entries(group).map(([name,label]) => {
+      const key = name as keyof Fields;
+      return <label key={key}>{label}<input type={key === "date" ? "date" : "text"} value={quote[key]} maxLength={3000}
+        onChange={event => change({...quote,[key]:event.target.value})} /></label>;
+    })}</div>;
+  }
+  const updateLine = (index:number, key:keyof QuoteLine, value:string) =>
+    change({...quote,lines:quote.lines.map((line,i) => i === index ? {...line,[key]:value} : line)});
+  async function save() {
+    const raw = JSON.stringify({quote,version});
+    if (!parseQuotation(raw)) {setMessage("กรุณาตรวจชื่อบริษัท เลขที่ วันที่ รายการ จำนวน ราคา และส่วนลด");return;}
+    setBusy(true);
+    try {
+      const error = await recordQuotation(job,raw);
+      if (!error) saved(quote);
+      setMessage(error || "บันทึกใบเสนอราคาแล้ว");
+    } catch { setMessage("บันทึกไม่ได้ กรุณาลองอีกครั้ง"); }
+    finally { setBusy(false); }
+  }
+  return <section id="quotation" className="surface quote-panel">
+    <div className="surface-head"><h2>ใบเสนอราคา</h2><button className="ghost-button" type="button" onClick={() => window.print()}>พิมพ์ใบเสนอราคา</button></div>
+    {editable ? <fieldset className="quote-editor" disabled={busy}>
+      <details><summary>ข้อมูลลูกค้าและเอกสาร</summary>{fields(contactFields)}{fields(documentFields)}</details>
+      <h3>รายการซ่อม</h3>
+      {quote.lines.map((line,index) => <fieldset key={index} className="quote-line"><legend>รายการที่ {index+1}</legend>
+        <label>รายละเอียดงานซ่อม<textarea rows={2} value={line.description} maxLength={3000} onChange={e=>updateLine(index,"description",e.target.value)} /></label>
+        <div className="quote-fields">{(Object.keys(lineFields) as (keyof QuoteLine)[]).filter(key=>key !== "description").map(key =>
+          <label key={key}>{lineFields[key]}<input type={key==="unit"?"text":"number"} min="0" max={key==="percent"?100:undefined} step="0.01"
+            value={line[key]} onChange={e=>updateLine(index,key,e.target.value)} /></label>)}</div>
+        <div className="page-actions"><span>ราคาสุทธิ {totals ? money(totals.amounts[index]) : "—"} บาท</span>
+          <button type="button" className="repair-link" onClick={()=>change({...quote,lines:quote.lines.filter((_,i)=>i!==index)})}>ลบรายการที่ {index+1}</button></div>
+      </fieldset>)}
+      <button type="button" className="ghost-button" onClick={()=>change({...quote,lines:[...quote.lines,emptyLine()]})}>+ เพิ่มรายการซ่อม</button>
+      <label>ส่วนลดท้ายเอกสาร (บาท)<input type="number" min="0" step="0.01" value={quote.discount} onChange={e=>change({...quote,discount:e.target.value})} /></label>
+      <details><summary>การส่งมอบ โปรโมชั่น การรับประกัน และหมายเหตุ</summary>{fields(additionalFields)}</details>
+      {totals ? <p>ก่อนภาษี {money(totals.base)} · VAT 7% {money(totals.vat)} · <strong>ยอดสุทธิ {money(totals.total)} บาท</strong></p> :
+        <p role="status">กรอกจำนวนและราคาให้ครบ โดยส่วนลดต้องไม่เกินมูลค่ารายการ</p>}
+      <div className="page-actions"><button className="button" type="button" disabled={!dirty || busy} onClick={save}>บันทึกใบเสนอราคา</button>
+        <span role="status">{dirty ? message || "มีข้อมูลรอบันทึก" : message}</span></div>
+    </fieldset> : <p>จำนวน {quote.lines.length} รายการ · ยอดสุทธิ {totals ? money(totals.total) : "—"} บาท</p>}
+    <QuotePaper quote={quote}/>
+  </section>;
+}
