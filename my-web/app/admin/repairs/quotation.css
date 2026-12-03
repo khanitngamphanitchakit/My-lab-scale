@@ -14,7 +14,17 @@
 .quote-line legend { font-weight: 600; }
 .quote-editor > button { justify-self: start; }
 .quotation-paper { display: none; }
-.quote-table-preview { overflow-x: auto; margin-top: 1rem; }
+.quote-panel { grid-column: 1 / -1; }
+.quote-layout { display: grid; gap: 1rem; align-items: start; }
+.quote-preview { min-width: 0; }
+.quote-preview > p { margin-bottom: .75rem; }
+.quote-table-preview { overflow-x: auto; }
+@media screen {
+  .quote-panel { container: quotation / inline-size; }
+  @container quotation (min-width: 48rem) {
+    .quote-layout-editable { grid-template-columns: minmax(15rem, 2fr) minmax(0, 3fr); }
+  }
+}
 .quote-table-preview .quote-items { min-width: 38rem; font-size: .84rem; }
 .quote-items { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .quote-items :is(th,td) { padding: .25em; border: 1px solid #444; text-align: right; overflow-wrap: anywhere; }
