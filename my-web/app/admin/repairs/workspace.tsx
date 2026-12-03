@@ -1,75 +1,152 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import Image from "next/image";
-import { logout } from "../actions";
 import { RepairForm } from "./form";
 import { jobNumber, stageOf, workflow } from "./model";
-import { canWork, canSet, roleNames, type Operator } from "./permissions";
+import { canWork, canSet, type Operator } from "./permissions";
 import { JobQueue } from "./job-queue";
 import { CustomerReview } from "./customer-review";
 import { listJobs, readJob } from "./store";
+import { Icon } from "../shell";
 import "./workspace.css";
 
-const formatDate = new Intl.DateTimeFormat("th-TH", {
-  timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short",
-});
+const dayFormat = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium" });
+const timeFormat = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit" });
+const stamp = (iso: string) => { const d = new Date(iso); return `${dayFormat.format(d)} · ${timeFormat.format(d)} น.`; };
+
+const icons = {
+  back: "M19 12H5m7 7-7-7 7-7",
+  check: "M20 6 9 17l-5-5",
+  clock: "M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
+  history: "M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m4-1v5l4 2",
+};
+
+function PageHead({ title, lead, back = true, children }: { title: string; lead: string; back?: boolean; children?: ReactNode }) {
+  return <header className="page-head">
+    <div><h1>{title}</h1><p>{lead}</p></div>
+    <div className="page-actions">{children}{back && <Link className="ghost-button" href="/admin"><Icon d={icons.back} size={16} />กลับไปรายการ</Link>}</div>
+  </header>;
+}
 
 export async function RepairWorkspace({ actor, selected, customerReview }: { actor: Operator; selected?: string; customerReview: boolean }) {
-  const canOpen = canSet(actor,"รับเครื่องแล้ว");
-  if (selected === "new" && !canOpen) return <section className="repair-work"><h1>บัญชีนี้เปิดใบงานไม่ได้</h1><Link href="/admin">กลับไปรายการงานซ่อม</Link></section>;
+  const canOpen = canSet(actor, "รับเครื่องแล้ว");
+  if (selected === "new" && !canOpen) return <section className="repair-work"><PageHead title="บัญชีนี้เปิดใบงานไม่ได้" lead="ติดต่อผู้ดูแลระบบเพื่อขอสิทธิ์ฝ่ายบริการลูกค้า" /></section>;
   if (selected === "new") return <section className="repair-work">
-    <Link className="repair-back" href="/admin">กลับไปรายการงานซ่อม</Link>
-    <h1>เปิดใบงานซ่อม</h1>
-    <div className="repair-card form-card"><RepairForm actor={actor} /></div>
+    <PageHead title="เปิดใบงานซ่อม" lead="บันทึกข้อมูลลูกค้า เครื่อง และอาการที่แจ้งเมื่อรับเครื่อง" />
+    <div className="surface form-card"><RepairForm actor={actor} /></div>
   </section>;
 
   if (selected) {
     const id = Number(selected);
     const detail = Number.isSafeInteger(id) && id > 0 ? await readJob(id) : null;
-    if (!detail) return <section className="repair-work"><h1>ไม่พบใบงานนี้</h1><Link href="/admin">กลับไปรายการงานซ่อม</Link></section>;
+    if (!detail) return <section className="repair-work"><PageHead title="ไม่พบใบงานนี้" lead="ใบงานอาจถูกลบหรือเลขใบงานไม่ถูกต้อง" /></section>;
     const { job, entries, photos, revisions } = detail;
-    const current = stageOf(job.status);
+    const oldestFirst = [...entries].reverse();
+    const first = oldestFirst[0];
+    const current = stageOf(job.status) ?? workflow[0];
+    const currentIndex = workflow.indexOf(current);
+    const closed = job.status === "ปิดงานแล้ว";
+    const waiting = job.status.startsWith("รอเริ่มขั้นตอน");
+    const doneCount = closed ? workflow.length : currentIndex;
+    const tone = closed ? "done" : waiting ? "waiting" : "active";
+    const latest = entries[0];
+
     return <section className="repair-work">
-      <Link className="repair-back" href="/admin">กลับไปรายการงานซ่อม</Link>
-      <div className="job-heading"><div><p className="job-number">{jobNumber(id)}</p><h1>{job.equipment}</h1></div><span className="repair-status">{job.status}</span></div>
-      <p className="job-meta">{job.customer}{job.serial && <> · หมายเลขเครื่อง {job.serial}</>}</p>
-      <ol className="job-progress" aria-label="ขั้นตอนของใบงาน">
-        {workflow.map((step, index) => <li key={step.title} aria-current={step === current ? "step" : undefined}
-          className={entries.some(entry => step.options.includes(entry.status)) ? "visited" : ""}>
-          <span>{index + 1}</span>{step.title}
-        </li>)}
-      </ol>
-      <nav className="job-views" aria-label="ข้อมูลใบงาน">
+      <PageHead title="อัปเดตสถานะงานซ่อม" lead="ติดตามความคืบหน้าและบันทึกสถานะงานซ่อมตามลำดับขั้นตอน" />
+
+      <article className="job-summary">
+        <div className="job-summary-head">
+          <div>
+            <p className="job-number">ใบงาน / {jobNumber(id)}{job.serial && <> · S/N {job.serial}</>}</p>
+            <h2>{job.equipment}</h2>
+          </div>
+          <span className={`status-pill ${tone}`}>{job.status}</span>
+        </div>
+        <dl className="job-facts">
+          <div><dt>ลูกค้า</dt><dd>{job.customer}</dd></div>
+          <div><dt>อาการที่แจ้ง</dt><dd title={first.note}>{first.note}</dd></div>
+          <div><dt>ผู้รับผิดชอบขั้นตอนนี้</dt><dd>{closed ? "ปิดงานแล้ว" : current.role}</dd></div>
+          <div><dt>วันที่รับแจ้ง</dt><dd><time dateTime={first.created_at}>{stamp(first.created_at)}</time></dd></div>
+        </dl>
+      </article>
+
+      {actor.owner && <nav className="job-views" aria-label="ข้อมูลใบงาน">
         <Link href={`/admin?job=${id}`} aria-current={!customerReview ? "page" : undefined}>บันทึกภายใน</Link>
-        {actor.owner && <Link href={`/admin?job=${id}&view=review`} aria-current={customerReview ? "page" : undefined}>ข้อมูลสำหรับลูกค้า</Link>}
-      </nav>
-      {customerReview ? <CustomerReview key={`${id}-${revisions[0]?.id ?? 0}`} job={id} source={entries[0].id}
-        internalStatus={job.status} revisions={revisions} photos={photos.map((photo,i) => ({
-          id: photo.id, label: `รูปที่ ${i+1} · ${entries.find(entry => entry.id === photo.update_id)?.status ?? ""}`,
-        }))} /> : <div className="job-columns">
-        <section className="repair-card"><h2>อัปเดตงานซ่อม</h2>{canWork(actor,job.status) ? <RepairForm actor={actor} key={entries[0].id} job={id} latest={entries[0].id} status={job.status} /> : <p>ใบงานอยู่ในสถานะ “{job.status}” บัญชีนี้ดูประวัติได้</p>}</section>
-        <section className="repair-card"><h2>ประวัติงานซ่อม</h2>
-          <ol className="repair-timeline">{entries.map(entry => <li key={entry.id}>
-            <time dateTime={entry.created_at}>{formatDate.format(new Date(entry.created_at))}</time>
-            {entry.username && <small className="review-author">ผู้บันทึก · {entry.username}</small>}<h3>{entry.status}</h3><p>{entry.note}</p>
-            {entry.reference && <p className="history-reference"><strong>{entry.kind}</strong> · {entry.reference}</p>}
-            <div className="repair-thumbs">{photos.filter(p => p.update_id === entry.id).map((photo, i) =>
-              <a key={photo.id} href={`/admin/photos?id=${photo.id}`} target="_blank" rel="noreferrer">
-                <Image unoptimized src={`/admin/photos?id=${photo.id}`} alt={`รูปประกอบ ${entry.status} ภาพที่ ${i+1}`} width={110} height={84} />
-              </a>)}</div>
-          </li>)}</ol>
-        </section>
+        <Link href={`/admin?job=${id}&view=review`} aria-current={customerReview ? "page" : undefined}>ข้อมูลสำหรับลูกค้า</Link>
+      </nav>}
+
+      {customerReview ? <div className="surface">
+        <CustomerReview key={`${id}-${revisions[0]?.id ?? 0}`} job={id} source={latest.id}
+          internalStatus={job.status} revisions={revisions} photos={photos.map((photo, i) => ({
+            id: photo.id, label: `รูปที่ ${i + 1} · ${entries.find(entry => entry.id === photo.update_id)?.status ?? ""}`,
+          }))} />
+      </div> : <div className="job-layout">
+        <div className="job-main">
+          <section className="surface">
+            <div className="surface-head">
+              <div><h2>ความคืบหน้างานซ่อม</h2><p>ติดตามสถานะตั้งแต่รับแจ้งจนถึงปิดงาน</p></div>
+              <span className="count-pill">เสร็จแล้ว {doneCount} / {workflow.length} ขั้นตอน</span>
+            </div>
+            <div className="progress-bar" aria-hidden="true">
+              {workflow.map((step, i) => <span key={step.title} className={i < doneCount ? "done" : i === currentIndex && !closed ? "current" : ""} />)}
+            </div>
+            <ol className="stepper" aria-label="ขั้นตอนของใบงาน">
+              {workflow.map((step, i) => {
+                const state = i < doneCount ? "done" : i === currentIndex ? "current" : "todo";
+                const inStage = oldestFirst.filter(entry => stageOf(entry.status) === step);
+                const when = state === "done" ? inStage.at(-1) : inStage[0];
+                return <li key={step.title} className={state} aria-current={state === "current" ? "step" : undefined}>
+                  <span className="step-dot">{state === "done" ? <Icon d={icons.check} size={14} /> : i + 1}</span>
+                  <div className="step-body">
+                    <strong>{step.title}</strong>
+                    <small>{state === "todo" || !when ? step.role
+                      : <>{state === "current" ? (waiting ? "รอเริ่ม · ส่งต่อเมื่อ " : "เริ่ม ") : ""}{stamp(when.created_at)}</>}</small>
+                  </div>
+                  <span className="step-state">{state === "done" ? "เสร็จแล้ว" : state === "current" ? "ขั้นตอนปัจจุบัน" : "ยังไม่เริ่ม"}</span>
+                </li>;
+              })}
+            </ol>
+          </section>
+
+          <section className="surface" id="history">
+            <div className="surface-head"><div><h2>ประวัติงานซ่อม</h2><p>บันทึกทั้งหมด {entries.length} รายการ เรียงจากล่าสุด</p></div></div>
+            <ol className="repair-timeline">{entries.map(entry => <li key={entry.id}>
+              <div className="timeline-meta"><time dateTime={entry.created_at}>{stamp(entry.created_at)}</time>
+                {entry.username && <span>· {entry.username}</span>}</div>
+              <h3>{entry.status}</h3><p>{entry.note}</p>
+              {entry.reference && <p className="history-reference"><strong>{entry.kind}</strong> · {entry.reference}</p>}
+              <div className="repair-thumbs">{photos.filter(p => p.update_id === entry.id).map((photo, i) =>
+                <a key={photo.id} href={`/admin/photos?id=${photo.id}`} target="_blank" rel="noreferrer">
+                  <Image unoptimized src={`/admin/photos?id=${photo.id}`} alt={`รูปประกอบ ${entry.status} ภาพที่ ${i + 1}`} width={110} height={84} />
+                </a>)}</div>
+            </li>)}</ol>
+          </section>
+        </div>
+
+        <aside className="job-side">
+          <section className="surface update-card">
+            <h2>อัปเดตสถานะ</h2>
+            <p className="surface-lead">เลือกสถานะของขั้นตอนนี้แล้วบันทึกผลการดำเนินงาน</p>
+            {canWork(actor, job.status)
+              ? <RepairForm actor={actor} key={latest.id} job={id} latest={latest.id} status={job.status} />
+              : <p className="info-note">ใบงานอยู่ในสถานะ “{job.status}” บัญชีนี้ดูประวัติได้อย่างเดียว</p>}
+          </section>
+          <section className="surface latest-card">
+            <h2><Icon d={icons.history} size={18} />การอัปเดตล่าสุด</h2>
+            <p><strong>เปลี่ยนสถานะเป็น “{latest.status}”</strong></p>
+            <small>{latest.username ?? "ระบบ"} • {stamp(latest.created_at)}</small>
+            <a className="text-link" href="#history">ดูประวัติทั้งหมด</a>
+          </section>
+        </aside>
       </div>}
     </section>;
   }
 
   const jobs = await listJobs();
   return <section className="repair-work">
-    <header className="desk-header">
-      <div><h1>รายการงานซ่อม</h1><p>{actor.username} · {actor.owner ? "ผู้ดูแลระบบ" : actor.roles.map(r => roleNames[r]).join(" / ")}</p></div>
-      <div className="job-actions">{canOpen && <Link className="button" href="/admin?job=new">เปิดใบงานซ่อม</Link>}{actor.owner && <Link href="/admin?view=accounts">บัญชีพนักงาน</Link>}
-        <form action={logout}><button className="repair-link">ออกจากระบบ</button></form>
-      </div>
-    </header>
+    <PageHead title="รายการงานซ่อม" lead="เลือกใบงานเพื่อดูรายละเอียดและอัปเดตสถานะ" back={false}>
+      {canOpen && <Link className="button" href="/admin?job=new">+ เปิดใบงานซ่อม</Link>}
+    </PageHead>
     <JobQueue jobs={jobs} actor={actor} />
   </section>;
 }

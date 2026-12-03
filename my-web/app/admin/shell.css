@@ -1,0 +1,92 @@
+/* RepairDesk admin shell — green workspace theme */
+body:has(.admin-shell) > .masthead { display: none; }
+.admin:has(.admin-shell) { width: 100%; max-width: none; margin: 0; padding: 0 !important; }
+
+.admin-shell {
+  --brand: #0f6b55;
+  --brand-strong: #0b5443;
+  --brand-soft: #e5f2ec;
+  --brand-line: #cfe5da;
+  --side: #17302f;
+  --surface: #ffffff;
+  --canvas: #f1f5f3;
+  /* remap the shared tokens so existing components follow the theme */
+  --navy: #134e43;
+  --ink: #17302f;
+  --aqua: #2f8f78;
+  --orange: #0f6b55;
+  --paper: #f4f8f6;
+  --rule: #e0e9e5;
+  --muted: #5f736c;
+  --sans: "IBM Plex Sans Thai", "Noto Sans Thai", "Leelawadee UI", "Segoe UI", Tahoma, sans-serif;
+
+  display: grid;
+  grid-template-columns: 15.5rem minmax(0, 1fr);
+  min-height: 100dvh;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--sans);
+}
+.admin-shell :is(button, input, select, textarea) { font-family: inherit; }
+
+/* sidebar */
+.shell-side {
+  position: sticky; top: 0; height: 100dvh;
+  display: flex; flex-direction: column; gap: 1.75rem;
+  padding: 1.25rem 1rem; background: var(--side); color: #dbe7e3;
+}
+.shell-brand { display: flex; align-items: center; gap: .7rem; text-decoration: none; color: white; padding: .25rem .35rem; }
+.shell-brand strong { display: block; font-size: 1.1rem; font-weight: 700; }
+.shell-brand small { display: block; font-size: .72rem; color: #a9bdb7; }
+.shell-logo { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 9px; background: #d9eee6; color: var(--brand); }
+.shell-side nav { display: grid; gap: .3rem; }
+.shell-label { margin: 0 0 .35rem .5rem; font-size: .75rem; color: #9fb3ad; }
+.shell-side nav a {
+  display: flex; align-items: center; gap: .7rem; padding: .7rem .75rem; border-radius: 8px;
+  color: #dbe7e3; text-decoration: none; font-size: .95rem;
+}
+.shell-side nav a:hover { background: #ffffff10; }
+.shell-side nav a[aria-current=page] { background: #2a4644; color: white; font-weight: 650; }
+.shell-side nav a[aria-current=page]::after { content: ""; width: 6px; height: 6px; margin-left: auto; border-radius: 50%; background: #9fe0c8; }
+.shell-user {
+  margin-top: auto; display: flex; align-items: center; gap: .6rem;
+  padding: .7rem; border: 1px solid #ffffff26; border-radius: 10px;
+}
+.shell-avatar { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 7px; background: #2f4b49; }
+.shell-who { min-width: 0; flex: 1; }
+.shell-who strong, .shell-who small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shell-who strong { color: white; font-size: .9rem; }
+.shell-who small { color: #a9bdb7; font-size: .75rem; }
+.shell-user button { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 7px; color: #cfe0da; cursor: pointer; }
+.shell-user button:hover { background: #ffffff14; color: white; }
+
+/* top bar */
+.shell-main { min-width: 0; display: flex; flex-direction: column; }
+.shell-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  min-height: 3.6rem; padding: .6rem clamp(1rem, 2.5vw, 1.6rem);
+  background: var(--surface); border-bottom: 1px solid var(--rule);
+}
+.shell-crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: .85rem; color: var(--muted); }
+.shell-crumbs li + li::before { content: "›"; margin-right: .5rem; color: #9aaba5; }
+.shell-crumbs a { text-decoration: none; }
+.shell-crumbs a:hover { color: var(--brand); text-decoration: underline; }
+.shell-crumbs [aria-current=page] { color: var(--ink); font-weight: 650; }
+.shell-mode { padding: .25rem .7rem; border-radius: 999px; background: var(--brand-soft); color: var(--brand-strong); font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.shell-content { padding: clamp(1.1rem, 3vw, 1.75rem) clamp(1rem, 2.5vw, 1.6rem) 3rem; }
+
+/* shared controls inside the shell */
+.admin-shell .button { background: var(--brand); color: white; border-radius: 8px; min-height: 42px; padding: .6rem 1.2rem; }
+.admin-shell .button:hover { background: var(--brand-strong); }
+.admin-shell :focus-visible { outline: 3px solid #6cc3a5; outline-offset: 2px; }
+
+@media (max-width: 960px) {
+  .admin-shell { grid-template-columns: 1fr; }
+  .shell-side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; padding: .75rem 1rem; }
+  .shell-side nav { display: flex; flex-wrap: wrap; order: 3; width: 100%; }
+  .shell-label { display: none; }
+  .shell-side nav a { padding: .5rem .7rem; }
+  .shell-side nav a[aria-current=page]::after { display: none; }
+  .shell-user { margin: 0 0 0 auto; padding: .35rem .5rem; }
+}
+@media (max-width: 520px) { .shell-who { display: none; } .shell-mode { display: none; } }

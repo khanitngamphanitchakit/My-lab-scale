@@ -5,6 +5,7 @@ import { RepairWorkspace } from "./repairs/workspace";
 import { login } from "./actions";
 import { currentOperator } from "./session";
 import { AccountsPanel } from "./accounts/panel";
+import { AdminShell, type Crumb } from "./shell";
 
 export const metadata: Metadata = {
   title: "ผู้ดูแลระบบ · ",
@@ -31,8 +32,16 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   }
   const { job, view, result } = await searchParams;
   if (!actor.owner && (view === "accounts" || view === "review")) redirect("/admin");
-  if (view === "accounts" && actor.owner) return <AccountsPanel result={typeof result === "string" ? result : undefined} />;
-  return <RepairWorkspace actor={actor} selected={typeof job === "string" ? job : undefined} customerReview={view === "review" && actor.owner} />;
+  if (view === "accounts" && actor.owner) return <AdminShell actor={actor} section="accounts" trail={[{ label: "บัญชีพนักงาน" }]}>
+    <AccountsPanel result={typeof result === "string" ? result : undefined} />
+  </AdminShell>;
+  const selected = typeof job === "string" ? job : undefined;
+  const trail: Crumb[] = [{ label: "งานซ่อม", href: "/admin" }];
+  if (selected === "new") trail.push({ label: "เปิดใบงานซ่อม" });
+  else if (selected) trail.push({ label: "รายละเอียดงานซ่อม" });
+  return <AdminShell actor={actor} section={selected === "new" ? "new" : "repairs"} trail={trail}>
+    <RepairWorkspace actor={actor} selected={selected} customerReview={view === "review" && actor.owner} />
+  </AdminShell>;
 }
 
 export default function AdminPage(props: PageProps<"/admin">) {
