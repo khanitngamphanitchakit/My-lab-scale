@@ -5,7 +5,18 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { currentOperator, isAdmin } from "../session";
 import { maxPhotoBytes, maxPhotos, stageOf, workflow } from "./model";
-import { changeIntake, saveRepair, saveCustomerReview } from "./store";
+import { changeIntake, saveRepair, saveCustomerReview, saveQuotation } from "./store";
+import { parseQuotation } from "./quotation";
+
+export async function recordQuotation(job: number, raw: string) {
+  const actor = await currentOperator();
+  if (!actor) redirect("/admin");
+  const data = typeof raw === "string" && parseQuotation(raw);
+  if (!Number.isSafeInteger(job) || job < 1 || !data) return "กรุณาตรวจข้อมูลลูกค้า เลขที่ วันที่ รายการซ่อม และส่วนลด";
+  const error = await saveQuotation(actor,job,data);
+  if (!error) revalidatePath("/admin");
+  return error;
+}
 
 export async function manageIntake(_previous: string, form: FormData): Promise<string> {
   const actor = await currentOperator();
@@ -63,6 +74,11 @@ export async function recordRepair(form: FormData) {
   const reference = field("reference");
   const note = field("note");
   const key = field("key");
+  const rawQuote = field("quotation");
+  const quotation = rawQuote ? parseQuotation(rawQuote) : null;
+  if (rawQuote && !quotation) return {error:"กรุณาตรวจข้อมูลในใบเสนอราคาก่อนบันทึก"};
+  const contact = {recipient:field("recipient"),department:field("department"),address:field("address"),phone:field("phone"),email:field("email")};
+  if (Object.values(contact).some(value => value.length > 3000)) return {error:"ข้อมูลติดต่อลูกค้ายาวเกินไป"};
   const amount = field("estimateAmount");
   let estimateSatang: number | null = null;
   if (amount) {
@@ -96,7 +112,7 @@ export async function recordRepair(form: FormData) {
       return { error: "อ่านรูปภาพไม่ได้ กรุณาเลือกรูปอีกครั้ง" };
     }
   }
-  const id = await saveRepair({ job, latest, customer, equipment, serial, status, note, key, photos, kind, reference, estimateSatang },actor,field("handoff") === "on",field("correction") === "1");
+  const id = await saveRepair({ job, latest, customer, equipment, serial, status, note, key, photos, kind, reference, estimateSatang, quotation, contact },actor,field("handoff") === "on",field("correction") === "1");
   if (id === "forbidden") return {error:"บัญชีนี้ไม่มีสิทธิ์บันทึกสถานะหรือส่งต่อใบงานในขั้นตอนนี้"};
   if (!id) return { error: "ใบงานนี้มีการอัปเดตจากอีกหน้าต่าง กรุณาโหลดข้อมูลล่าสุดก่อนบันทึก" };
   revalidatePath("/admin");
