@@ -1,13 +1,13 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { listStaff } from "./staff";
 import { manageStaff } from "./actions";
-import { roleNames, type Role } from "../repairs/permissions";
+import { legacyStaffId, roleNames, type Role } from "../repairs/permissions";
 import "../repairs/workspace.css";
 
 type Account = Awaited<ReturnType<typeof listStaff>>[number];
 
 function Fields({ account }: {account?: Account}) {
-  const shared = !!account && Object.hasOwn(roleNames,account.username);
+  const shared = !!account && legacyStaffId(account.username);
   const keepId = !!account && !shared;
   return <form action={manageStaff} className="repair-form staff-fields"><fieldset>
     {account && <input type="hidden" name="previous" value={account.username} />}

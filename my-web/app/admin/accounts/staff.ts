@@ -1,6 +1,6 @@
-﻿import "server-only";
+import "server-only";
 import { database, makePasswordRecord, verifyPasswordRecord } from "../../../lib/admin-db.mjs";
-import { roleNames, type Role } from "../repairs/permissions";
+import { legacyStaffId, roleNames, type Role } from "../repairs/permissions";
 
 let ready: Promise<unknown> | undefined;
 async function staffDB() {
@@ -25,16 +25,16 @@ export async function listStaff() {
   const {rows} = await db.execute(`SELECT a.username,a.roles,a.active,p.display_name FROM staff_accounts a
     LEFT JOIN staff_profiles p ON p.username=a.username ORDER BY a.username`);
   return rows.map(row => ({username: String(row.username), displayName: String(row.display_name ?? ""),
-    roles: parseRoles(row.roles), active: !!row.active})).filter(a => a.active || !Object.hasOwn(roleNames,a.username));
+    roles: parseRoles(row.roles), active: !!row.active})).filter(a => a.active || !legacyStaffId(a.username));
 }
 export async function staffLogin(username: string, password: string) {
-  if (Object.hasOwn(roleNames, username)) return null;
+  if (legacyStaffId(username)) return null;
   const db = await staffDB();
   const {rows} = await db.execute({sql:"SELECT salt,password_hash FROM staff_accounts WHERE username=? AND active=1",args:[username]});
   return verifyPasswordRecord(password, rows[0]);
 }
 export async function staffIdentity(username: string, credential: string) {
-  if (Object.hasOwn(roleNames, username)) return null;
+  if (legacyStaffId(username)) return null;
   const db = await staffDB();
   const {rows} = await db.execute({sql:`SELECT a.roles,p.display_name FROM staff_accounts a
     LEFT JOIN staff_profiles p ON p.username=a.username WHERE a.username=? AND a.active=1 AND a.salt=?`,args:[username,credential]});
@@ -47,7 +47,7 @@ export async function writeStaff(username: string, name: string, roles: Role[], 
   try {
     const args = [username, JSON.stringify(roles), record?.salt ?? null, record?.hash ?? null];
     if (!previous || previous !== username) {
-      if (!record || (previous && !Object.hasOwn(roleNames,previous))) return false;
+      if (!record || (previous && !legacyStaffId(previous))) return false;
       const insert = await tx.execute({sql:`INSERT INTO staff_accounts(username,roles,salt,password_hash,active)
         VALUES (?,?,?,?,1) ON CONFLICT(username) DO NOTHING`,args});
       if (!insert.rowsAffected) return false;

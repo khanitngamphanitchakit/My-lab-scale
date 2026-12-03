@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { isAdmin } from "../session";
 import { writeStaff, disableStaff } from "./staff";
-import { roleNames, type Role } from "../repairs/permissions";
+import { legacyStaffId, roleNames, type Role } from "../repairs/permissions";
 
 export async function manageStaff(form: FormData) {
   if (!await isAdmin()) redirect("/admin");
@@ -19,7 +19,7 @@ export async function manageStaff(form: FormData) {
   if ((validUsername || validEmail) && username !== "admin") {
     if (action === "disable" && previous && previous !== "admin") {
       await disableStaff(previous); result = "saved";
-    } else if (!Object.hasOwn(roleNames,username) && name && name.length <= 100 &&
+    } else if (!legacyStaffId(username) && name && name.length <= 100 &&
       ((action === "create" && !previous) || (action === "save" && previous)) &&
       roles.length && roles.every(role => Object.hasOwn(roleNames,role)) &&
       password.length <= 256 && (!password || password.length >= 8)) {
