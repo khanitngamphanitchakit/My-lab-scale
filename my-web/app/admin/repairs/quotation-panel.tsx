@@ -36,9 +36,9 @@ export function IntakeContactFields() {
 
 function QuoteTable({quote}: {quote: Quotation}) {
   const totals = calculateQuote(quote);
-  const summary = totals && [
-    ["รวม", totals.subtotal], ["ส่วนลดท้ายเอกสาร", totals.discount], ["มูลค่าหลังหักส่วนลด", totals.base],
-    ["ฐานภาษี VAT", totals.taxableBase], ["ภาษีมูลค่าเพิ่ม 7%", totals.vat], ["ยอดสุทธิ (บาท)", totals.total],
+  const summary = [
+    ["รวม", totals?.subtotal], ["ส่วนลด", totals?.discount], ["มูลค่าสินค้า", totals?.base],
+    ["ภาษีมูลค่าเพิ่ม 7%", totals?.vat], ["สุทธิ", totals?.total],
   ] as const;
   return <table className="quote-items" aria-label="รายการและยอดรวมใบเสนอราคา">
     <colgroup>{[5,36,7,7,12,8,11,14].map((width,i) => <col key={i} style={{width:width+"%"}} />)}</colgroup>
@@ -50,37 +50,41 @@ function QuoteTable({quote}: {quote: Quotation}) {
       <td>{Number(line.percent) > 0 ? line.percent : ""}</td><td>{Number(line.discount) > 0 ? money(Math.round(Number(line.discount)*100)) : ""}</td>
       <td>{totals ? money(totals.amounts[i]) : "—"}</td>
     </tr>)}
-    {(quote.promotion || quote.warranty) && <tr className="quote-terms"><td/><td>
+    <tr className="quote-terms" style={{height:Math.max(0, 10 - quote.lines.length) + "em"}}><td/><td>
       {quote.promotion && <div><u>PROMOTION</u><br/>{quote.promotion}</div>}
       {quote.warranty && <div><u>การรับประกัน</u><br/>{quote.warranty}</div>}
-    </td><td/><td/><td/><td/><td/><td/></tr>}
+    </td><td/><td/><td/><td/><td/><td/></tr>
     </tbody>
-    {summary && <tbody className="quote-sums">{summary.map(([label,value]) => <tr key={label}>
-      <th scope="row" colSpan={7}>{label}</th><td>{money(value)}</td>
-    </tr>)}</tbody>}
+    <tbody className="quote-sums">{summary.map(([label,value],i) => <tr key={label}>
+      {i === 0 && <td colSpan={5} rowSpan={summary.length-1} className="quote-delivery">
+        <div><b>กำหนดส่งสินค้า:</b> {quote.delivery}</div>
+        <div><b>หมายเหตุ:</b> {quote.notes}</div>
+      </td>}
+      {i === summary.length-1 && <td colSpan={5} className="quote-words">{totals ? bahtWords(totals.total) : "—"}</td>}
+      <th scope="row" colSpan={2}>{label}</th><td>{value === undefined ? "—" : money(value)}</td>
+    </tr>)}</tbody>
   </table>;
 }
 
 function QuotePaper({quote}: {quote: Quotation}) {
-  const totals = calculateQuote(quote);
+  const isoDate = new Date(quote.date + "T00:00:00Z");
+  const date = Number.isFinite(isoDate.getTime()) ? new Intl.DateTimeFormat("th-TH",{timeZone:"UTC"}).format(isoDate) : "";
   const facts = (fields: Fields) => <dl>{Object.entries(fields).map(([key,label]) =>
-    <div key={key}><dt>{label}</dt><dd>{quote[key as keyof Fields] || "—"}</dd></div>)}</dl>;
+    <div key={key}><dt>{label}:</dt><dd>{key === "date" ? date : quote[key as keyof Fields]}</dd></div>)}</dl>;
   return <article className="quotation-paper" aria-label="ใบเสนอราคาสำหรับพิมพ์">
     <header className="quote-letterhead"><Image src="/logo.png" alt="My Lab Scale" width={115} height={45} unoptimized loading="eager" />
       <div><strong>บริษัท มาย แล็บ สเกล จำกัด</strong>
         <p>999/71 หมู่ 1 ตำบลสุรนารี อำเภอเมืองนครราชสีมา จังหวัดนครราชสีมา 30000</p>
         <p>โทร. 0863243620, 0882553287 · ko0878718915@gmail.com · salesmylabscale@gmail.com</p>
-        <p>www.mylabscale.com · LINE @mylab</p>
+        <p>เว็บไซต์: www.mylabscale.com · ไลน์: @mylab · เฟซบุ๊ก: มาย แล็บ สเกล · ยูทูป: MLS Official</p>
       </div></header>
     <h1>ใบเสนอราคา</h1>
     <div className="quote-facts">{facts(contactFields)}{facts(documentFields)}</div>
-    <p>บริษัท มาย แล็บ สเกล จำกัด มีความยินดีเสนอราคาดังรายการต่อไปนี้</p>
+    <p className="quote-intro">บริษัท มาย แล็บ สเกล จำกัด มีความยินดีเสนอราคาดังรายการต่อไปนี้</p>
     <QuoteTable quote={quote}/>
-    {totals && <p className="quote-words">{bahtWords(totals.total)}</p>}
-    {facts({delivery:additionalFields.delivery, notes:additionalFields.notes})}
-    <p>บริษัทขอสงวนสิทธิ์ในการเปลี่ยนแปลงราคาอันเนื่องมาจากราคาต้นทุนของสินค้าเปลี่ยนโดยไม่จำเป็นต้องแจ้งให้ทราบล่วงหน้า</p>
-    <footer><div>ลงชื่อ _________________________<br/>ผู้อนุมัติสั่งซื้อ<br/>วันที่ __________________</div>
-      <div>ลงชื่อ _________________________<br/>กรรมการบริษัท<br/>บริษัท มาย แล็บ สเกล จำกัด</div></footer>
+    <p className="quote-condition">บริษัทขอสงวนสิทธิ์ในการเปลี่ยนแปลงราคาอันเนื่องมาจากราคาต้นทุนของสินค้าเปลี่ยนโดยไม่จำเป็นต้องแจ้งให้ทราบล่วงหน้า</p>
+    <footer><div><b>ลูกค้า</b><span className="signature-line" />ผู้อนุมัติสั่งซื้อ<br/>วันที่ __________________</div>
+      <div><b>MLS</b><span className="signature-line" />กรรมการบริษัท<br/>T: 0878718915</div></footer>
   </article>;
 }
 
@@ -128,11 +132,15 @@ export function QuotationPanel({job, editable}: {job:number; editable:boolean}) 
       </fieldset>)}
       <button type="button" className="ghost-button" onClick={()=>change({...quote,lines:[...quote.lines,emptyLine()]})}>+ เพิ่มรายการซ่อม</button>
       <label>ส่วนลดท้ายเอกสาร (บาท)<input type="number" min="0" step="0.01" value={quote.discount} onChange={e=>change({...quote,discount:e.target.value})} /></label>
-      <details><summary>การส่งมอบ โปรโมชั่น การรับประกัน และหมายเหตุ</summary>{fields(additionalFields)}</details>
+      <details><summary>การส่งมอบ โปรโมชั่น และการรับประกัน</summary>
+        {fields({delivery:additionalFields.delivery, promotion:additionalFields.promotion, warranty:additionalFields.warranty})}
+      </details>
+      <label>หมายเหตุ<textarea name="quotationNotes" rows={3} maxLength={3000} value={quote.notes}
+        onChange={event=>change({...quote,notes:event.target.value})} /></label>
     </fieldset> : null}
       <div className="quote-preview">
         {editable && !totals && <p role="status">กรอกจำนวนและราคาให้ครบ โดยส่วนลดต้องไม่เกินมูลค่ารายการ</p>}
-        <div className="quote-table-preview"><QuoteTable quote={quote}/></div>
+        <div className="quote-table-preview"><QuotePaper quote={quote}/></div>
       </div>
     </div>
     <div className="page-actions quote-actions">
@@ -140,6 +148,5 @@ export function QuotationPanel({job, editable}: {job:number; editable:boolean}) 
       <button className="ghost-button" type="button" onClick={() => window.print()}>พิมพ์ใบเสนอราคา</button>
       {editable && <span role="status">{dirty && (!message || message === "บันทึกใบเสนอราคาแล้ว") ? "มีข้อมูลรอบันทึก" : message}</span>}
     </div>
-    <QuotePaper quote={quote}/>
   </section>;
 }
