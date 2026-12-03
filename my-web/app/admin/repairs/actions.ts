@@ -5,7 +5,29 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { isAdmin } from "../session";
 import { maxPhotoBytes, maxPhotos, stageOf, workflow } from "./model";
-import { saveRepair } from "./store";
+import { saveRepair, saveCustomerReview } from "./store";
+
+export async function recordCustomerReview(form: FormData) {
+  if (!await isAdmin()) redirect("/admin");
+  const field = (key: string) => String(form.get(key) ?? "").trim();
+  const job = Number(field("job")), source = Number(field("source")), version = Number(field("version"));
+  const state = field("state"), status = field("status"), message = field("message");
+  const next_step = field("next_step"), next_date = field("next_date");
+  const photoIds = [...new Set(form.getAll("photo").map(Number))];
+  if (![job,source].every(n => Number.isSafeInteger(n) && n > 0) || !Number.isSafeInteger(version) || version < 0 ||
+      (state !== "draft" && state !== "approved") || !status || status.length > 120 ||
+      message.length > 2000 || (state === "approved" && !message) || next_step.length > 500 ||
+      photoIds.some(n => !Number.isSafeInteger(n) || n < 1)) return {error: "กรุณาตรวจสถานะ ข้อความ และรูปที่เลือก"};
+  if (next_date) {
+    const date = new Date(next_date + "T00:00:00Z");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(next_date) || !Number.isFinite(date.getTime()) ||
+        date.toISOString().slice(0,10) !== next_date) return {error: "วันที่นัดหมายไม่ถูกต้อง"};
+  }
+  const error = await saveCustomerReview(job,source,version,{state,status,message,next_step,next_date,photoIds});
+  if (error) return {error};
+  revalidatePath("/admin");
+  return {error: null};
+}
 
 export async function recordRepair(form: FormData) {
   if (!await isAdmin()) redirect("/admin");
