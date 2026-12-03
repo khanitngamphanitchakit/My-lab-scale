@@ -3,10 +3,10 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import { RepairForm } from "./form";
 import { jobNumber, stageOf, workflow } from "./model";
-import { canWork, canSet, type Operator } from "./permissions";
+import { canWork, canSet, matchesQueue, type Operator, type QueueFilter } from "./permissions";
 import { JobQueue } from "./job-queue";
 import { CustomerReview } from "./customer-review";
-import { listJobs, readJob } from "./store";
+import { readJob, type RepairJob } from "./store";
 import { Icon } from "../shell";
 import "./workspace.css";
 
@@ -28,7 +28,9 @@ function PageHead({ title, lead, back = true, children }: { title: string; lead:
   </header>;
 }
 
-export async function RepairWorkspace({ actor, selected, customerReview }: { actor: Operator; selected?: string; customerReview: boolean }) {
+export async function RepairWorkspace({ actor, jobs, filter, selected, customerReview }: {
+  actor: Operator; jobs: RepairJob[]; filter: QueueFilter; selected?: string; customerReview: boolean;
+}) {
   const canOpen = canSet(actor, "รับเครื่องแล้ว");
   if (selected === "new" && !canOpen) return <section className="repair-work"><PageHead title="บัญชีนี้เปิดใบงานไม่ได้" lead="ติดต่อผู้ดูแลระบบเพื่อขอสิทธิ์ฝ่ายบริการลูกค้า" /></section>;
   if (selected === "new") return <section className="repair-work">
@@ -142,11 +144,10 @@ export async function RepairWorkspace({ actor, selected, customerReview }: { act
     </section>;
   }
 
-  const jobs = await listJobs();
   return <section className="repair-work">
     <PageHead title="รายการงานซ่อม" lead="เลือกใบงานเพื่อดูรายละเอียดและอัปเดตสถานะ" back={false}>
       {canOpen && <Link className="button" href="/admin?job=new">+ เปิดใบงานซ่อม</Link>}
     </PageHead>
-    <JobQueue jobs={jobs} actor={actor} />
+    <JobQueue key={filter} jobs={jobs.filter(job => matchesQueue(actor, job.status, filter))} actor={actor} />
   </section>;
 }

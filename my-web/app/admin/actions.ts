@@ -16,7 +16,7 @@ export async function login(form: FormData) {
   session.credential = credential;
   session.username = username;
   await session.save();
-  redirect("/admin");
+  redirect(username === "admin" ? "/admin?view=accounts" : "/admin");
 }
 
 export async function logout() {

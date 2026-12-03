@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { canSet, canWork, type Operator } from "./permissions";
+import { canSet, type Operator } from "./permissions";
 import { jobNumber, stageOf, workflow } from "./model";
 import type { RepairJob } from "./store";
 
@@ -10,17 +10,15 @@ const date = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateSt
 
 export function JobQueue({ jobs, actor }: { jobs: RepairJob[]; actor: Operator }) {
   const [selected, setSelected] = useState<number | null>(null);
-  const [mine, setMine] = useState(!actor.owner);
   const [query, setQuery] = useState("");
   const stage = selected === null ? null : workflow[selected];
   const term = query.trim().toLowerCase();
-  const queue = mine ? jobs.filter(job => canWork(actor, job.status)) : jobs;
+  const queue = jobs;
   const visible = queue.filter(job => (!stage || stageOf(job.status) === stage) &&
     [jobNumber(job.id), job.customer, job.equipment, job.serial].some(value => value.toLowerCase().includes(term)));
   return <div className="workflow-dashboard">
     <nav className="workflow-rail" aria-label="กรองใบงานตามขั้นตอน">
       <h2>ขั้นตอนงานซ่อม</h2>
-      {!actor.owner && <label><input type="checkbox" checked={mine} onChange={e => setMine(e.target.checked)} /> งานที่ฝ่ายฉันต้องทำ</label>}
       <button type="button" aria-pressed={selected === null} onClick={() => setSelected(null)}>
         <span>ใบงานทั้งหมด</span><b>{queue.length}</b>
       </button>

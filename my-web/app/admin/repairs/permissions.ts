@@ -40,6 +40,17 @@ export function canWork(actor: Operator, current: string) {
   return actor.owner || availableStatuses(actor,current).length > 0;
 }
 
+export type QueueFilter = "mine" | "all" | "waiting" | "closed";
+
+export function matchesQueue(actor: Operator, status: string, filter: QueueFilter) {
+  switch (filter) {
+    case "mine": return status !== "ปิดงานแล้ว" && canWork(actor, status);
+    case "waiting": return status === "รออนุมัติราคา";
+    case "closed": return status === "ปิดงานแล้ว";
+    case "all": return true;
+  }
+}
+
 export function visibleStage(actor: Operator, stage: (typeof workflow)[number]) {
   return actor.owner || stage.options.some(status => canSet(actor, status));
 }
