@@ -131,7 +131,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
       </div>)}</div>}
       {next > 0 && <label className="handoff-option" key={selectedStatus}><input type="checkbox" name="handoff" /> ส่งต่อไปขั้น {workflow[next].title} · {workflow[next].role}</label>}
       {error && <p className="repair-error" role="alert">{error}</p>}
-      <button className="button" type="submit">{busy || (job ? "บันทึกภายใน" : "สร้างใบงาน")}</button>
+      <button className="button" type="submit">{busy || (job ? "บันทึกภายใน" : "รับเครื่องและออกเลข Job")}</button>
     </fieldset>
   </form>;
 }

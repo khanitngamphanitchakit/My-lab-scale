@@ -34,7 +34,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
   const canOpen = canSet(actor, "รับเครื่องแล้ว");
   if (selected === "new" && !canOpen) return <section className="repair-work"><PageHead title="บัญชีนี้เปิดใบงานไม่ได้" lead="ติดต่อผู้ดูแลระบบเพื่อขอสิทธิ์ฝ่ายบริการลูกค้า" /></section>;
   if (selected === "new") return <section className="repair-work">
-    <PageHead title="เปิดใบงานซ่อม" lead="บันทึกข้อมูลลูกค้า เครื่อง และอาการที่แจ้งเมื่อรับเครื่อง" />
+    <PageHead title="รับเครื่องเข้าซ่อม" lead="กรอกข้อมูลลูกค้า เครื่อง และอาการที่แจ้ง ระบบจะออกเลข Job อัตโนมัติเมื่อบันทึกสำเร็จ" />
     <div className="surface form-card"><RepairForm actor={actor} /></div>
   </section>;
 
@@ -54,12 +54,13 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const latest = entries[0];
 
     return <section className="repair-work">
-      <PageHead title="อัปเดตสถานะงานซ่อม" lead="ติดตามความคืบหน้าและบันทึกสถานะงานซ่อมตามลำดับขั้นตอน" />
+      <PageHead title={`เลข Job ${jobNumber(job.id)}`} lead={entries.length === 1 && currentIndex === 0
+        ? "บันทึกรับเครื่องแล้ว ใช้เลข Job นี้อ้างอิงงานซ่อม" : "ติดตามความคืบหน้าและบันทึกสถานะงานซ่อม"} />
 
       <article className="job-summary">
         <div className="job-summary-head">
           <div>
-            <p className="job-number">ใบงาน / {jobNumber(id)}{job.serial && <> · S/N {job.serial}</>}</p>
+            {job.serial && <p className="job-number">S/N {job.serial}</p>}
             <h2>{job.equipment}</h2>
           </div>
           <span className={`status-pill ${tone}`}>{job.status}</span>
