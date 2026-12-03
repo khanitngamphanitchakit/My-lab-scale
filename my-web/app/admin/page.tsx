@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import Image from "next/image";
 import { RepairWorkspace } from "./repairs/workspace";
 import { login } from "./actions";
 import { currentOperator } from "./session";
 import { AccountsPanel } from "./accounts/panel";
-import { AdminShell, type Crumb } from "./shell";
+import { AdminShell } from "./shell";
+import { listJobs } from "./repairs/store";
+import { roleNames } from "./repairs/permissions";
 
 export const metadata: Metadata = {
-  title: "ผู้ดูแลระบบ · ",
+  title: "ระบบติดตามงานซ่อม | My Lab Scale",
   robots: { index: false, follow: false },
 };
 
@@ -17,35 +20,57 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   if (!actor) {
     const { error } = await searchParams;
     return (
-      <section className="panel">
-        <h1>เข้าสู่ระบบพนักงาน</h1>
-        <form action={login} className="login-form">
-          <label htmlFor="username">รหัสพนักงาน / ชื่อผู้ใช้</label>
-          <input id="username" name="username" autoComplete="username" autoCapitalize="none" required />
-          <label htmlFor="password">รหัสผ่าน</label>
-          <input id="password" name="password" type="password" autoComplete="current-password" required />
-          {error === "1" && <p role="alert">ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง หรือบัญชียังไม่เปิดใช้งาน</p>}
-          <button className="button" type="submit">เข้าสู่ระบบ</button>
-        </form>
-      </section>
+      <div className="staff-login">
+        <section className="login-intro" aria-labelledby="login-intro-title">
+          <div>
+            <h2 id="login-intro-title">ระบบติดตามงานซ่อมและสอบเทียบ</h2>
+            <p>ทุกเครื่องที่รับเข้ามาอยู่ในที่เดียว เห็นว่าค้างอยู่ขั้นไหน ใครดูแล และลูกค้าเช็กสถานะเองได้ด้วยเลข Job</p>
+            <div className="login-progress" aria-hidden="true">
+              {Array.from({ length: 9 }, (_, step) => <span key={step} />)}
+            </div>
+            <p className="login-progress-caption">ตัวอย่างขั้นตอน 7 จาก 9 · ส่งมอบเครื่อง</p>
+          </div>
+        </section>
+        <section className="login-pane">
+          <div className="login-content">
+            <Image src="/logo.png" alt="My Lab Scale" width={104} height={40} />
+            <h1>เข้าสู่ระบบสำหรับพนักงาน</h1>
+            <p>ใช้อีเมลหรือชื่อผู้ใช้และรหัสผ่านที่ผู้ดูแลระบบสร้างให้</p>
+            <form action={login} className="login-form">
+              <label htmlFor="username">อีเมลหรือชื่อผู้ใช้</label>
+              <input id="username" name="username" placeholder="nid@mylabscale.co.th" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
+              <label htmlFor="password">รหัสผ่าน</label>
+              <input id="password" name="password" type="password" placeholder="••••••••" autoComplete="current-password" required />
+              {error === "1" && <p role="alert">ข้อมูลเข้าสู่ระบบไม่ถูกต้อง หรือบัญชียังไม่เปิดใช้งาน</p>}
+              <button className="button" type="submit">เข้าสู่ระบบ</button>
+            </form>
+            <p>ลืมรหัสผ่าน ติดต่อผู้ดูแลระบบของบริษัทเพื่อรีเซ็ต</p>
+          </div>
+        </section>
+      </div>
     );
   }
-  const { job, view, result } = await searchParams;
+  const { job, view, result, edit, queue } = await searchParams;
   if (!actor.owner && (view === "accounts" || view === "review")) redirect("/admin");
-  if (view === "accounts" && actor.owner) return <AdminShell actor={actor} section="accounts" trail={[{ label: "บัญชีพนักงาน" }]}>
-    <AccountsPanel result={typeof result === "string" ? result : undefined} />
-  </AdminShell>;
+  const jobs = await listJobs();
   const selected = typeof job === "string" ? job : undefined;
-  const trail: Crumb[] = [{ label: "งานซ่อม", href: "/admin" }];
-  if (selected === "new") trail.push({ label: "เปิดใบงานซ่อม" });
-  else if (selected) trail.push({ label: "รายละเอียดงานซ่อม" });
-  return <AdminShell actor={actor} section={selected === "new" ? "new" : "repairs"} trail={trail}>
-    <RepairWorkspace actor={actor} selected={selected} customerReview={view === "review" && actor.owner} />
+  const filter = queue === "mine" || queue === "waiting" || queue === "closed"
+    ? queue : queue === "all" || actor.owner ? "all" : "mine";
+  return <AdminShell actor={actor} jobs={jobs} section={view === "accounts" || view === "profile" ? view : selected ? "job" : filter}>
+    {view === "accounts" ? <AccountsPanel result={typeof result === "string" ? result : undefined} edit={typeof edit === "string" ? edit : undefined} />
+      : view === "profile" ? <section className="accounts-page">
+        <header className="accounts-head"><h1>บัญชีของฉัน</h1></header>
+        <dl className="account-editor profile-details">
+          <div><dt>ชื่อแสดง</dt><dd>{actor.displayName || actor.username}</dd></div>
+          <div><dt>อีเมลหรือชื่อผู้ใช้</dt><dd>{actor.username}</dd></div>
+          <div><dt>สิทธิ์</dt><dd>{actor.owner ? "ผู้ดูแลระบบ" : actor.roles.map(role => roleNames[role]).join(" / ")}</dd></div>
+        </dl>
+      </section> : <RepairWorkspace actor={actor} jobs={jobs} filter={filter} selected={selected} customerReview={view === "review" && actor.owner} />}
   </AdminShell>;
 }
 
 export default function AdminPage(props: PageProps<"/admin">) {
-  return <main className="container admin">
-    <Suspense fallback={<p>กำลังตรวจสอบสิทธิ์…</p>}><AdminPanel {...props} /></Suspense>
+  return <main className="admin-page">
+    <Suspense fallback={<p className="admin-loading">กำลังตรวจสอบสิทธิ์…</p>}><AdminPanel {...props} /></Suspense>
   </main>;
 }
