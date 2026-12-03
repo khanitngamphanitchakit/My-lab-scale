@@ -12,7 +12,7 @@ function Fields({ account }: {account?: Account}) {
   return <form action={manageStaff} className="repair-form staff-fields"><fieldset>
     {account && <input type="hidden" name="previous" value={account.username} />}
     <label>ชื่อพนักงาน<input name="displayName" required maxLength={100} defaultValue={account?.displayName} /></label>
-    <label>รหัสพนักงาน / ชื่อผู้ใช้<input name="username" required placeholder="เช่น emp001" maxLength={40}
+    <label>อีเมลหรือชื่อผู้ใช้<input name="username" required placeholder="เช่น nid@mylabscale.co.th" maxLength={254}
       autoCapitalize="none" readOnly={keepId} defaultValue={keepId ? account.username : ""} /></label>
     <label>{account?.active && !shared ? "รหัสผ่านใหม่ (เว้นว่างเพื่อใช้รหัสเดิม)" : "ตั้งรหัสผ่านส่วนตัว (อย่างน้อย 8 ตัวอักษร)"}
       <input type="password" name="password" minLength={8} maxLength={256} autoComplete="new-password" required={!account?.active || shared} /></label>
@@ -25,18 +25,40 @@ function Fields({ account }: {account?: Account}) {
     </div></fieldset></form>;
 }
 
-export async function AccountsPanel({result}: {result?: string}) {
+export async function AccountsPanel({ result, edit }: { result?: string; edit?: string }) {
   const staff = await listStaff();
-  return <section className="repair-work"><Link className="repair-back" href="/admin">กลับไปรายการงานซ่อม</Link>
-    <h1>บัญชีพนักงาน</h1>
-    {result && <p role="status">{result === "saved" ? "บันทึกบัญชีแล้ว" : result === "conflict" ? "รหัสพนักงานซ้ำ หรือบัญชีนี้ต้องตั้งรหัสผ่านใหม่" : "กรอกชื่อและรหัสพนักงาน (ตัวอักษรอังกฤษหรือตัวเลข 2–40 ตัว ใช้จุด ขีด หรือขีดล่างได้) เลือกหน้าที่ และตั้งรหัสผ่านอย่างน้อย 8 ตัวอักษร"}</p>}
-    <div className="job-columns"><section className="repair-card"><h2>เพิ่มบัญชีรายบุคคล</h2><Fields /></section>
-      <section className="repair-card"><h2>บัญชีที่มีอยู่</h2>
-        {staff.length === 0 && <p>ยังไม่มีบัญชีพนักงาน</p>}
-        {staff.map(account => <details className="job-reference" key={account.username}><summary>
-          {account.displayName ? account.displayName + " · " : ""}{account.username} · {Object.hasOwn(roleNames,account.username)
-            ? "รอเปลี่ยนเป็นบัญชีรายบุคคล" : account.active ? "ใช้งาน" : "ระงับการใช้งาน"}
-        </summary><Fields account={account}/></details>)}
-      </section></div>
+  const selected = staff.find(account => account.username === edit);
+  const creating = edit === "+";
+  return <section className="accounts-page">
+    <header className="accounts-head">
+      <div><h1>จัดการพนักงาน</h1><p>เพิ่มบัญชี กำหนดแผนก และปิดใช้งานบัญชีของคนที่ลาออก</p></div>
+      <Link className="button" href="/admin?view=accounts&edit=%2B#staff-editor">+ เพิ่มพนักงาน</Link>
+    </header>
+    {result && <p className="account-feedback" role="status">{result === "saved" ? "บันทึกบัญชีแล้ว" : result === "conflict"
+      ? "อีเมลหรือชื่อผู้ใช้ซ้ำ หรือบัญชีนี้ต้องตั้งรหัสผ่านใหม่"
+      : "ตรวจสอบชื่อ อีเมลหรือชื่อผู้ใช้ แผนก และรหัสผ่านอย่างน้อย 8 ตัวอักษร"}</p>}
+    <div className="staff-table"><table>
+      <thead><tr><th scope="col">ชื่อแสดง</th><th scope="col">อีเมล / ชื่อผู้ใช้</th><th scope="col">แผนก</th>
+        <th scope="col">สิทธิ์</th><th scope="col">สถานะ</th><th scope="col"><span className="sr-only">จัดการบัญชี</span></th></tr></thead>
+      <tbody>
+        <tr><th scope="row">ผู้ดูแลระบบ</th><td>admin</td><td>—</td><td>Admin</td>
+          <td><span className="staff-chip">ใช้งานอยู่</span></td><td /></tr>
+        {staff.map(account => <tr key={account.username}>
+          <th scope="row">{account.displayName || account.username}</th>
+          <td>{account.username}</td>
+          <td><div className="staff-departments">{account.roles.map(role => <span className="staff-chip" key={role}>{roleNames[role]}</span>)}</div></td>
+          <td>—</td>
+          <td><span className={account.active ? "staff-chip" : "staff-chip inactive"}>{account.active ? "ใช้งานอยู่" : "ปิดใช้งาน"}</span></td>
+          <td><Link className="staff-edit-link" aria-label={`แก้ไขบัญชี ${account.displayName || account.username}`}
+            href={`/admin?view=accounts&edit=${encodeURIComponent(account.username)}#staff-editor`}>แก้ไข</Link></td>
+        </tr>)}
+      </tbody>
+    </table></div>
+    <p className="accounts-note">บัญชีที่ปิดใช้งานแล้วยังมีชื่อในประวัติของ Job เดิม และเข้าสู่ระบบไม่ได้</p>
+    {(creating || selected) && <section className="account-editor" id="staff-editor">
+      <div className="accounts-head"><h2>{creating ? "เพิ่มพนักงาน" : "แก้ไขบัญชีพนักงาน"}</h2>
+        <Link className="staff-edit-link" href="/admin?view=accounts">ปิดฟอร์ม</Link></div>
+      <Fields key={edit} account={selected} />
+    </section>}
   </section>;
 }
