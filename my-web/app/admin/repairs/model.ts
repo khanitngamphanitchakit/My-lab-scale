@@ -9,7 +9,6 @@ export const workflow = [
   { title: "ปิดงาน", role: "ฝ่ายบัญชี / Admin", activity: "ตรวจสอบยอดชำระครบถ้วนและบันทึกปิดใบงาน", records: ["บันทึกปิดงาน"], options: ["ปิดงานแล้ว"] },
 ];
 
-export const statuses = workflow.flatMap(stage => stage.options);
 export function stageOf(status: string) {
   return workflow.find(stage => stage.options.includes(status));
 }
