@@ -5,7 +5,7 @@ export const roleNames = {
   warehouse: "คลังสินค้า", qc: "ควบคุมคุณภาพ (QC)", delivery: "จัดส่ง / รับมอบ", finance: "บัญชีและการเงิน",
 };
 export type Role = keyof typeof roleNames;
-export type Operator = { username: string; owner: boolean; roles: Role[] };
+export type Operator = { username: string; displayName?: string; owner: boolean; roles: Role[] };
 
 const rights: Record<string, Role[]> = {
   "รับเครื่องแล้ว": ["cs"], "ตรวจสภาพภายนอกแล้ว": ["cs"],
@@ -38,6 +38,14 @@ export function availableStatuses(actor: Operator, current: string) {
 }
 export function canWork(actor: Operator, current: string) {
   return actor.owner || availableStatuses(actor,current).length > 0;
+}
+
+export function visibleStage(actor: Operator, stage: (typeof workflow)[number]) {
+  return actor.owner || stage.options.some(status => canSet(actor, status));
+}
+
+export function queueStatuses(actor: Operator) {
+  return workflow.flatMap((stage,index) => [...stage.options,waitingStatus(index)]).filter(status => canWork(actor,status));
 }
 export function allowedChange(actor: Operator, current: string | null, status: string) {
   if (!canSet(actor,status)) return false;

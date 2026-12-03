@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { getIronSession } from "iron-session";
 import { currentCredential } from "../../lib/admin-db.mjs";
-import { staffRoles } from "./accounts/staff";
+import { staffIdentity } from "./accounts/staff";
 import type { Operator } from "./repairs/permissions";
 
 export async function isAdmin() {
@@ -16,8 +16,8 @@ export async function currentOperator(): Promise<Operator | null> {
   if (!session.username || session.username === "admin") {
     return session.credential === await currentCredential() ? {username:"admin",owner:true,roles:[]} : null;
   }
-  const roles = await staffRoles(session.username,session.credential);
-  return roles ? {username:session.username,owner:false,roles} : null;
+  const identity = await staffIdentity(session.username,session.credential);
+  return identity ? {username:session.username,owner:false,...identity} : null;
 }
 
 export async function adminSession() {
