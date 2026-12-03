@@ -38,7 +38,7 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
             <p>ใช้อีเมลหรือชื่อผู้ใช้และรหัสผ่านที่ผู้ดูแลระบบสร้างให้</p>
             <form action={login} className="login-form">
               <label htmlFor="username">อีเมลหรือชื่อผู้ใช้</label>
-              <input id="username" name="username" placeholder="nid@mylabscale.co.th" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
+              <input id="username" name="username" placeholder="Account" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
               <label htmlFor="password">รหัสผ่าน</label>
               <input id="password" name="password" type="password" placeholder="••••••••" autoComplete="current-password" required />
               {error === "1" && <p role="alert">ข้อมูลเข้าสู่ระบบไม่ถูกต้อง หรือบัญชียังไม่เปิดใช้งาน</p>}
