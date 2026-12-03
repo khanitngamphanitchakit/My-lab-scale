@@ -2,6 +2,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import Image from "next/image";
 import { RepairForm } from "./form";
+import { QuotationPanel, QuotationProvider } from "./quotation-panel";
+import { newQuotation, emptyLine } from "./quotation";
+import { canEditQuotation } from "./permissions";
 import { jobNumber, stageOf, workflow } from "./model";
 import { canWork, canSet, canManageIntake, correctionTargets, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
 import { IntakeEditor } from "./intake-editor";
@@ -55,8 +58,13 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const tone = closed ? "done" : waiting ? "waiting" : "active";
     const latest = entries[0];
     const estimate = entries.find(entry => entry.amount_satang !== null);
+    const quotation = detail.quotation ?? {version:0, quote:newQuotation(job.customer,"QT-"+jobNumber(id),
+      new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok"}).format(new Date()))};
+    if (!detail.quotation && estimate && estimate.amount_satang !== null) {
+      quotation.quote.lines.push({...emptyLine(), description:estimate.note, price:(estimate.amount_satang / 100).toFixed(2)});
+    }
 
-    return <section className="repair-work">
+    return <QuotationProvider key={id} initial={quotation}><section className="repair-work">
       <PageHead title={`เลข Job ${jobNumber(job.id)}`} lead={job.status === waitingStatus(1)
         ? "รับเครื่องแล้ว ส่งเข้าคิวช่างเทคนิคเพื่อตรวจอาการแล้ว" : "ติดตามความคืบหน้าและบันทึกสถานะงานซ่อม"} />
 
@@ -91,13 +99,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
           }))} />
       </div> : <div className="job-layout">
         <div className="job-main">
-          {estimate && estimate.amount_satang !== null && <section className="surface">
-            <h2>ข้อมูลสำหรับใบเสนอราคา</h2>
-            <dl className="job-facts">
-              <div><dt>รายละเอียดที่ต้องซ่อม / อาการ</dt><dd>{estimate.note}</dd></div>
-              <div><dt>ยอดประเมินล่าสุด</dt><dd>{baht.format(estimate.amount_satang / 100)} บาท</dd></div>
-            </dl>
-          </section>}
+          <QuotationPanel job={id} editable={canEditQuotation(actor)} />
           <section className="surface">
             <div className="surface-head">
               <div><h2>ความคืบหน้างานซ่อม</h2><p>ติดตามสถานะตั้งแต่รับแจ้งจนถึงปิดงาน</p></div>
@@ -160,7 +162,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
           </section>
         </aside>
       </div>}
-    </section>;
+    </section></QuotationProvider>;
   }
 
   const manage = filter === "all" && canManageIntake(actor);

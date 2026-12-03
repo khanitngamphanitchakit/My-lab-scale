@@ -7,10 +7,12 @@ import { maxPhotos, stageOf, workflow } from "./model";
 import { availableStatuses, canRecordEstimate, correctionTargets, handoffAfter, type Operator } from "./permissions";
 import { preparePhoto } from "./photo";
 import { RepairCamera } from "./camera";
+import { IntakeContactFields, useQuoteDraft } from "./quotation-panel";
 
 
 export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].options[0], correction = false }: { correction?: boolean; actor: Operator; job?: number; latest?: number; status?: string }) {
   const router = useRouter();
+  const draft = useQuoteDraft();
   const [stageTitle, setStageTitle] = useState((stageOf(status) ?? workflow[0]).title);
   const stage = workflow.find(item => item.title === stageTitle)!;
   const options = actor.owner ? stage.options : availableStatuses(actor,status);
@@ -64,6 +66,8 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
     const data = new FormData(event.currentTarget);
     data.set("job", String(job));
     data.set("latest", String(latest));
+    const quoteToSave = !correction && draft?.dirty ? draft.quote : null;
+    if (quoteToSave && draft) data.set("quotation", JSON.stringify({version:draft.version,quote:quoteToSave}));
     requestKey.current ||= Array.from(crypto.getRandomValues(new Uint8Array(18)), n => n.toString(16).padStart(2, "0")).join("");
     data.set("key", requestKey.current);
     for (const photo of photos) data.append("photos", photo.file);
@@ -72,6 +76,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
     try {
       const result = await recordRepair(data);
       if (result.error) { setError(result.error); return; }
+      if (quoteToSave && draft) draft.saved(quoteToSave);
       router.replace("/admin?job=" + result.id);
       router.refresh();
     } catch {
@@ -98,6 +103,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
         <label>ลูกค้าหรือหน่วยงาน<input name="customer" required maxLength={150} /></label>
         <label>ชื่อเครื่อง / รุ่น<input name="equipment" required maxLength={150} /></label>
         <label>หมายเลขเครื่อง (ถ้ามี)<input name="serial" maxLength={100} /></label>
+        <IntakeContactFields />
       </>}
       {job > 0 && actor.owner && <label>ขั้นตอนงาน<select value={stageTitle} onChange={event => { setStageTitle(event.target.value); setChosen(""); }}>
         {workflow.map((item, i) => <option key={item.title} value={item.title}>{i + 1}. {item.title}</option>)}
@@ -110,9 +116,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
       <label>{technicianEntry ? "รายละเอียดที่ต้องซ่อม / อาการ" : job ? "รายละเอียดงานซ่อมภายใน" : "อาการที่แจ้งเมื่อรับเครื่อง"}
         <textarea name="note" required maxLength={3000} rows={4} placeholder={technicianEntry ? "อธิบายอาการที่ตรวจพบและงานที่ต้องซ่อม" : job ? "ระบุสิ่งที่ตรวจพบ งานที่ทำ และขั้นตอนถัดไป" : "เช่น เครื่องชั่งเปิดติด แต่น้ำหนักแสดงผลไม่คงที่"} />
       </label>
-      {technicianEntry && <label>จำนวนเงินสำหรับใบเสนอราคา (บาท)
-        <input type="number" inputMode="decimal" name="estimateAmount" min="0" max="999999999999.99" step="0.01" placeholder="เช่น 1,500.00" />
-      </label>}
+      {technicianEntry && <a href="#quotation" className="repair-link">กรอกรายการซ่อมและราคาสำหรับใบเสนอราคา</a>}
       <details className="job-reference" key={stageTitle + "-reference"}>
         <summary>บันทึกเอกสารหรือการติดต่อ (ถ้ามี)</summary>
         <label>ประเภท<select name="kind">{stage.records.map(kind => <option key={kind}>{kind}</option>)}</select></label>
