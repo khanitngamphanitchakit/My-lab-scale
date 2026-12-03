@@ -4,12 +4,12 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "r
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
 import { maxPhotos, stageOf, workflow } from "./model";
-import { availableStatuses, handoffAfter, type Operator } from "./permissions";
+import { availableStatuses, correctionTargets, handoffAfter, type Operator } from "./permissions";
 import { preparePhoto } from "./photo";
 import { RepairCamera } from "./camera";
 
 
-export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].options[0] }: { actor: Operator; job?: number; latest?: number; status?: string }) {
+export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].options[0], correction = false }: { correction?: boolean; actor: Operator; job?: number; latest?: number; status?: string }) {
   const router = useRouter();
   const [stageTitle, setStageTitle] = useState((stageOf(status) ?? workflow[0]).title);
   const stage = workflow.find(item => item.title === stageTitle)!;
@@ -77,6 +77,19 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
       setError("บันทึกไม่ได้ กรุณาตรวจการเชื่อมต่อแล้วลองอีกครั้ง");
     } finally { setBusy(""); }
   }
+
+  if (correction) return <form onSubmit={submit} className="repair-form">
+    <fieldset disabled={Boolean(busy)}>
+      <input type="hidden" name="correction" value="1" />
+      <label>ส่งใบงานกลับไปขั้นตอน<select name="status" required defaultValue="">
+        <option value="" disabled>เลือกขั้นตอน</option>
+        {correctionTargets(status).map(target => <option key={target}>{target}</option>)}
+      </select></label>
+      <label>เหตุผลที่ย้อนสถานะ<textarea name="note" required maxLength={3000} rows={3} /></label>
+      {error && <p className="repair-error" role="alert">{error}</p>}
+      <button className="button" type="submit">{busy || "ยืนยันการย้อนสถานะ"}</button>
+    </fieldset>
+  </form>;
 
   return <form onSubmit={submit} className="repair-form">
     <fieldset disabled={Boolean(busy)}>

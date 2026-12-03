@@ -68,7 +68,7 @@ export async function recordRepair(form: FormData) {
       return { error: "อ่านรูปภาพไม่ได้ กรุณาเลือกรูปอีกครั้ง" };
     }
   }
-  const id = await saveRepair({ job, latest, customer, equipment, serial, status, note, key, photos, kind, reference },actor,field("handoff") === "on");
+  const id = await saveRepair({ job, latest, customer, equipment, serial, status, note, key, photos, kind, reference },actor,field("handoff") === "on",field("correction") === "1");
   if (id === "forbidden") return {error:"บัญชีนี้ไม่มีสิทธิ์บันทึกสถานะหรือส่งต่อใบงานในขั้นตอนนี้"};
   if (!id) return { error: "ใบงานนี้มีการอัปเดตจากอีกหน้าต่าง กรุณาโหลดข้อมูลล่าสุดก่อนบันทึก" };
   revalidatePath("/admin");

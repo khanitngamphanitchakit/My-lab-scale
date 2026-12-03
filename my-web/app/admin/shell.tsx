@@ -1,13 +1,13 @@
-﻿import Image from "next/image";
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { logout } from "./actions";
-import { canSet, matchesQueue, roleNames, type Operator, type QueueFilter } from "./repairs/permissions";
+import { canSet, canViewOverview, matchesQueue, roleNames, type Operator, type QueueFilter } from "./repairs/permissions";
 import type { RepairJob } from "./repairs/store";
 import "./shell.css";
 
 const queues: { id: QueueFilter; label: string }[] = [
-  { id: "mine", label: "งานของแผนกฉัน" },
+  { id: "mine", label: "หน้าที่ของฉัน" },
   { id: "all", label: "งานทั้งหมด" },
   { id: "waiting", label: "รอลูกค้าตอบ" },
   { id: "closed", label: "ปิดแล้ว" },
@@ -19,7 +19,7 @@ export function Icon({ d, size = 18 }: { d: string; size?: number }) {
 }
 
 export function AdminShell({ actor, jobs, section, children }: {
-  actor: Operator; jobs: RepairJob[]; section: QueueFilter | "job" | "accounts" | "profile"; children: ReactNode;
+  actor: Operator; jobs: RepairJob[]; section: QueueFilter | "job" | "accounts" | "profile" | "overview"; children: ReactNode;
 }) {
   const roleLabel = actor.owner ? "ผู้ดูแลระบบ" : actor.roles.map(role => roleNames[role]).join(" / ") || "พนักงาน";
 
@@ -30,7 +30,8 @@ export function AdminShell({ actor, jobs, section, children }: {
       </Link>
       {canSet(actor, "รับเครื่องแล้ว") && <Link href="/admin?job=new" className="shell-create">+ รับเครื่องใหม่</Link>}
       <nav className="shell-queues" aria-label="คิวงานซ่อม">
-        {queues.map(({ id, label }) => <Link key={id} href={`/admin?queue=${id}`} aria-current={id === section ? "page" : undefined}>
+        {canViewOverview(actor) && <Link href="/admin?view=overview" aria-current={section === "overview" ? "page" : undefined}>ภาพรวมงานซ่อม</Link>}
+        {queues.filter(({ id }) => id !== "mine" || actor.owner || actor.roles.some(role => role !== "manager")).map(({ id, label }) => <Link key={id} href={`/admin?queue=${id}`} aria-current={id === section ? "page" : undefined}>
           <span>{label}</span><span>{jobs.filter(job => matchesQueue(actor, job.status, id)).length}</span>
         </Link>)}
       </nav>

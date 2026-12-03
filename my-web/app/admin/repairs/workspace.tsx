@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import { RepairForm } from "./form";
 import { jobNumber, stageOf, workflow } from "./model";
-import { canWork, canSet, matchesQueue, type Operator, type QueueFilter } from "./permissions";
+import { canWork, canSet, correctionTargets, matchesQueue, type Operator, type QueueFilter } from "./permissions";
 import { JobQueue } from "./job-queue";
 import { CustomerReview } from "./customer-review";
 import { readJob, type RepairJob } from "./store";
@@ -115,7 +115,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
             <ol className="repair-timeline">{entries.map(entry => <li key={entry.id}>
               <div className="timeline-meta"><time dateTime={entry.created_at}>{stamp(entry.created_at)}</time>
                 {entry.username && <span>· {entry.username}</span>}</div>
-              <h3>{entry.status}</h3><p>{entry.note}</p>
+              <h3>{entry.status}</h3>{!!entry.is_override && <strong>ผู้จัดการย้อนสถานะ</strong>}<p>{entry.note}</p>
               {entry.reference && <p className="history-reference"><strong>{entry.kind}</strong> · {entry.reference}</p>}
               <div className="repair-thumbs">{photos.filter(p => p.update_id === entry.id).map((photo, i) =>
                 <a key={photo.id} href={`/admin/photos?id=${photo.id}`} target="_blank" rel="noreferrer">
@@ -133,6 +133,10 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
               ? <RepairForm actor={actor} key={latest.id} job={id} latest={latest.id} status={job.status} />
               : <p className="info-note">ใบงานอยู่ในสถานะ “{job.status}” บัญชีนี้ดูประวัติได้อย่างเดียว</p>}
           </section>
+          {actor.roles.includes("manager") && correctionTargets(job.status).length > 0 && <section className="surface">
+            <h2>ย้อนสถานะกรณีพิเศษ</h2>
+            <RepairForm key={latest.id} correction actor={actor} job={id} latest={latest.id} status={job.status} />
+          </section>}
           <section className="surface latest-card">
             <h2><Icon d={icons.history} size={18} />การอัปเดตล่าสุด</h2>
             <p><strong>เปลี่ยนสถานะเป็น “{latest.status}”</strong></p>
@@ -148,6 +152,6 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     <PageHead title="รายการงานซ่อม" lead="เลือกใบงานเพื่อดูรายละเอียดและอัปเดตสถานะ" back={false}>
       {canOpen && <Link className="button" href="/admin?job=new">+ เปิดใบงานซ่อม</Link>}
     </PageHead>
-    <JobQueue key={filter} jobs={jobs.filter(job => matchesQueue(actor, job.status, filter))} actor={actor} />
+    <JobQueue key={filter} jobs={jobs.filter(job => matchesQueue(actor, job.status, filter))} actor={actor} mine={filter === "mine"} />
   </section>;
 }

@@ -2,28 +2,48 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { canSet, type Operator } from "./permissions";
+import { canSet, canWork, type Operator, type Role } from "./permissions";
 import { jobNumber, stageOf, workflow } from "./model";
 import type { RepairJob } from "./store";
 
 const date = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium" });
 
-export function JobQueue({ jobs, actor }: { jobs: RepairJob[]; actor: Operator }) {
+const duties: { role: Role; stage: number; label: string }[] = [
+  { role: "cs", stage: 0, label: "รับแจ้งและตรวจรับเครื่อง" },
+  { role: "technician", stage: 1, label: "ตรวจและวิเคราะห์อาการ" },
+  { role: "sales", stage: 1, label: "เสนอราคาและติดตามการอนุมัติ" },
+  { role: "warehouse", stage: 2, label: "ตรวจสต็อกและเบิกอะไหล่" },
+  { role: "purchasing", stage: 2, label: "จัดซื้อและติดตามอะไหล่" },
+  { role: "technician", stage: 3, label: "ซ่อมและสอบเทียบ" },
+  { role: "qc", stage: 3, label: "ตรวจ QC และส่งกลับแก้ไข" },
+  { role: "cs", stage: 4, label: "แจ้งผลและนัดส่งมอบ" },
+  { role: "delivery", stage: 5, label: "จัดส่งและยืนยันการรับมอบ" },
+  { role: "finance", stage: 6, label: "วางบิลและรับชำระเงิน" },
+  { role: "finance", stage: 7, label: "ปิดใบงาน" },
+];
+
+export function JobQueue({ jobs, actor, mine }: { jobs: RepairJob[]; actor: Operator; mine: boolean }) {
   const [selected, setSelected] = useState<number | null>(null);
   const [query, setQuery] = useState("");
-  const stage = selected === null ? null : workflow[selected];
+  const personal = mine && !actor.owner;
+  const menu = personal ? duties.filter(duty => actor.roles.includes(duty.role))
+    : workflow.map((item, stage) => ({ stage, label: item.title, role: undefined }));
+  const item = selected === null ? undefined : menu[selected];
+  const stage = item && workflow[item.stage];
+  const forItem = (job: RepairJob, duty: typeof menu[number]) => stageOf(job.status) === workflow[duty.stage] &&
+    (!duty.role || canWork({ ...actor, roles: [duty.role] }, job.status));
   const term = query.trim().toLowerCase();
   const queue = jobs;
-  const visible = queue.filter(job => (!stage || stageOf(job.status) === stage) &&
+  const visible = queue.filter(job => (!item || forItem(job, item)) &&
     [jobNumber(job.id), job.customer, job.equipment, job.serial].some(value => value.toLowerCase().includes(term)));
   return <div className="workflow-dashboard">
     <nav className="workflow-rail" aria-label="กรองใบงานตามขั้นตอน">
-      <h2>ขั้นตอนงานซ่อม</h2>
+      <h2>{personal ? "หน้าที่ของฉัน" : "ขั้นตอนงานซ่อม"}</h2>
       <button type="button" aria-pressed={selected === null} onClick={() => setSelected(null)}>
         <span>ใบงานทั้งหมด</span><b>{queue.length}</b>
       </button>
-      {workflow.map((item, i) => <button key={item.title} type="button" aria-pressed={selected === i} onClick={() => setSelected(i)}>
-        <span><small>{i + 1}</small>{item.title}</span><b>{queue.filter(job => stageOf(job.status) === item).length}</b>
+      {menu.map((duty, i) => <button key={duty.label} type="button" aria-pressed={selected === i} onClick={() => setSelected(i)}>
+        <span>{duty.label}</span><b>{queue.filter(job => forItem(job, duty)).length}</b>
       </button>)}
     </nav>
     <section className="queue-panel">
@@ -31,7 +51,7 @@ export function JobQueue({ jobs, actor }: { jobs: RepairJob[]; actor: Operator }
         <div><strong>{stage.role}</strong><p>{stage.activity}</p></div>
         <p><b>เอกสาร / ระบบ</b> {stage.records.join(" · ")}</p>
       </div>}
-      <div className="queue-toolbar"><h2>{stage?.title ?? "ใบงานทั้งหมด"} <small>{visible.length}</small></h2>
+      <div className="queue-toolbar"><h2>{item?.label ?? "ใบงานทั้งหมด"} <small>{visible.length}</small></h2>
         <input type="search" aria-label="ค้นหาใบงาน" placeholder="ค้นหาเลขงาน ลูกค้า รุ่น หรือ S/N" value={query} onChange={event => setQuery(event.target.value)} />
       </div>
       {visible.length ? <div className="queue-table"><table>
