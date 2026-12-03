@@ -6,13 +6,17 @@ export const documentFields = {
 };
 export const additionalFields = { delivery: "กำหนดส่งสินค้า / ส่งมอบ", promotion: "โปรโมชั่น", warranty: "การรับประกัน", notes: "หมายเหตุ" };
 export const lineFields = { description: "รายการซ่อม / รายละเอียด", quantity: "จำนวน", unit: "หน่วย", price: "ราคา/หน่วย", percent: "ส่วนลด %", discount: "ส่วนลดบาท" };
-export type QuoteLine = Record<keyof typeof lineFields, string>;
+export type QuoteLine = Record<keyof typeof lineFields, string> & { vatEnabled?: boolean };
 export type Quotation = Record<keyof typeof contactFields | keyof typeof documentFields | keyof typeof additionalFields | "discount", string> & { lines: QuoteLine[]; vatEnabled?: boolean };
 export type QuoteVersion = { version: number; quote: Quotation };
-export const emptyLine = (): QuoteLine => ({description:"", quantity:"1", unit:"งาน", price:"", percent:"", discount:""});
+export const emptyLine = (): QuoteLine => ({description:"", quantity:"1", unit:"งาน", price:"", percent:"", discount:"", vatEnabled:false});
+export function lineHasVat(line: QuoteLine, quote: Quotation) {
+  // Older documents recorded VAT once for the whole quotation (originally always on).
+  return line.vatEnabled ?? quote.vatEnabled ?? true;
+}
 export function newQuotation(company: string, number: string, date: string): Quotation {
   return {company, number, date, recipient:"", department:"", address:"", phone:"", email:"", author:"", seller:"",
-    validity:"", payment:"", delivery:"", promotion:"", warranty:"", notes:"", discount:"", lines:[], vatEnabled:true};
+    validity:"", payment:"", delivery:"", promotion:"", warranty:"", notes:"", discount:"", lines:[]};
 }
 
 export function parseQuotation(raw: string): QuoteVersion | null {
@@ -21,7 +25,6 @@ export function parseQuotation(raw: string): QuoteVersion | null {
     if (!Number.isSafeInteger(version) || version < 0 || !quote || !Array.isArray(quote.lines)) return null;
     const base = newQuotation("", "", "");
     if (quote.vatEnabled !== undefined && typeof quote.vatEnabled !== "boolean") return null;
-    base.vatEnabled = quote.vatEnabled ?? true;
     for (const key of Object.keys(base) as (keyof Quotation)[]) {
       if (key === "lines" || key === "vatEnabled") continue;
       if (typeof quote[key] !== "string" || quote[key].length > 3000) return null;
@@ -29,7 +32,9 @@ export function parseQuotation(raw: string): QuoteVersion | null {
     }
     for (const row of quote.lines) {
       const line = emptyLine();
-      for (const key of Object.keys(lineFields) as (keyof QuoteLine)[]) {
+      if (!row || (row.vatEnabled !== undefined && typeof row.vatEnabled !== "boolean")) return null;
+      line.vatEnabled = lineHasVat(row, quote);
+      for (const key of Object.keys(lineFields) as (keyof typeof lineFields)[]) {
         if (typeof row?.[key] !== "string" || row[key].length > 3000) return null;
         line[key] = row[key].trim();
       }
@@ -51,6 +56,7 @@ const maxSatang = 99999999999999;
 export function calculateQuote(quote: Quotation) {
   const amounts: number[] = [];
   let subtotal = 0;
+  let taxableSubtotal = 0;
   for (const line of quote.lines) {
     const quantity = hundredths(line.quantity), price = hundredths(line.price);
     const percent = hundredths(line.percent || "0"), discount = hundredths(line.discount || "0");
@@ -61,12 +67,18 @@ export function calculateQuote(quote: Quotation) {
     if (net < 0 || net > maxSatang - subtotal) return null;
     amounts.push(net);
     subtotal += net;
+    if (lineHasVat(line, quote)) taxableSubtotal += net;
   }
   const discount = hundredths(quote.discount || "0");
   if (!Number.isFinite(discount) || discount > subtotal) return null;
   const base = subtotal - discount;
-  const vat = quote.vatEnabled === false ? 0 : Math.floor((base * 7 + 50) / 100);
-  return { amounts, subtotal, discount, base, vat, total: base + vat };
+  // Allocate the document discount proportionally to the taxable lines, rounded to a satang.
+  const taxableDiscount = subtotal === 0 ? 0 : Number(
+    (BigInt(discount) * BigInt(taxableSubtotal) + BigInt(Math.floor(subtotal / 2))) / BigInt(subtotal)
+  );
+  const taxableBase = taxableSubtotal - taxableDiscount;
+  const vat = Math.floor((taxableBase * 7 + 50) / 100);
+  return { amounts, subtotal, discount, base, taxableBase, vat, total: base + vat };
 }
 const currency = new Intl.NumberFormat("th-TH", {minimumFractionDigits:2, maximumFractionDigits:2});
 export const money = (satang: number) => currency.format(satang / 100);

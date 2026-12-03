@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { recordQuotation } from "./actions";
-import { additionalFields, bahtWords, calculateQuote, contactFields, documentFields, emptyLine, lineFields, money, parseQuotation, type Quotation, type QuoteLine, type QuoteVersion } from "./quotation";
+import { additionalFields, bahtWords, calculateQuote, contactFields, documentFields, emptyLine, lineFields, lineHasVat, money, parseQuotation, type Quotation, type QuoteLine, type QuoteVersion } from "./quotation";
 import "./quotation.css";
 
 type Draft = {
@@ -49,11 +49,11 @@ function QuotePaper({quote}: {quote: Quotation}) {
     <div className="quote-facts">{facts(contactFields)}{facts(documentFields)}</div>
     <p>บริษัท มาย แล็บ สเกล จำกัด มีความยินดีเสนอราคาดังรายการต่อไปนี้</p>
     <table><thead><tr>{["ลำดับ","รายการ","จำนวน","หน่วย","ราคา/หน่วย","ส่วนลด %","ส่วนลดบาท","ราคาสุทธิ"].map(label => <th key={label}>{label}</th>)}</tr></thead>
-      <tbody>{quote.lines.map((line,i) => <tr key={i}><td>{i+1}</td><td>{line.description}</td><td>{line.quantity}</td><td>{line.unit}</td>
+      <tbody>{quote.lines.map((line,i) => <tr key={i}><td>{i+1}</td><td>{line.description}<br/><small>{lineHasVat(line,quote) ? "คิด VAT 7%" : "ไม่คิด VAT"}</small></td><td>{line.quantity}</td><td>{line.unit}</td>
         <td>{line.price}</td><td>{line.percent || "0"}</td><td>{line.discount || "0"}</td><td>{totals ? money(totals.amounts[i]) : "—"}</td></tr>)}</tbody>
     </table>
     <div className="quote-bottom"><div>{facts(additionalFields)}</div>
-      {totals && <dl>{[["รวม",totals.subtotal],["ส่วนลดท้ายเอกสาร",totals.discount],["มูลค่าสินค้า",totals.base],[quote.vatEnabled === false ? "ไม่คิด VAT" : "ภาษีมูลค่าเพิ่ม 7%",totals.vat],["ยอดสุทธิ",totals.total]].map(([label,value]) =>
+      {totals && <dl>{[["รวม",totals.subtotal],["ส่วนลดท้ายเอกสาร",totals.discount],["มูลค่าสินค้า",totals.base],["ฐานภาษี VAT",totals.taxableBase],["ภาษีมูลค่าเพิ่ม 7%",totals.vat],["ยอดสุทธิ",totals.total]].map(([label,value]) =>
         <div key={label}><dt>{label}</dt><dd>{money(Number(value))}</dd></div>)}</dl>}</div>
     {totals && <p className="quote-words">{bahtWords(totals.total)}</p>}
     <p>บริษัทขอสงวนสิทธิ์ในการเปลี่ยนแปลงราคาอันเนื่องมาจากราคาต้นทุนของสินค้าเปลี่ยนโดยไม่จำเป็นต้องแจ้งให้ทราบล่วงหน้า</p>
@@ -74,7 +74,7 @@ export function QuotationPanel({job, editable}: {job:number; editable:boolean}) 
         onChange={event => change({...quote,[key]:event.target.value})} /></label>;
     })}</div>;
   }
-  const updateLine = (index:number, key:keyof QuoteLine, value:string) =>
+  const updateLine = <K extends keyof QuoteLine,>(index:number, key:K, value:QuoteLine[K]) =>
     change({...quote,lines:quote.lines.map((line,i) => i === index ? {...line,[key]:value} : line)});
   async function save() {
     const raw = JSON.stringify({quote,version});
@@ -94,18 +94,18 @@ export function QuotationPanel({job, editable}: {job:number; editable:boolean}) 
       <h3>รายการซ่อม</h3>
       {quote.lines.map((line,index) => <fieldset key={index} className="quote-line"><legend>รายการที่ {index+1}</legend>
         <label>รายละเอียดงานซ่อม<textarea rows={2} value={line.description} maxLength={3000} onChange={e=>updateLine(index,"description",e.target.value)} /></label>
-        <div className="quote-fields">{(Object.keys(lineFields) as (keyof QuoteLine)[]).filter(key=>key !== "description").map(key =>
+        <div className="quote-fields">{(Object.keys(lineFields) as (keyof typeof lineFields)[]).filter(key=>key !== "description").map(key =>
           <label key={key}>{lineFields[key]}<input type={key==="unit"?"text":"number"} min="0" max={key==="percent"?100:undefined} step="0.01"
             value={line[key]} onChange={e=>updateLine(index,key,e.target.value)} /></label>)}</div>
-        <div className="page-actions"><span>ราคาสุทธิ {totals ? money(totals.amounts[index]) : "—"} บาท</span>
+        <label className="quote-vat"><input type="checkbox" checked={lineHasVat(line,quote)}
+          onChange={e=>updateLine(index,"vatEnabled",e.target.checked)} />คิด VAT 7%</label>
+        <div className="page-actions"><span>ราคาหลังส่วนลด {totals ? money(totals.amounts[index]) : "—"} บาท</span>
           <button type="button" className="repair-link" onClick={()=>change({...quote,lines:quote.lines.filter((_,i)=>i!==index)})}>ลบรายการที่ {index+1}</button></div>
       </fieldset>)}
       <button type="button" className="ghost-button" onClick={()=>change({...quote,lines:[...quote.lines,emptyLine()]})}>+ เพิ่มรายการซ่อม</button>
       <label>ส่วนลดท้ายเอกสาร (บาท)<input type="number" min="0" step="0.01" value={quote.discount} onChange={e=>change({...quote,discount:e.target.value})} /></label>
-      <label className="quote-vat"><input type="checkbox" checked={quote.vatEnabled ?? true}
-        onChange={e => change({...quote, vatEnabled:e.target.checked})} />คิด VAT 7%</label>
       <details><summary>การส่งมอบ โปรโมชั่น การรับประกัน และหมายเหตุ</summary>{fields(additionalFields)}</details>
-      {totals ? <p>หลังหักส่วนลด {money(totals.base)} · {quote.vatEnabled === false ? "ไม่คิด VAT" : `VAT 7% ${money(totals.vat)}`} · <strong>ยอดสุทธิ {money(totals.total)} บาท</strong></p> :
+      {totals ? <p>หลังหักส่วนลด {money(totals.base)} · ฐานภาษี {money(totals.taxableBase)} · VAT 7% {money(totals.vat)} · <strong>ยอดสุทธิ {money(totals.total)} บาท</strong></p> :
         <p role="status">กรอกจำนวนและราคาให้ครบ โดยส่วนลดต้องไม่เกินมูลค่ารายการ</p>}
       <div className="page-actions"><button className="button" type="button" disabled={!dirty || busy} onClick={save}>บันทึกใบเสนอราคา</button>
         <span role="status">{dirty && (!message || message === "บันทึกใบเสนอราคาแล้ว") ? "มีข้อมูลรอบันทึก" : message}</span></div>

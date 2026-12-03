@@ -61,7 +61,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const quotation = detail.quotation ?? {version:0, quote:newQuotation(job.customer,"QT-"+jobNumber(id),
       new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok"}).format(new Date()))};
     if (!detail.quotation && estimate && estimate.amount_satang !== null) {
-      quotation.quote.lines.push({...emptyLine(), description:estimate.note, price:(estimate.amount_satang / 100).toFixed(2)});
+      quotation.quote.lines.push({...emptyLine(), description:estimate.note, price:(estimate.amount_satang / 100).toFixed(2), vatEnabled:true});
     }
 
     return <QuotationProvider key={id} initial={quotation}><section className="repair-work">
