@@ -17,6 +17,17 @@ async function repairDatabase() {
     "CREATE INDEX IF NOT EXISTS repair_photos_update ON repair_photos(update_id)",
     `CREATE TABLE IF NOT EXISTS repair_references (
       update_id INTEGER PRIMARY KEY REFERENCES repair_updates(id), kind TEXT NOT NULL, reference TEXT NOT NULL)`,
+    `CREATE TABLE IF NOT EXISTS repair_customer_updates (
+      id INTEGER PRIMARY KEY, job_id INTEGER NOT NULL REFERENCES repair_jobs(id),
+      source_update INTEGER NOT NULL REFERENCES repair_updates(id),
+      state TEXT NOT NULL CHECK(state IN ('draft','approved')), status TEXT NOT NULL,
+      message TEXT NOT NULL, next_step TEXT NOT NULL, next_date TEXT NOT NULL,
+      admin_id INTEGER NOT NULL REFERENCES admins(id),
+      recorded_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))`,
+    "CREATE INDEX IF NOT EXISTS repair_customer_job ON repair_customer_updates(job_id,id)",
+    `CREATE TABLE IF NOT EXISTS repair_customer_pictures (
+      revision INTEGER NOT NULL REFERENCES repair_customer_updates(id),
+      photo_id INTEGER NOT NULL REFERENCES repair_photos(id), PRIMARY KEY(revision,photo_id))`,
   ], "write").catch(error => { initialization = undefined; throw error; });
   await initialization;
   return db;
@@ -25,6 +36,10 @@ async function repairDatabase() {
 export type RepairJob = { id: number; customer: string; equipment: string; serial: string; status: string; updated: string };
 type Entry = { id: number; status: string; note: string; created_at: string; kind: string | null; reference: string | null };
 type Photo = { id: number; update_id: number };
+export type CustomerUpdate = {
+  id: number; state: "draft" | "approved"; status: string; message: string;
+  next_step: string; next_date: string; admin_id: number; recorded_at: string; photoIds: number[];
+};
 
 const summary = `SELECT j.*, u.status, u.created_at AS updated FROM repair_jobs j
   JOIN repair_updates u ON u.id = (SELECT MAX(id) FROM repair_updates WHERE job_id = j.id)`;
@@ -36,15 +51,54 @@ export async function listJobs() {
 
 export async function readJob(id: number) {
   const db = await repairDatabase();
-  const [jobs, entries, photos] = await db.batch([
+  const [jobs, entries, photos, customerUpdates] = await db.batch([
     {sql: summary + " WHERE j.id = ?", args: [id]},
     {sql: `SELECT u.id,u.status,u.note,u.created_at,r.kind,r.reference FROM repair_updates u
            LEFT JOIN repair_references r ON r.update_id=u.id WHERE u.job_id=? ORDER BY u.id DESC`, args: [id]},
     {sql: `SELECT p.id,p.update_id FROM repair_photos p JOIN repair_updates u ON u.id=p.update_id
            WHERE u.job_id=? ORDER BY p.id`, args: [id]},
+    {sql: `SELECT c.*, (SELECT json_group_array(photo_id) FROM repair_customer_pictures
+           WHERE revision=c.id) AS pictures FROM repair_customer_updates c
+           WHERE c.job_id=? ORDER BY c.id DESC`, args: [id]},
   ], "read");
   if (!jobs.rows.length) return null;
-  return { job: jobs.rows[0] as unknown as RepairJob, entries: entries.rows as unknown as Entry[], photos: photos.rows as unknown as Photo[] };
+  const revisions = customerUpdates.rows.map(row => ({
+    ...row, photoIds: JSON.parse(String(row.pictures))
+  })) as unknown as CustomerUpdate[];
+  return { job: jobs.rows[0] as unknown as RepairJob, entries: entries.rows as unknown as Entry[],
+    photos: photos.rows as unknown as Photo[], revisions };
+}
+
+type ReviewInput = Pick<CustomerUpdate, "state" | "status" | "message" | "next_step" | "next_date" | "photoIds">;
+
+export async function saveCustomerReview(job: number, source: number, version: number, input: ReviewInput) {
+  const db = await repairDatabase();
+  const tx = await db.transaction("write");
+  try {
+    const check = await tx.execute({
+      sql: `SELECT (SELECT MAX(id) FROM repair_updates WHERE job_id=?) AS source,
+                   (SELECT COALESCE(MAX(id),0) FROM repair_customer_updates WHERE job_id=?) AS version`,
+      args: [job, job],
+    });
+    if (check.rows[0].source !== source || check.rows[0].version !== version) {
+      return "ข้อมูลใบงานเปลี่ยนแล้ว กรุณาโหลดหน้าล่าสุดก่อนบันทึกอีกครั้ง";
+    }
+    const revision = await tx.execute({
+      sql: `INSERT INTO repair_customer_updates(job_id,source_update,state,status,message,next_step,next_date,admin_id)
+            VALUES (?,?,?,?,?,?,?,1)`,
+      args: [job,source,input.state,input.status,input.message,input.next_step,input.next_date],
+    });
+    for (const id of input.photoIds) {
+      const attached = await tx.execute({
+        sql: `INSERT INTO repair_customer_pictures(revision,photo_id) SELECT ?,p.id FROM repair_photos p
+              JOIN repair_updates u ON u.id=p.update_id WHERE p.id=? AND u.job_id=?`,
+        args: [Number(revision.lastInsertRowid),id,job],
+      });
+      if (!attached.rowsAffected) return "ไม่พบรูปที่เลือกในใบงานนี้";
+    }
+    await tx.commit();
+    return null;
+  } finally { tx.close(); }
 }
 
 export async function readPhoto(id: number) {

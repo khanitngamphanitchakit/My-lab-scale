@@ -87,7 +87,7 @@ export function RepairForm({ job = 0, latest = 0, status = workflow[0].options[0
       <label>สถานะงานซ่อม<select key={stageTitle} name="status" defaultValue={stage.options.includes(status) ? status : stage.options[0]}>
         {stage.options.map(option => <option key={option}>{option}</option>)}
       </select></label>
-      <label>{job ? "รายละเอียดที่ซ่อมสำหรับลูกค้า" : "อาการที่แจ้งเมื่อรับเครื่อง"}
+      <label>{job ? "รายละเอียดงานซ่อมภายใน" : "อาการที่แจ้งเมื่อรับเครื่อง"}
         <textarea name="note" required maxLength={3000} rows={4} placeholder={job ? "ระบุสิ่งที่ตรวจพบ งานที่ทำ และขั้นตอนถัดไป" : "เช่น เครื่องชั่งเปิดติด แต่น้ำหนักแสดงผลไม่คงที่"} />
       </label>
       <details className="job-reference" key={stageTitle + "-reference"}>
