@@ -26,5 +26,7 @@ export async function manageStaff(form: FormData) {
       result = await writeStaff(username,name,roles,password,previous) ? "saved" : "conflict";
     }
   }
-  redirect("/admin?view=accounts&result=" + result);
+  const params = new URLSearchParams({ view: "accounts", result });
+  if (result !== "saved") params.set("edit", previous || "+");
+  redirect("/admin?" + params);
 }
