@@ -5,16 +5,39 @@ import { manageIntake } from "./actions";
 import { jobNumber } from "./model";
 import type { RepairJob } from "./store";
 
-export function IntakeEditor({ job, latest, note, reference }: {
-  job: RepairJob; latest: number; note: string; reference: string;
+function JobFields({job}: {job: RepairJob}) {
+  return <>
+    <input type="hidden" name="job" value={job.id} />
+    <input type="hidden" name="latest" value={job.latest} />
+    <input type="hidden" name="version" value={job.version} />
+  </>;
+}
+
+function DeleteButton({job, disabled}: {job: RepairJob; disabled: boolean}) {
+  return <button className="ghost-button" type="submit" name="intent" value="delete" formNoValidate disabled={disabled}
+    aria-label={`ลบใบงาน ${jobNumber(job.id)}`}
+    onClick={event => { if (!window.confirm(`ลบใบงาน ${jobNumber(job.id)} ของ ${job.customer} ออกจากรายการและคิวของทุกฝ่าย?`)) event.preventDefault(); }}>
+    ลบใบงาน
+  </button>;
+}
+
+export function DeleteJobForm({job}: {job: RepairJob}) {
+  const [message, action, pending] = useActionState(manageIntake, "");
+  return <form action={action}>
+    <JobFields job={job} />
+    <DeleteButton job={job} disabled={pending} />
+    {message && <p role="alert">{message}</p>}
+  </form>;
+}
+
+export function IntakeEditor({ job, open, note, reference }: {
+  job: RepairJob; open: boolean; note: string; reference: string;
 }) {
   const [message, action, pending] = useActionState(manageIntake, "");
-  return <details className="surface">
+  return <details className="surface" id="intake-editor" open={open}>
     <summary>แก้ไขข้อมูลรับเครื่อง / ลบใบงาน</summary>
     <form action={action} className="repair-form">
-      <input type="hidden" name="job" value={job.id} />
-      <input type="hidden" name="latest" value={latest} />
-      <input type="hidden" name="version" value={job.version} />
+      <JobFields job={job} />
       <fieldset disabled={pending}>
         <label>ลูกค้าหรือหน่วยงาน<input name="customer" defaultValue={job.customer} required maxLength={150} /></label>
         <label>ชื่อเครื่อง / รุ่น<input name="equipment" defaultValue={job.equipment} required maxLength={150} /></label>
@@ -23,10 +46,7 @@ export function IntakeEditor({ job, latest, note, reference }: {
         <label>เลขที่หรือรายละเอียดใบรับซ่อม<input name="reference" defaultValue={reference} maxLength={200} /></label>
         <div className="page-actions">
           <button className="button" type="submit" name="intent" value="edit">บันทึกการแก้ไข</button>
-          <button className="ghost-button" type="submit" name="intent" value="delete" formNoValidate
-            onClick={event => { if (!window.confirm(`ลบใบงาน ${jobNumber(job.id)} ออกจากรายการและคิวของทุกฝ่าย?`)) event.preventDefault(); }}>
-            ลบใบงาน
-          </button>
+          <DeleteButton job={job} disabled={pending} />
         </div>
       </fieldset>
       {message && <p role="status">{message}</p>}

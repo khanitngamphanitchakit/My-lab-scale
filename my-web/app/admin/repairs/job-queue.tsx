@@ -5,6 +5,7 @@ import { useState } from "react";
 import { canSet, canWork, type Operator, type Role } from "./permissions";
 import { jobNumber, stageOf, workflow } from "./model";
 import type { RepairJob } from "./store";
+import { DeleteJobForm } from "./intake-editor";
 
 const date = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium" });
 
@@ -22,7 +23,7 @@ const duties: { role: Role; stage: number; label: string }[] = [
   { role: "finance", stage: 7, label: "ปิดใบงาน" },
 ];
 
-export function JobQueue({ jobs, actor, mine }: { jobs: RepairJob[]; actor: Operator; mine: boolean }) {
+export function JobQueue({ jobs, actor, mine, manage }: { jobs: RepairJob[]; actor: Operator; mine: boolean; manage: boolean }) {
   const [selected, setSelected] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const personal = mine && !actor.owner;
@@ -55,11 +56,15 @@ export function JobQueue({ jobs, actor, mine }: { jobs: RepairJob[]; actor: Oper
         <input type="search" aria-label="ค้นหาใบงาน" placeholder="ค้นหาเลขงาน ลูกค้า รุ่น หรือ S/N" value={query} onChange={event => setQuery(event.target.value)} />
       </div>
       {visible.length ? <div className="queue-table"><table>
-        <thead><tr><th>ใบงาน / เครื่องมือ</th><th>ลูกค้า</th><th>สถานะล่าสุด</th><th>อัปเดต</th></tr></thead>
+        <thead><tr><th>ใบงาน / เครื่องมือ</th><th>ลูกค้า</th><th>สถานะล่าสุด</th><th>อัปเดต</th>{manage && <th>จัดการ</th>}</tr></thead>
         <tbody>{visible.map(job => <tr key={job.id}>
           <td><Link href={`/admin?job=${job.id}`}><span className="job-number">{jobNumber(job.id)}</span><strong>{job.equipment}</strong></Link></td>
           <td>{job.customer}</td><td><span className="repair-status">{job.status}</span></td>
           <td><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>
+          {manage && <td><div className="page-actions">
+            <Link className="ghost-button" aria-label={`แก้ไขใบงาน ${jobNumber(job.id)}`} href={`/admin?job=${job.id}&view=editJob#intake-editor`}>แก้ไข</Link>
+            <DeleteJobForm job={job} />
+          </div></td>}
         </tr>)}</tbody>
       </table></div> : <div className="queue-empty">
         <h3>{term ? "ไม่พบใบงานที่ค้นหา" : stage ? "ยังไม่มีใบงานในขั้นตอนนี้" : "ยังไม่มีใบงานซ่อม"}</h3>
