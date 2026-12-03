@@ -68,7 +68,7 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
           <div><dt>อีเมลหรือชื่อผู้ใช้</dt><dd>{actor.username}</dd></div>
           <div><dt>สิทธิ์</dt><dd>{actor.owner ? "ผู้ดูแลระบบ" : actor.roles.map(role => roleNames[role]).join(" / ")}</dd></div>
         </dl>
-      </section> : <RepairWorkspace actor={actor} jobs={jobs} filter={filter} selected={selected} customerReview={view === "review" && actor.owner} />}
+      </section> : <RepairWorkspace actor={actor} jobs={jobs} filter={filter} selected={selected} editIntake={view === "editJob"} customerReview={view === "review" && actor.owner} />}
   </AdminShell>;
 }
 

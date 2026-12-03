@@ -29,8 +29,8 @@ function PageHead({ title, lead, back = true, children }: { title: string; lead:
   </header>;
 }
 
-export async function RepairWorkspace({ actor, jobs, filter, selected, customerReview }: {
-  actor: Operator; jobs: RepairJob[]; filter: QueueFilter; selected?: string; customerReview: boolean;
+export async function RepairWorkspace({ actor, jobs, filter, selected, customerReview, editIntake }: {
+  actor: Operator; jobs: RepairJob[]; filter: QueueFilter; selected?: string; customerReview: boolean; editIntake: boolean;
 }) {
   const canOpen = canSet(actor, "รับเครื่องแล้ว");
   if (selected === "new" && !canOpen) return <section className="repair-work"><PageHead title="บัญชีนี้เปิดใบงานไม่ได้" lead="ติดต่อผู้ดูแลระบบเพื่อขอสิทธิ์ฝ่ายบริการลูกค้า" /></section>;
@@ -74,8 +74,8 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         </dl>
       </article>
 
-      {!customerReview && canManageIntake(actor, first.username) && <IntakeEditor key={job.id} job={job}
-        latest={latest.id} note={first.note} reference={first.reference ?? ""} />}
+      {!customerReview && canManageIntake(actor) && <IntakeEditor key={job.id} job={job}
+        open={editIntake} note={first.note} reference={first.reference ?? ""} />}
 
       {actor.owner && <nav className="job-views" aria-label="ข้อมูลใบงาน">
         <Link href={`/admin?job=${id}`} aria-current={!customerReview ? "page" : undefined}>บันทึกภายใน</Link>
@@ -153,10 +153,11 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     </section>;
   }
 
+  const manage = filter === "all" && canManageIntake(actor);
   return <section className="repair-work">
-    <PageHead title="รายการงานซ่อม" lead="เลือกใบงานเพื่อดูรายละเอียดและอัปเดตสถานะ" back={false}>
+    <PageHead title={manage ? "จัดการใบงานทั้งหมด" : "รายการงานซ่อม"} lead={manage ? "ค้นหาใบงานเพื่อแก้ไขข้อมูลรับเครื่องหรือลบออกจากคิว" : "เลือกใบงานเพื่อดูรายละเอียดและอัปเดตสถานะ"} back={false}>
       {canOpen && <Link className="button" href="/admin?job=new">+ เปิดใบงานซ่อม</Link>}
     </PageHead>
-    <JobQueue key={filter} jobs={jobs.filter(job => matchesQueue(actor, job.status, filter))} actor={actor} mine={filter === "mine"} />
+    <JobQueue key={filter} jobs={jobs.filter(job => matchesQueue(actor, job.status, filter))} actor={actor} mine={filter === "mine"} manage={manage} />
   </section>;
 }
