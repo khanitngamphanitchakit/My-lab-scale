@@ -125,6 +125,42 @@ export async function readPhoto(id: number) {
 type RepairInput = { job: number; latest: number; customer: string; equipment: string; serial: string;
   status: string; note: string; key: string; photos: Buffer[]; kind: string; reference: string };
 
+type IntakeFields = Pick<RepairInput, "customer" | "equipment" | "serial" | "note" | "reference">;
+
+export async function changeIntake(actor: Operator, job: number, latest: number, version: number, edit: IntakeFields | null) {
+  const db = await repairDatabase();
+  const tx = await db.transaction("write");
+  try {
+    const {rows} = await tx.execute({sql: `SELECT j.version, u.id AS first_id, a.username AS creator,
+        (SELECT MAX(id) FROM repair_updates WHERE job_id=j.id) AS latest
+      FROM active_repair_jobs j JOIN repair_updates u ON u.job_id=j.id
+      LEFT JOIN repair_actors a ON a.update_id=u.id WHERE j.id=? ORDER BY u.id LIMIT 1`, args:[job]});
+    const row = rows[0];
+    if (!row) return "ไม่พบใบงานนี้";
+    if (!actor.owner) {
+      const account = await tx.execute({sql:"SELECT roles FROM staff_accounts WHERE username=? AND active=1", args:[actor.username]});
+      actor = {...actor, roles: JSON.parse(String(account.rows[0]?.roles ?? "[]"))};
+    }
+    if (!canManageIntake(actor, row.creator === null ? null : String(row.creator))) return "บัญชีนี้ไม่มีสิทธิ์แก้ไขหรือลบใบงานนี้";
+    if (row.version !== version || row.latest !== latest) return "ใบงานมีการเปลี่ยนแปลง กรุณาโหลดข้อมูลล่าสุดก่อนลองอีกครั้ง";
+    if (edit) {
+      await tx.execute({sql:"UPDATE repair_jobs SET customer=?,equipment=?,serial=? WHERE id=?", args:[edit.customer,edit.equipment,edit.serial,job]});
+      await tx.execute({sql:"UPDATE repair_updates SET note=? WHERE id=?", args:[edit.note,row.first_id]});
+      if (edit.reference) {
+        await tx.execute({sql:`INSERT INTO repair_references(update_id,kind,reference) VALUES (?,?,?)
+          ON CONFLICT(update_id) DO UPDATE SET reference=excluded.reference`, args:[row.first_id,workflow[0].records[0],edit.reference]});
+      } else {
+        await tx.execute({sql:"DELETE FROM repair_references WHERE update_id=?", args:[row.first_id]});
+      }
+    }
+    await tx.execute({sql:`INSERT INTO repair_intake_changes(job_id,version,deleted,changed_by) VALUES (?,?,?,?)
+      ON CONFLICT(job_id) DO UPDATE SET version=excluded.version,deleted=excluded.deleted,changed_by=excluded.changed_by`,
+      args:[job,version+1,edit ? 0 : 1,actor.username]});
+    await tx.commit();
+    return null;
+  } finally { tx.close(); }
+}
+
 export async function saveRepair(input: RepairInput, actor: Operator, handoff: boolean, correction: boolean) {
   const db = await repairDatabase();
   const tx = await db.transaction("write");

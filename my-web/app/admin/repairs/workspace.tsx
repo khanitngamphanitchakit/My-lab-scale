@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import { RepairForm } from "./form";
 import { jobNumber, stageOf, workflow } from "./model";
-import { canWork, canSet, correctionTargets, matchesQueue, type Operator, type QueueFilter } from "./permissions";
+import { canWork, canSet, canManageIntake, correctionTargets, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
+import { IntakeEditor } from "./intake-editor";
 import { JobQueue } from "./job-queue";
 import { CustomerReview } from "./customer-review";
 import { readJob, type RepairJob } from "./store";
@@ -54,8 +55,8 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const latest = entries[0];
 
     return <section className="repair-work">
-      <PageHead title={`เลข Job ${jobNumber(job.id)}`} lead={entries.length === 1 && currentIndex === 0
-        ? "บันทึกรับเครื่องแล้ว ใช้เลข Job นี้อ้างอิงงานซ่อม" : "ติดตามความคืบหน้าและบันทึกสถานะงานซ่อม"} />
+      <PageHead title={`เลข Job ${jobNumber(job.id)}`} lead={job.status === waitingStatus(1)
+        ? "รับเครื่องแล้ว ส่งเข้าคิวช่างเทคนิคเพื่อตรวจอาการแล้ว" : "ติดตามความคืบหน้าและบันทึกสถานะงานซ่อม"} />
 
       <article className="job-summary">
         <div className="job-summary-head">
@@ -68,10 +69,13 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         <dl className="job-facts">
           <div><dt>ลูกค้า</dt><dd>{job.customer}</dd></div>
           <div><dt>อาการที่แจ้ง</dt><dd title={first.note}>{first.note}</dd></div>
-          <div><dt>ผู้รับผิดชอบขั้นตอนนี้</dt><dd>{closed ? "ปิดงานแล้ว" : current.role}</dd></div>
+          <div><dt>ผู้รับผิดชอบขั้นตอนนี้</dt><dd>{job.status === waitingStatus(1) ? "ช่างเทคนิค" : closed ? "ปิดงานแล้ว" : current.role}</dd></div>
           <div><dt>วันที่รับแจ้ง</dt><dd><time dateTime={first.created_at}>{stamp(first.created_at)}</time></dd></div>
         </dl>
       </article>
+
+      {!customerReview && canManageIntake(actor, first.username) && <IntakeEditor key={job.id} job={job}
+        latest={latest.id} note={first.note} reference={first.reference ?? ""} />}
 
       {actor.owner && <nav className="job-views" aria-label="ข้อมูลใบงาน">
         <Link href={`/admin?job=${id}`} aria-current={!customerReview ? "page" : undefined}>บันทึกภายใน</Link>
@@ -132,7 +136,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
             <p className="surface-lead">เลือกสถานะของขั้นตอนนี้แล้วบันทึกผลการดำเนินงาน</p>
             {canWork(actor, job.status)
               ? <RepairForm actor={actor} key={latest.id} job={id} latest={latest.id} status={job.status} />
-              : <p className="info-note">ใบงานอยู่ในสถานะ “{job.status}” บัญชีนี้ดูประวัติได้อย่างเดียว</p>}
+              : <p className="info-note">ใบงานอยู่ในสถานะ “{job.status}” ผู้รับผิดชอบขั้นตอนนี้จะเป็นผู้บันทึกสถานะถัดไป</p>}
           </section>
           {actor.roles.includes("manager") && correctionTargets(job.status).length > 0 && <section className="surface">
             <h2>ย้อนสถานะกรณีพิเศษ</h2>

@@ -5,7 +5,26 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { currentOperator, isAdmin } from "../session";
 import { maxPhotoBytes, maxPhotos, stageOf, workflow } from "./model";
-import { saveRepair, saveCustomerReview } from "./store";
+import { changeIntake, saveRepair, saveCustomerReview } from "./store";
+
+export async function manageIntake(_previous: string, form: FormData): Promise<string> {
+  const actor = await currentOperator();
+  if (!actor) redirect("/admin");
+  const field = (name: string) => String(form.get(name) ?? "").trim();
+  const job = Number(field("job")), latest = Number(field("latest")), version = Number(field("version"));
+  const intent = field("intent");
+  if (![job,latest].every(n => Number.isSafeInteger(n) && n > 0) || !field("version") ||
+      !Number.isSafeInteger(version) || version < 0 || !["edit","delete"].includes(intent)) return "กรุณาเปิดใบงานอีกครั้ง";
+  const edit = intent === "edit" ? {customer:field("customer"), equipment:field("equipment"), serial:field("serial"),
+    note:field("note"), reference:field("reference")} : null;
+  if (edit && (!edit.customer || edit.customer.length > 150 || !edit.equipment || edit.equipment.length > 150 ||
+      edit.serial.length > 100 || !edit.note || edit.note.length > 3000 || edit.reference.length > 200)) return "กรุณาตรวจสอบข้อมูลรับเครื่อง";
+  const error = await changeIntake(actor,job,latest,version,edit);
+  if (error) return error;
+  revalidatePath("/admin");
+  if (!edit) redirect("/admin?queue=all");
+  return "บันทึกข้อมูลรับเครื่องแล้ว";
+}
 
 export async function recordCustomerReview(form: FormData) {
   if (!await isAdmin()) redirect("/admin");
