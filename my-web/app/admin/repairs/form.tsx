@@ -112,7 +112,7 @@ export function RepairForm({ job = 0, latest = 0, status = workflow[0].options[0
         }} aria-label={`เอารูปที่ ${i + 1} ออก`}>เอาออก</button>
       </div>)}</div>}
       {error && <p className="repair-error" role="alert">{error}</p>}
-      <button className="button" type="submit">{busy || (job ? "บันทึกความคืบหน้า" : "สร้างใบงาน")}</button>
+      <button className="button" type="submit">{busy || (job ? "บันทึกภายใน" : "สร้างใบงาน")}</button>
     </fieldset>
   </form>;
 }
