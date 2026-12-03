@@ -2,26 +2,30 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { jobNumber, workflow } from "./model";
+import { canSet, canWork, type Operator } from "./permissions";
+import { jobNumber, stageOf, workflow } from "./model";
 import type { RepairJob } from "./store";
 
 const date = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium" });
 
-export function JobQueue({ jobs }: { jobs: RepairJob[] }) {
+export function JobQueue({ jobs, actor }: { jobs: RepairJob[]; actor: Operator }) {
   const [selected, setSelected] = useState<number | null>(null);
+  const [mine, setMine] = useState(!actor.owner);
   const [query, setQuery] = useState("");
   const stage = selected === null ? null : workflow[selected];
   const term = query.trim().toLowerCase();
-  const visible = jobs.filter(job => (!stage || stage.options.includes(job.status)) &&
+  const queue = mine ? jobs.filter(job => canWork(actor, job.status)) : jobs;
+  const visible = queue.filter(job => (!stage || stageOf(job.status) === stage) &&
     [jobNumber(job.id), job.customer, job.equipment, job.serial].some(value => value.toLowerCase().includes(term)));
   return <div className="workflow-dashboard">
     <nav className="workflow-rail" aria-label="กรองใบงานตามขั้นตอน">
       <h2>ขั้นตอนงานซ่อม</h2>
+      {!actor.owner && <label><input type="checkbox" checked={mine} onChange={e => setMine(e.target.checked)} /> งานที่ฝ่ายฉันต้องทำ</label>}
       <button type="button" aria-pressed={selected === null} onClick={() => setSelected(null)}>
-        <span>ใบงานทั้งหมด</span><b>{jobs.length}</b>
+        <span>ใบงานทั้งหมด</span><b>{queue.length}</b>
       </button>
       {workflow.map((item, i) => <button key={item.title} type="button" aria-pressed={selected === i} onClick={() => setSelected(i)}>
-        <span><small>{i + 1}</small>{item.title}</span><b>{jobs.filter(job => item.options.includes(job.status)).length}</b>
+        <span><small>{i + 1}</small>{item.title}</span><b>{queue.filter(job => stageOf(job.status) === item).length}</b>
       </button>)}
     </nav>
     <section className="queue-panel">
@@ -42,7 +46,7 @@ export function JobQueue({ jobs }: { jobs: RepairJob[] }) {
       </table></div> : <div className="queue-empty">
         <h3>{term ? "ไม่พบใบงานที่ค้นหา" : stage ? "ยังไม่มีใบงานในขั้นตอนนี้" : "ยังไม่มีใบงานซ่อม"}</h3>
         {term ? <button className="repair-link" onClick={() => setQuery("")}>ล้างคำค้นหา</button>
-          : !stage && <Link className="repair-link" href="/admin?job=new">เปิดใบงานซ่อมใบแรก</Link>}
+          : !stage && canSet(actor,"รับเครื่องแล้ว") && <Link className="repair-link" href="/admin?job=new">เปิดใบงานซ่อมใบแรก</Link>}
       </div>}
     </section>
   </div>;

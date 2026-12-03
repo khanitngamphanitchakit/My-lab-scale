@@ -9,8 +9,8 @@ export type Operator = { username: string; owner: boolean; roles: Role[] };
 
 const rights: Record<string, Role[]> = {
   "รับเครื่องแล้ว": ["cs"], "ตรวจสภาพภายนอกแล้ว": ["cs"],
-  "กำลังตรวจอาการ": ["technician"], "รออนุมัติราคา": ["sales"], "อนุมัติราคาแล้ว": ["sales"],
-  "ตรวจสต็อก": ["warehouse"], "รออะไหล่": ["purchasing", "warehouse"], "เบิกอะไหล่แล้ว": ["warehouse"],
+  "กำลังตรวจอาการ": ["technician"], "วิเคราะห์อาการแล้ว": ["technician"], "รออนุมัติราคา": ["sales"], "อนุมัติราคาแล้ว": ["sales"],
+  "ตรวจสต็อก": ["warehouse"], "ขอจัดซื้ออะไหล่": ["warehouse"], "รออะไหล่": ["purchasing"], "ได้รับอะไหล่แล้ว": ["purchasing"], "เบิกอะไหล่แล้ว": ["warehouse"],
   "กำลังซ่อม": ["technician"], "กำลังสอบเทียบ": ["technician"], "ทดสอบหลังซ่อม": ["technician","qc"],
   "ผ่าน QC": ["qc"], "ส่งกลับแก้ไข": ["qc"], "พร้อมส่งคืน": ["cs"], "นัดส่งมอบแล้ว": ["cs"],
   "นัดรับเอง": ["delivery"], "จัดส่งทางขนส่ง": ["delivery"], "ส่งมอบแล้ว": ["delivery"],
@@ -22,12 +22,25 @@ export const waitingStatus = (index: number) => "รอเริ่มขั้�
 export function canSet(actor: Operator, status: string) {
   return (rights[status] ?? []).some(role => actor.owner || actor.roles.includes(role));
 }
+export function availableStatuses(actor: Operator, current: string) {
+  const stage = stageOf(current);
+  if (!stage || (!actor.owner && current === "ปิดงานแล้ว")) return [];
+  if (actor.owner) return stage.options;
+  let turn: Role[] = actor.roles;
+  if (stage === workflow[1]) {
+    turn = ["วิเคราะห์อาการแล้ว","รออนุมัติราคา","อนุมัติราคาแล้ว"].includes(current) ? ["sales"] : ["technician"];
+  } else if (stage === workflow[2]) {
+    turn = ["ขอจัดซื้ออะไหล่","รออะไหล่"].includes(current) ? ["purchasing"] : ["warehouse"];
+  } else if (stage === workflow[3]) {
+    turn = ["ทดสอบหลังซ่อม","ผ่าน QC"].includes(current) ? ["qc"] : ["technician"];
+  }
+  return stage.options.filter(status => rights[status]?.some(role => actor.roles.includes(role) && turn.includes(role)));
+}
 export function canWork(actor: Operator, current: string) {
-  if (actor.owner) return true;
-  return current !== "ปิดงานแล้ว" && !!stageOf(current)?.options.some(status => canSet(actor,status));
+  return actor.owner || availableStatuses(actor,current).length > 0;
 }
 export function allowedChange(actor: Operator, current: string | null, status: string) {
-  if (!canSet(actor, status)) return false;
+  if (!canSet(actor,status)) return false;
   if (!current) return stageOf(status) === workflow[0];
-  return actor.owner || (current !== "ปิดงานแล้ว" && stageOf(current) === stageOf(status));
+  return actor.owner || availableStatuses(actor,current).includes(status);
 }

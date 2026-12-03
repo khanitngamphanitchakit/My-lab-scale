@@ -3,6 +3,7 @@ import Image from "next/image";
 import { logout } from "../actions";
 import { RepairForm } from "./form";
 import { jobNumber, stageOf, workflow } from "./model";
+import { canWork, canSet, roleNames, type Operator } from "./permissions";
 import { JobQueue } from "./job-queue";
 import { CustomerReview } from "./customer-review";
 import { listJobs, readJob } from "./store";
@@ -12,11 +13,13 @@ const formatDate = new Intl.DateTimeFormat("th-TH", {
   timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short",
 });
 
-export async function RepairWorkspace({ selected, customerReview }: { selected?: string; customerReview: boolean }) {
+export async function RepairWorkspace({ actor, selected, customerReview }: { actor: Operator; selected?: string; customerReview: boolean }) {
+  const canOpen = canSet(actor,"รับเครื่องแล้ว");
+  if (selected === "new" && !canOpen) return <section className="repair-work"><h1>บัญชีนี้เปิดใบงานไม่ได้</h1><Link href="/admin">กลับไปรายการงานซ่อม</Link></section>;
   if (selected === "new") return <section className="repair-work">
     <Link className="repair-back" href="/admin">กลับไปรายการงานซ่อม</Link>
     <h1>เปิดใบงานซ่อม</h1>
-    <div className="repair-card form-card"><RepairForm /></div>
+    <div className="repair-card form-card"><RepairForm actor={actor} /></div>
   </section>;
 
   if (selected) {
@@ -37,17 +40,17 @@ export async function RepairWorkspace({ selected, customerReview }: { selected?:
       </ol>
       <nav className="job-views" aria-label="ข้อมูลใบงาน">
         <Link href={`/admin?job=${id}`} aria-current={!customerReview ? "page" : undefined}>บันทึกภายใน</Link>
-        <Link href={`/admin?job=${id}&view=review`} aria-current={customerReview ? "page" : undefined}>ข้อมูลสำหรับลูกค้า</Link>
+        {actor.owner && <Link href={`/admin?job=${id}&view=review`} aria-current={customerReview ? "page" : undefined}>ข้อมูลสำหรับลูกค้า</Link>}
       </nav>
       {customerReview ? <CustomerReview key={`${id}-${revisions[0]?.id ?? 0}`} job={id} source={entries[0].id}
         internalStatus={job.status} revisions={revisions} photos={photos.map((photo,i) => ({
           id: photo.id, label: `รูปที่ ${i+1} · ${entries.find(entry => entry.id === photo.update_id)?.status ?? ""}`,
         }))} /> : <div className="job-columns">
-        <section className="repair-card"><h2>อัปเดตงานซ่อม</h2><RepairForm key={entries[0].id} job={id} latest={entries[0].id} status={job.status} /></section>
+        <section className="repair-card"><h2>อัปเดตงานซ่อม</h2>{canWork(actor,job.status) ? <RepairForm actor={actor} key={entries[0].id} job={id} latest={entries[0].id} status={job.status} /> : <p>ใบงานอยู่ในสถานะ “{job.status}” บัญชีนี้ดูประวัติได้</p>}</section>
         <section className="repair-card"><h2>ประวัติงานซ่อม</h2>
           <ol className="repair-timeline">{entries.map(entry => <li key={entry.id}>
             <time dateTime={entry.created_at}>{formatDate.format(new Date(entry.created_at))}</time>
-            <h3>{entry.status}</h3><p>{entry.note}</p>
+            {entry.username && <small className="review-author">ผู้บันทึก · {entry.username}</small>}<h3>{entry.status}</h3><p>{entry.note}</p>
             {entry.reference && <p className="history-reference"><strong>{entry.kind}</strong> · {entry.reference}</p>}
             <div className="repair-thumbs">{photos.filter(p => p.update_id === entry.id).map((photo, i) =>
               <a key={photo.id} href={`/admin/photos?id=${photo.id}`} target="_blank" rel="noreferrer">
@@ -62,11 +65,11 @@ export async function RepairWorkspace({ selected, customerReview }: { selected?:
   const jobs = await listJobs();
   return <section className="repair-work">
     <header className="desk-header">
-      <h1>รายการงานซ่อม</h1>
-      <div className="job-actions"><Link className="button" href="/admin?job=new">เปิดใบงานซ่อม</Link>
+      <div><h1>รายการงานซ่อม</h1><p>{actor.username} · {actor.owner ? "ผู้ดูแลระบบ" : actor.roles.map(r => roleNames[r]).join(" / ")}</p></div>
+      <div className="job-actions">{canOpen && <Link className="button" href="/admin?job=new">เปิดใบงานซ่อม</Link>}{actor.owner && <Link href="/admin?view=accounts">บัญชีพนักงาน</Link>}
         <form action={logout}><button className="repair-link">ออกจากระบบ</button></form>
       </div>
     </header>
-    <JobQueue jobs={jobs} />
+    <JobQueue jobs={jobs} actor={actor} />
   </section>;
 }

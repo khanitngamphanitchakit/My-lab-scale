@@ -3,7 +3,7 @@
 import sharp from "sharp";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { isAdmin } from "../session";
+import { currentOperator, isAdmin } from "../session";
 import { maxPhotoBytes, maxPhotos, stageOf, workflow } from "./model";
 import { saveRepair, saveCustomerReview } from "./store";
 
@@ -30,7 +30,8 @@ export async function recordCustomerReview(form: FormData) {
 }
 
 export async function recordRepair(form: FormData) {
-  if (!await isAdmin()) redirect("/admin");
+  const actor = await currentOperator();
+  if (!actor) redirect("/admin");
   const field = (name: string) => String(form.get(name) ?? "").trim();
   const job = Number(field("job"));
   const latest = Number(field("latest"));
@@ -67,7 +68,8 @@ export async function recordRepair(form: FormData) {
       return { error: "อ่านรูปภาพไม่ได้ กรุณาเลือกรูปอีกครั้ง" };
     }
   }
-  const id = await saveRepair({ job, latest, customer, equipment, serial, status, note, key, photos, kind, reference });
+  const id = await saveRepair({ job, latest, customer, equipment, serial, status, note, key, photos, kind, reference },actor,field("handoff") === "on");
+  if (id === "forbidden") return {error:"บัญชีนี้ไม่มีสิทธิ์บันทึกสถานะหรือส่งต่อใบงานในขั้นตอนนี้"};
   if (!id) return { error: "ใบงานนี้มีการอัปเดตจากอีกหน้าต่าง กรุณาโหลดข้อมูลล่าสุดก่อนบันทึก" };
   revalidatePath("/admin");
   return { id };

@@ -37,15 +37,24 @@ export async function currentCredential() {
 
 export async function verifyPassword(password) {
   const { rows } = await database().execute("SELECT salt, password_hash FROM admins WHERE id = 1");
-  const admin = rows[0];
+  return verifyPasswordRecord(password, rows[0]);
+}
+
+export async function verifyPasswordRecord(password, admin) {
   if (typeof admin?.salt !== "string" || typeof admin.password_hash !== "string") return null;
   const candidate = await passwordHash(password, admin.salt);
-  return timingSafeEqual(candidate, Buffer.from(admin.password_hash, "hex")) ? admin.salt : null;
+  const expected = Buffer.from(admin.password_hash, "hex");
+  return candidate.length === expected.length && timingSafeEqual(candidate, expected) ? String(admin.salt) : null;
+}
+
+export async function makePasswordRecord(password) {
+  const salt = randomBytes(16).toString("hex");
+  const hash = await passwordHash(password, salt);
+  return {salt, hash: hash.toString("hex")};
 }
 
 export async function setAdminPassword(password) {
-  const salt = randomBytes(16).toString("hex");
-  const hash = await passwordHash(password, salt);
+  const {salt,hash} = await makePasswordRecord(password);
   await database().batch([
     `CREATE TABLE IF NOT EXISTS admins (
       id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -55,7 +64,7 @@ export async function setAdminPassword(password) {
     {
       sql: `INSERT INTO admins (id, salt, password_hash) VALUES (1, ?, ?)
             ON CONFLICT (id) DO UPDATE SET salt = excluded.salt, password_hash = excluded.password_hash`,
-      args: [salt, hash.toString("hex")],
+      args: [salt, hash],
     },
   ], "write");
 }

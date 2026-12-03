@@ -3,15 +3,18 @@
 import { redirect } from "next/navigation";
 import { adminSession } from "./session";
 import { verifyPassword } from "../../lib/admin-db.mjs";
+import { staffLogin } from "./accounts/staff";
 
 export async function login(form: FormData) {
   const supplied = form.get("password");
-  const credential = typeof supplied === "string" && await verifyPassword(supplied);
+  const username = String(form.get("username") ?? "admin").trim().toLowerCase();
+  const credential = typeof supplied === "string" && (username === "admin" ? await verifyPassword(supplied) : await staffLogin(username,supplied));
   if (!credential) {
     redirect("/admin?error=1");
   }
   const session = await adminSession();
   session.credential = credential;
+  session.username = username;
   await session.save();
   redirect("/admin");
 }

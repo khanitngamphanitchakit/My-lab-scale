@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { RepairWorkspace } from "./repairs/workspace";
 import { login } from "./actions";
-import { isAdmin } from "./session";
+import { currentOperator } from "./session";
+import { AccountsPanel } from "./accounts/panel";
 
 export const metadata: Metadata = {
   title: "ผู้ดูแลระบบ · ",
@@ -10,22 +11,26 @@ export const metadata: Metadata = {
 };
 
 async function AdminPanel({ searchParams }: PageProps<"/admin">) {
-  if (!await isAdmin()) {
+  const actor = await currentOperator();
+  if (!actor) {
     const { error } = await searchParams;
     return (
       <section className="panel">
         <h1>เข้าสู่ระบบผู้ดูแล</h1>
         <form action={login} className="login-form">
-          <label htmlFor="password">รหัสผ่านผู้ดูแล</label>
+          <label htmlFor="username">ชื่อผู้ใช้</label>
+          <input id="username" name="username" autoComplete="username" required defaultValue="admin" />
+          <label htmlFor="password">รหัสผ่าน</label>
           <input id="password" name="password" type="password" autoComplete="current-password" required />
-          {error === "1" && <p role="alert">รหัสผ่านไม่ถูกต้อง กรุณาลองอีกครั้ง</p>}
+          {error === "1" && <p role="alert">ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง หรือบัญชียังไม่เปิดใช้งาน</p>}
           <button className="button" type="submit">เข้าสู่ระบบ</button>
         </form>
       </section>
     );
   }
-  const { job, view } = await searchParams;
-  return <RepairWorkspace selected={typeof job === "string" ? job : undefined} customerReview={view === "review"} />;
+  const { job, view, result } = await searchParams;
+  if (view === "accounts" && actor.owner) return <AccountsPanel result={typeof result === "string" ? result : undefined} />;
+  return <RepairWorkspace actor={actor} selected={typeof job === "string" ? job : undefined} customerReview={view === "review" && actor.owner} />;
 }
 
 export default function AdminPage(props: PageProps<"/admin">) {

@@ -4,14 +4,19 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "r
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
 import { maxPhotos, stageOf, workflow } from "./model";
+import { availableStatuses, handoffAfter, type Operator } from "./permissions";
 import { preparePhoto } from "./photo";
 import { RepairCamera } from "./camera";
 
 
-export function RepairForm({ job = 0, latest = 0, status = workflow[0].options[0] }: { job?: number; latest?: number; status?: string }) {
+export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].options[0] }: { actor: Operator; job?: number; latest?: number; status?: string }) {
   const router = useRouter();
   const [stageTitle, setStageTitle] = useState((stageOf(status) ?? workflow[0]).title);
   const stage = workflow.find(item => item.title === stageTitle)!;
+  const options = actor.owner ? stage.options : availableStatuses(actor,status);
+  const [chosen, setChosen] = useState(status);
+  const selectedStatus = options.includes(chosen) ? chosen : options[0];
+  const next = handoffAfter.indexOf(selectedStatus) + 1;
   const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
   const [cameraOpen, setCameraOpen] = useState(false);
   const urls = useRef(new Set<string>());
@@ -80,12 +85,12 @@ export function RepairForm({ job = 0, latest = 0, status = workflow[0].options[0
         <label>ชื่อเครื่อง / รุ่น<input name="equipment" required maxLength={150} /></label>
         <label>หมายเลขเครื่อง (ถ้ามี)<input name="serial" maxLength={100} /></label>
       </>}
-      {job > 0 && <label>ขั้นตอนงาน<select value={stageTitle} onChange={event => setStageTitle(event.target.value)}>
+      {job > 0 && actor.owner && <label>ขั้นตอนงาน<select value={stageTitle} onChange={event => { setStageTitle(event.target.value); setChosen(""); }}>
         {workflow.map((item, i) => <option key={item.title} value={item.title}>{i + 1}. {item.title}</option>)}
       </select></label>}
       <div className="stage-guide"><strong>{stage.role}</strong><p>{stage.activity}</p></div>
-      <label>สถานะงานซ่อม<select key={stageTitle} name="status" defaultValue={stage.options.includes(status) ? status : stage.options[0]}>
-        {stage.options.map(option => <option key={option}>{option}</option>)}
+      <label>สถานะงานซ่อม<select key={stageTitle} name="status" value={selectedStatus} onChange={event => setChosen(event.target.value)}>
+        {options.map(option => <option key={option}>{option}</option>)}
       </select></label>
       <label>{job ? "รายละเอียดงานซ่อมภายใน" : "อาการที่แจ้งเมื่อรับเครื่อง"}
         <textarea name="note" required maxLength={3000} rows={4} placeholder={job ? "ระบุสิ่งที่ตรวจพบ งานที่ทำ และขั้นตอนถัดไป" : "เช่น เครื่องชั่งเปิดติด แต่น้ำหนักแสดงผลไม่คงที่"} />
@@ -111,6 +116,7 @@ export function RepairForm({ job = 0, latest = 0, status = workflow[0].options[0
           setPhotos(photos.filter(p => p.url !== url)); urls.current.delete(url); URL.revokeObjectURL(url);
         }} aria-label={`เอารูปที่ ${i + 1} ออก`}>เอาออก</button>
       </div>)}</div>}
+      {next > 0 && <label className="handoff-option" key={selectedStatus}><input type="checkbox" name="handoff" /> ส่งต่อไปขั้น {workflow[next].title} · {workflow[next].role}</label>}
       {error && <p className="repair-error" role="alert">{error}</p>}
       <button className="button" type="submit">{busy || (job ? "บันทึกภายใน" : "สร้างใบงาน")}</button>
     </fieldset>
