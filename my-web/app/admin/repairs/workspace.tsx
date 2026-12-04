@@ -134,13 +134,6 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         </div>
 
         <aside className="job-side">
-          <section className="surface update-card">
-            <h2>อัปเดตสถานะ</h2>
-            <p className="surface-lead">เลือกสถานะของขั้นตอนนี้แล้วบันทึกผลการดำเนินงาน</p>
-            {canWork(actor, job.status)
-              ? <RepairForm actor={actor} key={latest.id} job={id} latest={latest.id} status={job.status} />
-              : <p className="info-note">ใบงานอยู่ในสถานะ “{job.status}” ผู้รับผิดชอบขั้นตอนนี้จะเป็นผู้บันทึกสถานะถัดไป</p>}
-          </section>
           {hasAccess(actor,"rollback") && correctionTargets(job.status).length > 0 && <section className="surface">
             <h2>ย้อนสถานะกรณีพิเศษ</h2>
             <RepairForm key={latest.id} correction actor={actor} job={id} latest={latest.id} status={job.status} />
