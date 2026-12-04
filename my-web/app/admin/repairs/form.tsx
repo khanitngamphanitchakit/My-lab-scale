@@ -3,13 +3,12 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
-import { billingStage, cancelledStatus, maxPhotos, noChargeStatus, stageOf, workflow } from "./model";
+import { billingStage, cancelledStatus, maxPhotos, stageOf, workflow } from "./model";
 import { availableStatuses, canEditQuotation, canRecordEstimate, correctionTargets, handoffAfter, hasAccess, invoicedStatus, type Operator } from "./permissions";
 import { preparePhoto } from "./photo";
 import { RepairCamera } from "./camera";
 import { IntakeContactFields, useQuoteDraft } from "./quotation-panel";
 
-const chargeChoices = { invoice: "คิดค่าใช้จ่าย (ออกใบแจ้งหนี้)", free: "ไม่มีค่าใช้จ่าย", warranty: "อยู่ในประกัน (ไม่มีค่าใช้จ่าย)" };
 
 export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].options[0], correction = false, billing = false, inspectionFee = false }: { correction?: boolean; billing?: boolean; inspectionFee?: boolean; actor: Operator; job?: number; latest?: number; status?: string }) {
   const router = useRouter();
@@ -27,7 +26,6 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
   const requestKey = useRef("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
-  const [charge, setCharge] = useState<keyof typeof chargeChoices>("invoice");
   useEffect(() => {
     const active = urls.current;
     return () => { for (const url of active) URL.revokeObjectURL(url); };
@@ -86,27 +84,16 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
     } finally { setBusy(""); }
   }
 
-  if (billing) {
-    const free = charge !== "invoice";
-    return <form onSubmit={submit} className="repair-form">
+  if (billing) return <form onSubmit={submit} className="repair-form">
     <fieldset disabled={Boolean(busy)}>
-      <div className="billing-charge" role="radiogroup" aria-label="ค่าใช้จ่ายของงานนี้">
-        <strong>ค่าใช้จ่ายของงานนี้</strong>
-        {(Object.entries(chargeChoices) as [keyof typeof chargeChoices, string][]).map(([key,label]) =>
-          <label key={key}><input type="radio" name="charge" checked={charge === key} onChange={() => setCharge(key)} />{label}</label>)}
-      </div>
-      <input type="hidden" name="status" value={free ? noChargeStatus : invoicedStatus} />
-      {free ? <p className="info-note">ไม่ต้องออกใบแจ้งหนี้ ระบบจะปิดงานให้ทันทีหลังบันทึก</p> : <>
-        <input type="hidden" name="kind" value="ใบแจ้งหนี้" />
-        <label>เลขที่ใบแจ้งหนี้<input name="reference" maxLength={200} /></label>
-      </>}
-      <label>รายละเอียด<textarea key={charge} name="note" rows={2} required maxLength={3000}
-        defaultValue={free ? chargeChoices[charge] : inspectionFee ? "ออกใบแจ้งหนี้ค่าตรวจเช็ค (ลูกค้ายกเลิกการซ่อม)" : invoicedStatus} /></label>
+      <input type="hidden" name="status" value={invoicedStatus} />
+      <input type="hidden" name="kind" value="ใบแจ้งหนี้" />
+      <label>เลขที่ใบแจ้งหนี้<input name="reference" maxLength={200} /></label>
+      <label>รายละเอียด<textarea name="note" rows={2} required maxLength={3000} defaultValue={inspectionFee ? "ออกใบแจ้งหนี้ค่าตรวจเช็ค (ลูกค้ายกเลิกการซ่อม)" : invoicedStatus} /></label>
       {error && <p className="repair-error" role="alert">{error}</p>}
-      <button className="button" type="submit">{busy || (free ? "บันทึกและปิดงาน" : inspectionFee ? "บันทึกการออกบิลค่าตรวจเช็ค" : "บันทึกการออกบิล")}</button>
+      <button className="button" type="submit">{busy || (inspectionFee ? "บันทึกการออกบิลค่าตรวจเช็ค" : "บันทึกการออกบิล")}</button>
     </fieldset>
   </form>;
-  }
 
   if (correction) return <form onSubmit={submit} className="repair-form">
     <fieldset disabled={Boolean(busy)}>
@@ -162,7 +149,6 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
           setPhotos(photos.filter(p => p.url !== url)); urls.current.delete(url); URL.revokeObjectURL(url);
         }} aria-label={`เอารูปที่ ${i + 1} ออก`}>เอาออก</button>
       </div>)}</div>}
-      {selectedStatus === noChargeStatus && <p className="info-note">ระบบจะปิดงานให้ทันทีโดยไม่ต้องออกบิล</p>}
       {selectedStatus === cancelledStatus && <p className="info-note">ระบบจะส่งใบงานไปขั้น {workflow[billingStage].title} เพื่อออกบิลค่าตรวจเช็คอัตโนมัติ</p>}
       {next > 1 && hasAccess(actor,"handoff") && <label className="handoff-option" key={selectedStatus}><input type="checkbox" name="handoff" /> ส่งต่อไปขั้น {workflow[next].title} · {workflow[next].role}</label>}
       {error && <p className="repair-error" role="alert">{error}</p>}

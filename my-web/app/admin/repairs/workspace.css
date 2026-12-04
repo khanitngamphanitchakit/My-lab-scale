@@ -239,5 +239,3 @@
   .stepper .current .step-state { display: none; }
 }
 
-.billing-charge { display: grid; gap: .4rem; }
-.billing-charge label { display: flex; align-items: center; gap: .5rem; cursor: pointer; }

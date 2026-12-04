@@ -1,7 +1,7 @@
 import "server-only";
 import { database } from "../../../lib/admin-db.mjs";
 import { allowedChange, canRecordEstimate, correctionTargets, handoffAfter, waitingStatus, type Operator } from "./permissions";
-import { billingStage, cancelledStatus, closedStatus, jobNumber, noChargeStatus, workflow } from "./model";
+import { billingStage, cancelledStatus, jobNumber, workflow } from "./model";
 import { calculateQuote, newQuotation, type Quotation, type QuoteVersion } from "./quotation";
 import { canEditQuotation, canOpenJob, hasAccess } from "./permissions";
 import { refreshOperator } from "../accounts/staff";
@@ -216,11 +216,8 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     }
     if (current && !canOpenJob(actor,current)) return "forbidden";
     if (handoff && !hasAccess(actor,"handoff") || input.photos.length && !hasAccess(actor,"photos")) return "forbidden";
-    // The billing form records either an invoice or a no-charge close.
-    const billingEntry = input.status === "ออกใบแจ้งหนี้แล้ว" || input.status === noChargeStatus;
-    if (current && !correction && !billingEntry && !hasAccess(actor,"updateJob")) return "forbidden";
+    if (current && !correction && input.status !== "ออกใบแจ้งหนี้แล้ว" && !hasAccess(actor,"updateJob")) return "forbidden";
     const cancelled = !correction && input.status === cancelledStatus;
-    const noCharge = !correction && input.status === noChargeStatus;
     const nextStage = cancelled ? billingStage : handoffAfter.indexOf(input.status) + 1;
     if (input.estimateSatang != null && (correction || !current || !canRecordEstimate(actor,current,input.status))) return "forbidden";
     if (correction) {
@@ -266,12 +263,6 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     }
     for (const image of input.photos) {
       await tx.execute({sql: "INSERT INTO repair_photos(update_id,image) VALUES (?,?)", args: [Number(entry.lastInsertRowid),image]});
-    }
-    if (noCharge) {
-      // Nothing to bill: the job is closed straight away instead of waiting for payment.
-      const closed = await tx.execute({sql:"INSERT INTO repair_updates(job_id,request_key,status,note) VALUES (?,?,?,?)",
-        args:[jobId,input.key + ":close",closedStatus,"ไม่มีค่าใช้จ่าย ปิดงานโดยไม่ต้องออกบิล"]});
-      await tx.execute({sql:auditSql,args:[Number(closed.lastInsertRowid),actor.username,roles]});
     }
     if (handoff || cancelled || nextStage === 1) {
       const handoffNote = nextStage === 1 ? "ส่งงานให้ช่างเทคนิคตรวจอาการ"
