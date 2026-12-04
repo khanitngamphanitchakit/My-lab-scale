@@ -37,7 +37,7 @@ export function QuoteDecision({ job, latest }: { job: number; latest: number }) 
     if (cancel && !free && !feePattern.test(fee.trim())) { setError("กรุณากรอกค่าตรวจเช็คเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง"); return; }
     const detail = reason.trim();
     const note = cancel
-      ? `ลูกค้ายกเลิกใบเสนอราคา ${draft.quote.number} · คิดค่าตรวจเช็ค ${money(Math.round(Number(fee) * 100))} บาท` + (detail ? `\nเหตุผล: ${detail}` : "")
+      ? `ลูกค้ายกเลิกใบเสนอราคา ${draft.quote.number} · ` + (free ? "ไม่มีค่าใช้จ่าย" : `คิดค่าตรวจเช็ค ${money(Math.round(Number(fee) * 100))} บาท`) + (detail ? `\nเหตุผล: ${detail}` : "")
       : `ลูกค้ายืนยันใบเสนอราคา ${draft.quote.number}` + (totals ? ` ยอดสุทธิ ${money(totals.total)} บาท` : "") + (detail ? `\n${detail}` : "");
     const data = new FormData();
     data.set("job", String(job));
@@ -82,8 +82,10 @@ export function QuoteDecision({ job, latest }: { job: number; latest: number }) 
             ? <p>ใบงานจะไม่ซ่อมต่อ และส่งไปขั้น {workflow[billingStage].title} เพื่อออกบิลค่าตรวจเช็ค</p>
             : <p>บันทึกสถานะ “{approvedStatus}” แล้วส่งต่อไปขั้น {workflow[2].title} · {workflow[2].role}
               {totals && <> · ยอดสุทธิ <b>{money(totals.total)}</b> บาท</>}</p>}
-          {cancel && <label>ค่าตรวจเช็ค (บาท)<input type="number" min="0" step="0.01" required value={fee}
+          {cancel && !free && <label>ค่าตรวจเช็ค (บาท)<input type="number" min="0" step="0.01" required value={fee}
             onChange={event => setFee(event.target.value)} /></label>}
+          {cancel && <label className="quote-checkbox"><input type="checkbox" checked={free}
+            onChange={event => setFree(event.target.checked)} />ไม่มีค่าใช้จ่าย</label>}
           <label>{cancel ? "เหตุผลที่ยกเลิก (ถ้ามี)" : "หมายเหตุ (ถ้ามี)"}<textarea rows={3} maxLength={2000} value={reason}
             onChange={event => setReason(event.target.value)} /></label>
           {draft.dirty && <p className="info-note">ใบเสนอราคาที่แก้ไขไว้จะถูกบันทึกพร้อมกัน</p>}
