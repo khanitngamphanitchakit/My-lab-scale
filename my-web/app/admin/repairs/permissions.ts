@@ -24,7 +24,7 @@ export function correctionTargets(current: string) {
 }
 
 const rights: Record<string, Role[]> = {
-  "รับเครื่องแล้ว": ["cs"],
+  "รับเครื่องแล้ว": ["cs", "technician"],
   "กำลังตรวจอาการ": ["technician"], "วิเคราะห์อาการแล้ว": ["technician"], "รออนุมัติราคา": ["sales"], "อนุมัติราคาแล้ว": ["sales"],
   "ตรวจสต็อก": ["warehouse"], "ขอจัดซื้ออะไหล่": ["warehouse"], "รออะไหล่": ["purchasing"], "ได้รับอะไหล่แล้ว": ["purchasing"], "เบิกอะไหล่แล้ว": ["warehouse"],
   "กำลังซ่อม": ["technician"], "กำลังสอบเทียบ": ["technician"], "ทดสอบหลังซ่อม": ["technician","qc"],
@@ -65,6 +65,7 @@ export function canWork(actor: Operator, current: string) {
 }
 
 export function canRecordEstimate(actor: Operator, current: string, target: string) {
+  if (stageOf(target) === workflow[0]) return false;
   if (actor.owner) return rights[target]?.includes("technician") ?? false;
   return actor.roles.includes("technician") &&
     availableStatuses({ ...actor, roles: ["technician"] }, current).includes(target);
