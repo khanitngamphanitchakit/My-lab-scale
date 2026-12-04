@@ -5,8 +5,9 @@ import { RepairForm } from "./form";
 import { QuotationPanel, QuotationProvider } from "./quotation-panel";
 import { newQuotation, emptyLine } from "./quotation";
 import { canEditQuotation } from "./permissions";
-import { jobNumber, stageOf, workflow } from "./model";
-import { canWork, canSet, canManageIntake, correctionTargets, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
+import { approvedStatus, cancelledStatus, jobNumber, stageOf, workflow } from "./model";
+import { QuoteDecision } from "./quote-decision";
+import { canDecideQuotation, canWork, canSet, canManageIntake, correctionTargets, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
 import { IntakeEditor } from "./intake-editor";
 import { JobQueue } from "./job-queue";
 import { CustomerReview } from "./customer-review";
@@ -49,12 +50,15 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const detail = Number.isSafeInteger(id) && id > 0 ? await readJob(id) : null;
     if (!detail) return <section className="repair-work"><PageHead title="ไม่พบใบงานนี้" lead="ใบงานอาจถูกลบหรือเลขใบงานไม่ถูกต้อง" /></section>;
     const { job, entries, photos, revisions } = detail;
+    const decided = entries.find(entry => entry.status === approvedStatus || entry.status === cancelledStatus);
+    const inspectionOnly = decided?.status === cancelledStatus ? decided : undefined;
     if (filter === "billing" && canSet(actor, invoicedStatus)) return <section className="repair-work">
-      <PageHead title={`ออกบิล · ${jobNumber(id)}`} lead={`${job.customer} · ${job.equipment}`} back={false}>
+      <PageHead title={`${inspectionOnly ? "ออกบิลค่าตรวจเช็ค" : "ออกบิล"} · ${jobNumber(id)}`} lead={`${job.customer} · ${job.equipment}`} back={false}>
         <Link className="ghost-button" href="/admin?queue=billing">กลับไปคิวออกบิล</Link>
       </PageHead>
-      <div className="surface form-card">{matchesQueue(actor, job.status, "billing")
-        ? <RepairForm key={entries[0].id} billing actor={actor} job={id} latest={entries[0].id} status={job.status} />
+      <div className="surface form-card">{inspectionOnly && <p className="info-note">ลูกค้ายกเลิกการซ่อม ออกบิลเฉพาะค่าตรวจเช็ค · {inspectionOnly.note}</p>}
+        {matchesQueue(actor, job.status, "billing")
+        ? <RepairForm key={entries[0].id} billing inspectionFee={Boolean(inspectionOnly)} actor={actor} job={id} latest={entries[0].id} status={job.status} />
         : <p>ใบงานนี้อยู่นอกคิวออกบิล สถานะปัจจุบันคือ {job.status}</p>}</div>
     </section>;
     const oldestFirst = [...entries].reverse();
@@ -72,6 +76,8 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     if (!detail.quotation && estimate && estimate.amount_satang !== null) {
       quotation.quote.lines.push({...emptyLine(), description:estimate.note, price:(estimate.amount_satang / 100).toFixed(2), vatEnabled:true});
     }
+
+    const decision = canDecideQuotation(actor, job.status) ? <QuoteDecision job={id} latest={latest.id} /> : undefined;
 
     return <QuotationProvider key={id} initial={quotation}><section className="repair-work">
       {quotationMenu ? <PageHead title="ออกใบเสนอราคา" lead={`เลข Job ${jobNumber(id)}`} back={false}>
@@ -95,7 +101,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         </dl>
       </article>
 
-      {quotationMenu ? <QuotationPanel job={id} editable={canEditQuotation(actor)} /> : <>
+      {quotationMenu ? <QuotationPanel job={id} editable={canEditQuotation(actor)} decision={decision} /> : <>
       {!customerReview && canManageIntake(actor) && <IntakeEditor key={job.id} job={job}
         open={editIntake} note={first.note} reference={first.reference ?? ""} />}
 
@@ -110,7 +116,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
             id: photo.id, label: `รูปที่ ${i + 1} · ${entries.find(entry => entry.id === photo.update_id)?.status ?? ""}`,
           }))} />
       </div> : <div className="job-layout">
-        <QuotationPanel job={id} editable={canEditQuotation(actor)} />
+        <QuotationPanel job={id} editable={canEditQuotation(actor)} decision={decision} />
         <div className="job-main">
           <section className="surface">
             <div className="surface-head">

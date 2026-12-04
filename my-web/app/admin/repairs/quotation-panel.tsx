@@ -100,7 +100,7 @@ function QuotePaper({quote}: {quote: Quotation}) {
   </article>;
 }
 
-export function QuotationPanel({job, editable}: {job:number; editable:boolean}) {
+export function QuotationPanel({job, editable, decision}: {job:number; editable:boolean; decision?: ReactNode}) {
   const {quote, change, dirty, saved, version} = useQuoteDraft()!;
   const [message,setMessage] = useState("");
   const [busy,setBusy] = useState(false);
@@ -184,5 +184,6 @@ export function QuotationPanel({job, editable}: {job:number; editable:boolean}) 
       <button className="ghost-button" type="button" onClick={() => window.print()}>พิมพ์ใบเสนอราคา</button>
       {editable && <span role="status">{dirty && (!message || message === "เริ่มดาวน์โหลดไฟล์ Excel แล้ว") ? "มีข้อมูลรอบันทึก" : message}</span>}
     </div>
+    {decision}
   </section>;
 }

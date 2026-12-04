@@ -1,5 +1,11 @@
 .quote-panel { min-width: 0; }
 .quote-actions { margin-top: .85rem; align-items: center; }
+.quote-decision { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; justify-content: space-between; align-items: center;
+  margin-top: 1rem; padding: .85rem 1rem; border: 1px solid var(--rule); border-radius: .5rem; background: var(--paper); }
+.quote-decision p { margin: .2rem 0 0; font-size: .88rem; }
+.quote-decision .quote-cancel { color: #b42318; border-color: currentColor; }
+.quote-decision dialog p { margin: .5rem 0; }
+@media print { .quote-decision { display: none !important; } }
 .quote-editor, .quote-line { min-width: 0; display: grid; gap: .85rem; border: 0; padding: 0; }
 .quote-editor details { padding: .7rem; border: 1px solid var(--rule); border-radius: .5rem; }
 .quote-editor summary { cursor: pointer; font-weight: 600; }

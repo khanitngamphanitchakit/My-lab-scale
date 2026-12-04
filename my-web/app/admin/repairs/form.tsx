@@ -3,14 +3,14 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
-import { maxPhotos, stageOf, workflow } from "./model";
+import { billingStage, cancelledStatus, maxPhotos, stageOf, workflow } from "./model";
 import { availableStatuses, canRecordEstimate, correctionTargets, handoffAfter, invoicedStatus, type Operator } from "./permissions";
 import { preparePhoto } from "./photo";
 import { RepairCamera } from "./camera";
 import { IntakeContactFields, useQuoteDraft } from "./quotation-panel";
 
 
-export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].options[0], correction = false, billing = false }: { correction?: boolean; billing?: boolean; actor: Operator; job?: number; latest?: number; status?: string }) {
+export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].options[0], correction = false, billing = false, inspectionFee = false }: { correction?: boolean; billing?: boolean; inspectionFee?: boolean; actor: Operator; job?: number; latest?: number; status?: string }) {
   const router = useRouter();
   const draft = useQuoteDraft();
   const [stageTitle, setStageTitle] = useState((stageOf(status) ?? workflow[0]).title);
@@ -89,9 +89,9 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
       <input type="hidden" name="status" value={invoicedStatus} />
       <input type="hidden" name="kind" value="ใบแจ้งหนี้" />
       <label>เลขที่ใบแจ้งหนี้<input name="reference" maxLength={200} /></label>
-      <label>รายละเอียด<textarea name="note" rows={2} required maxLength={3000} defaultValue={invoicedStatus} /></label>
+      <label>รายละเอียด<textarea name="note" rows={2} required maxLength={3000} defaultValue={inspectionFee ? "ออกใบแจ้งหนี้ค่าตรวจเช็ค (ลูกค้ายกเลิกการซ่อม)" : invoicedStatus} /></label>
       {error && <p className="repair-error" role="alert">{error}</p>}
-      <button className="button" type="submit">{busy || "บันทึกการออกบิล"}</button>
+      <button className="button" type="submit">{busy || (inspectionFee ? "บันทึกการออกบิลค่าตรวจเช็ค" : "บันทึกการออกบิล")}</button>
     </fieldset>
   </form>;
 
@@ -149,6 +149,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
           setPhotos(photos.filter(p => p.url !== url)); urls.current.delete(url); URL.revokeObjectURL(url);
         }} aria-label={`เอารูปที่ ${i + 1} ออก`}>เอาออก</button>
       </div>)}</div>}
+      {selectedStatus === cancelledStatus && <p className="info-note">ระบบจะส่งใบงานไปขั้น {workflow[billingStage].title} เพื่อออกบิลค่าตรวจเช็คอัตโนมัติ</p>}
       {next > 1 && <label className="handoff-option" key={selectedStatus}><input type="checkbox" name="handoff" /> ส่งต่อไปขั้น {workflow[next].title} · {workflow[next].role}</label>}
       {error && <p className="repair-error" role="alert">{error}</p>}
       <button className="button" type="submit">{busy || (job ? "บันทึกภายใน" : "รับเครื่องและออกเลข Job")}</button>
