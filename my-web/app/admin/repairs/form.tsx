@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "r
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
 import { maxPhotos, stageOf, workflow } from "./model";
-import { availableStatuses, canRecordEstimate, correctionTargets, handoffAfter, invoicedStatus, type Operator } from "./permissions";
+import { availableStatuses, canEditQuotation, canRecordEstimate, correctionTargets, handoffAfter, hasAccess, invoicedStatus, type Operator } from "./permissions";
 import { preparePhoto } from "./photo";
 import { RepairCamera } from "./camera";
 import { IntakeContactFields, useQuoteDraft } from "./quotation-panel";
@@ -127,17 +127,17 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
       <label>{technicianEntry ? "รายละเอียดที่ต้องซ่อม / อาการ" : job ? "รายละเอียดงานซ่อมภายใน" : "อาการที่แจ้งเมื่อรับเครื่อง"}
         <textarea name="note" required maxLength={3000} rows={4} placeholder={technicianEntry ? "อธิบายอาการที่ตรวจพบและงานที่ต้องซ่อม" : job ? "ระบุสิ่งที่ตรวจพบ งานที่ทำ และขั้นตอนถัดไป" : "เช่น เครื่องชั่งเปิดติด แต่น้ำหนักแสดงผลไม่คงที่"} />
       </label>
-      {technicianEntry && <a href="#quotation" className="repair-link">กรอกรายการซ่อมและราคาสำหรับใบเสนอราคา</a>}
+      {technicianEntry && canEditQuotation(actor) && <a href="#quotation" className="repair-link">กรอกรายการซ่อมและราคาสำหรับใบเสนอราคา</a>}
       <details className="job-reference" key={stageTitle + "-reference"}>
         <summary>บันทึกเอกสารหรือการติดต่อ (ถ้ามี)</summary>
         <label>ประเภท<select name="kind">{stage.records.map(kind => <option key={kind}>{kind}</option>)}</select></label>
         <label>เลขที่หรือรายละเอียดอ้างอิง<input name="reference" maxLength={200} /></label>
       </details>
-      <div className="photo-tools"><strong>รูปประกอบ</strong><span>สูงสุด 4 รูปต่อบันทึก</span></div>
+      {hasAccess(actor,"photos") && <><div className="photo-tools"><strong>รูปประกอบ</strong><span>สูงสุด 4 รูปต่อบันทึก</span></div>
       <div className="photo-controls">
         <button type="button" className="file-button" disabled={photos.length >= maxPhotos} onClick={() => { setError(""); setCameraOpen(true); }}>ถ่ายรูป</button>
         <label className="file-button">เลือกจากเครื่อง<input type="file" accept="image/*" multiple onChange={choose} /></label>
-      </div>
+      </div></>}
       {cameraOpen && <RepairCamera onClose={() => setCameraOpen(false)}
         onCapture={file => { addPrepared([file]); setCameraOpen(false); }}
         onNativePhoto={file => { setCameraOpen(false); void attachFiles([file]); }} />}
@@ -149,7 +149,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
           setPhotos(photos.filter(p => p.url !== url)); urls.current.delete(url); URL.revokeObjectURL(url);
         }} aria-label={`เอารูปที่ ${i + 1} ออก`}>เอาออก</button>
       </div>)}</div>}
-      {next > 1 && <label className="handoff-option" key={selectedStatus}><input type="checkbox" name="handoff" /> ส่งต่อไปขั้น {workflow[next].title} · {workflow[next].role}</label>}
+      {next > 1 && hasAccess(actor,"handoff") && <label className="handoff-option" key={selectedStatus}><input type="checkbox" name="handoff" /> ส่งต่อไปขั้น {workflow[next].title} · {workflow[next].role}</label>}
       {error && <p className="repair-error" role="alert">{error}</p>}
       <button className="button" type="submit">{busy || (job ? "บันทึกภายใน" : "รับเครื่องและออกเลข Job")}</button>
     </fieldset>

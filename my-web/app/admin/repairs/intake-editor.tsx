@@ -30,23 +30,23 @@ export function DeleteJobForm({job}: {job: RepairJob}) {
   </form>;
 }
 
-export function IntakeEditor({ job, open, note, reference }: {
-  job: RepairJob; open: boolean; note: string; reference: string;
+export function IntakeEditor({ job, open, note, reference, editable, deletable }: {
+  job: RepairJob; open: boolean; note: string; reference: string; editable: boolean; deletable: boolean;
 }) {
   const [message, action, pending] = useActionState(manageIntake, "");
   return <details className="surface" id="intake-editor" open={open}>
-    <summary>แก้ไขข้อมูลรับเครื่อง / ลบใบงาน</summary>
+    <summary>{[editable && "แก้ไขข้อมูลรับเครื่อง", deletable && "ลบใบงาน"].filter(Boolean).join(" / ")}</summary>
     <form action={action} className="repair-form">
       <JobFields job={job} />
       <fieldset disabled={pending}>
-        <label>ลูกค้าหรือหน่วยงาน<input name="customer" defaultValue={job.customer} required maxLength={150} /></label>
+        {editable && <><label>ลูกค้าหรือหน่วยงาน<input name="customer" defaultValue={job.customer} required maxLength={150} /></label>
         <label>ชื่อเครื่อง / รุ่น<input name="equipment" defaultValue={job.equipment} required maxLength={150} /></label>
         <label>หมายเลขเครื่อง<input name="serial" defaultValue={job.serial} maxLength={100} /></label>
         <label>อาการที่แจ้งเมื่อรับเครื่อง<textarea name="note" defaultValue={note} required maxLength={3000} /></label>
-        <label>เลขที่หรือรายละเอียดใบรับซ่อม<input name="reference" defaultValue={reference} maxLength={200} /></label>
+        <label>เลขที่หรือรายละเอียดใบรับซ่อม<input name="reference" defaultValue={reference} maxLength={200} /></label></>}
         <div className="page-actions">
-          <button className="button" type="submit" name="intent" value="edit">บันทึกการแก้ไข</button>
-          <DeleteButton job={job} disabled={pending} />
+          {editable && <button className="button" type="submit" name="intent" value="edit">บันทึกการแก้ไข</button>}
+          {deletable && <DeleteButton job={job} disabled={pending} />}
         </div>
       </fieldset>
       {message && <p role="status">{message}</p>}

@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { isAdmin } from "../session";
 import { writeStaff, disableStaff } from "./staff";
-import { legacyStaffId, roleNames, type Role } from "../repairs/permissions";
+import { actionLabels, menuLabels, legacyStaffId, roleNames, type AccessKey, type AccessOverrides, type Role } from "../repairs/permissions";
 
 export async function manageStaff(form: FormData) {
   if (!await isAdmin()) redirect("/admin");
@@ -13,6 +13,16 @@ export async function manageStaff(form: FormData) {
   const roles = [...new Set(form.getAll("roles").map(String))] as Role[];
   const password = String(form.get("password") ?? "");
   const action = String(form.get("intent"));
+  const access: AccessOverrides = {};
+  const hasAccessFields = form.has("accessSettings");
+  let validAccess = true;
+  if (hasAccessFields) {
+    for (const key of Object.keys({...menuLabels,...actionLabels}) as AccessKey[]) {
+      const value = form.get("access." + key);
+      if (value === "allow" || value === "deny") access[key] = value === "allow";
+      else if (value !== "inherit") validAccess = false;
+    }
+  }
   let result = "invalid";
   const validUsername = /^[a-z0-9][a-z0-9_.-]{1,39}$/.test(username);
   const validEmail = username.length <= 254 && /^[a-z0-9][a-z0-9._%+-]*@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(username);
@@ -21,9 +31,9 @@ export async function manageStaff(form: FormData) {
       await disableStaff(previous); result = "saved";
     } else if (!legacyStaffId(username) && name && name.length <= 100 &&
       ((action === "create" && !previous) || (action === "save" && previous)) &&
-      roles.length && roles.every(role => Object.hasOwn(roleNames,role)) &&
+      validAccess && roles.length && roles.every(role => Object.hasOwn(roleNames,role)) &&
       password.length <= 256 && (!password || password.length >= 8)) {
-      result = await writeStaff(username,name,roles,password,previous) ? "saved" : "conflict";
+      result = await writeStaff(username,name,roles,password,previous,hasAccessFields ? access : undefined) ? "saved" : "conflict";
     }
   }
   const params = new URLSearchParams({ view: "accounts", result });

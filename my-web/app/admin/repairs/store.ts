@@ -1,9 +1,10 @@
 import "server-only";
 import { database } from "../../../lib/admin-db.mjs";
-import { allowedChange, canManageIntake, canRecordEstimate, correctionTargets, handoffAfter, waitingStatus, type Operator } from "./permissions";
+import { allowedChange, canRecordEstimate, correctionTargets, handoffAfter, waitingStatus, type Operator } from "./permissions";
 import { jobNumber, workflow } from "./model";
 import { calculateQuote, newQuotation, type Quotation, type QuoteVersion } from "./quotation";
-import { canEditQuotation } from "./permissions";
+import { canEditQuotation, canOpenJob, hasAccess } from "./permissions";
+import { refreshOperator } from "../accounts/staff";
 import type { Transaction } from "@libsql/client";
 
 let initialization: Promise<unknown> | undefined;
@@ -127,11 +128,12 @@ export async function saveCustomerReview(job: number, source: number, version: n
   } finally { tx.close(); }
 }
 
-export async function readPhoto(id: number) {
+export async function readPhoto(id: number, actor: Operator) {
   const db = await repairDatabase();
-  const result = await db.execute({sql: `SELECT p.image FROM repair_photos p JOIN repair_updates u ON u.id=p.update_id
+  const result = await db.execute({sql: `SELECT p.image,(SELECT status FROM repair_updates WHERE job_id=u.job_id ORDER BY id DESC LIMIT 1) AS status
+    FROM repair_photos p JOIN repair_updates u ON u.id=p.update_id
     JOIN active_repair_jobs j ON j.id=u.job_id WHERE p.id=?`, args: [id]});
-  return result.rows[0]?.image as ArrayBuffer | undefined;
+  return result.rows[0] && canOpenJob(actor,String(result.rows[0].status)) ? result.rows[0].image as ArrayBuffer : undefined;
 }
 
 type RepairInput = { job: number; latest: number; customer: string; equipment: string; serial: string;
@@ -151,11 +153,9 @@ async function writeQuote(tx: Transaction, job: number, {version, quote}: QuoteV
 export async function saveQuotation(actor: Operator, job: number, data: QuoteVersion) {
   const tx = await (await repairDatabase()).transaction("write");
   try {
-    if (!actor.owner) {
-      const staff = await tx.execute({sql:"SELECT roles FROM staff_accounts WHERE username=? AND active=1",args:[actor.username]});
-      actor = {...actor,roles:JSON.parse(String(staff.rows[0]?.roles ?? "[]"))};
-    }
-    if (!canEditQuotation(actor)) return "บัญชีนี้ไม่มีสิทธิ์แก้ไขใบเสนอราคา";
+    const active = await refreshOperator(tx,actor);
+    const current = await tx.execute({sql:"SELECT status FROM repair_updates WHERE job_id=? ORDER BY id DESC LIMIT 1",args:[job]});
+    if (!active || !canEditQuotation(active) || !canOpenJob(active,String(current.rows[0]?.status))) return "บัญชีนี้ไม่มีสิทธิ์แก้ไขใบเสนอราคา";
     if (!await writeQuote(tx,job,data)) return "ใบเสนอราคามีการเปลี่ยนแปลง กรุณาโหลดข้อมูลล่าสุด";
     await tx.commit();
     return null;
@@ -169,16 +169,14 @@ export async function changeIntake(actor: Operator, job: number, latest: number,
   const tx = await db.transaction("write");
   try {
     const {rows} = await tx.execute({sql: `SELECT j.version, u.id AS first_id,
-        (SELECT MAX(id) FROM repair_updates WHERE job_id=j.id) AS latest
+        (SELECT MAX(id) FROM repair_updates WHERE job_id=j.id) AS latest,
+        (SELECT status FROM repair_updates WHERE job_id=j.id ORDER BY id DESC LIMIT 1) AS status
       FROM active_repair_jobs j JOIN repair_updates u ON u.job_id=j.id
       WHERE j.id=? ORDER BY u.id LIMIT 1`, args:[job]});
     const row = rows[0];
     if (!row) return "ไม่พบใบงานนี้";
-    if (!actor.owner) {
-      const account = await tx.execute({sql:"SELECT roles FROM staff_accounts WHERE username=? AND active=1", args:[actor.username]});
-      actor = {...actor, roles: JSON.parse(String(account.rows[0]?.roles ?? "[]"))};
-    }
-    if (!canManageIntake(actor)) return "บัญชีนี้ไม่มีสิทธิ์แก้ไขหรือลบใบงานนี้";
+    const active = await refreshOperator(tx,actor);
+    if (!active || !canOpenJob(active,String(row.status)) || !hasAccess(active,edit ? "editIntake" : "deleteJob")) return "บัญชีนี้ไม่มีสิทธิ์แก้ไขหรือลบใบงานนี้";
     if (row.version !== version || row.latest !== latest) return "ใบงานมีการเปลี่ยนแปลง กรุณาโหลดข้อมูลล่าสุดก่อนลองอีกครั้ง";
     if (edit) {
       await tx.execute({sql:"UPDATE repair_jobs SET customer=?,equipment=?,serial=? WHERE id=?", args:[edit.customer,edit.equipment,edit.serial,job]});
@@ -202,6 +200,9 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
   const db = await repairDatabase();
   const tx = await db.transaction("write");
   try {
+    const active = await refreshOperator(tx,actor);
+    if (!active) return "forbidden";
+    actor = active;
     const seen = await tx.execute({sql: `SELECT j.id FROM repair_updates u LEFT JOIN active_repair_jobs j ON j.id=u.job_id
       WHERE u.request_key=?`, args: [input.key]});
     if (seen.rows.length) return seen.rows[0].id === null ? null : Number(seen.rows[0].id);
@@ -213,15 +214,13 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
       if (result.rows[0]?.id !== input.latest) return null;
       current = String(result.rows[0].status);
     }
-    if (!actor.owner) {
-      const account = await tx.execute({sql:"SELECT roles FROM staff_accounts WHERE username=? AND active=1",args:[actor.username]});
-      if (!account.rows.length) return "forbidden";
-      actor = {...actor,roles:JSON.parse(String(account.rows[0].roles))};
-    }
+    if (current && !canOpenJob(actor,current)) return "forbidden";
+    if (handoff && !hasAccess(actor,"handoff") || input.photos.length && !hasAccess(actor,"photos")) return "forbidden";
+    if (current && !correction && input.status !== "ออกใบแจ้งหนี้แล้ว" && !hasAccess(actor,"updateJob")) return "forbidden";
     const nextStage = handoffAfter.indexOf(input.status) + 1;
     if (input.estimateSatang != null && (correction || !current || !canRecordEstimate(actor,current,input.status))) return "forbidden";
     if (correction) {
-      if (!actor.roles.includes("manager") || !current || handoff || !input.note.trim() ||
+      if (!hasAccess(actor,"rollback") || !current || handoff || !input.note.trim() ||
           !correctionTargets(current).includes(input.status)) return "forbidden";
     } else if (!allowedChange(actor,current,input.status) || (handoff && !nextStage)) return "forbidden";
     if (!jobId) {

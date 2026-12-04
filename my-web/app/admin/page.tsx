@@ -9,7 +9,7 @@ import { AccountsPanel } from "./accounts/panel";
 import { AdminShell } from "./shell";
 import { listJobs } from "./repairs/store";
 import { ManagerOverview } from "./repairs/manager-overview";
-import { canEditQuotation, canViewBilling, canViewOverview, roleNames } from "./repairs/permissions";
+import { canViewOverview, hasAccess, roleNames, type QueueFilter } from "./repairs/permissions";
 
 export const metadata: Metadata = {
   title: "ระบบติดตามงานซ่อม | My Lab Scale",
@@ -49,18 +49,26 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
     );
   }
   const { job, view, result, edit, queue } = await searchParams;
-  if (!actor.owner && (view === "accounts" || view === "review")) redirect("/admin");
-  const overview = view === "overview" || (!view && !queue && !job && actor.roles.includes("manager"));
+  if ((view === "accounts" || view === "review") && !hasAccess(actor,view)) redirect("/admin");
+  const home = !view && !queue && !job;
+  const order: QueueFilter[] = actor.owner ? ["all","mine"] : ["mine","all","quotation","billing","closed"];
+  const firstQueue = order.find(key => hasAccess(actor,key));
+  const overview = view === "overview" || (home && canViewOverview(actor) && (actor.roles.includes("manager") || !firstQueue));
   if (overview && !canViewOverview(actor)) redirect("/admin");
-  if (queue === "billing" && !canViewBilling(actor)) redirect("/admin");
-  if (queue === "quotation" && !canEditQuotation(actor)) redirect("/admin");
+  if (view === "profile" && !hasAccess(actor,"profile")) redirect("/admin");
+  if ((queue === "all" || queue === "mine" || queue === "closed" || queue === "billing" || queue === "quotation") && !hasAccess(actor,queue)) redirect("/admin");
+  if (home && !overview && !firstQueue) {
+    if (hasAccess(actor,"intake")) redirect("/admin?job=new");
+    if (hasAccess(actor,"profile")) redirect("/admin?view=profile");
+    if (hasAccess(actor,"accounts")) redirect("/admin?view=accounts");
+  }
   const jobs = await listJobs();
   const selected = typeof job === "string" ? job : undefined;
-  const filter = queue === "mine" || queue === "closed" || queue === "billing" || queue === "quotation"
-    ? queue : queue === "all" || actor.owner ? "all" : "mine";
+  const filter = queue === "mine" || queue === "closed" || queue === "billing" || queue === "quotation" || queue === "all"
+    ? queue : selected ? "all" : firstQueue ?? "mine";
   const section = selected && filter !== "billing" && filter !== "quotation" ? "job" : filter;
   return <AdminShell actor={actor} jobs={jobs} section={overview ? "overview" : view === "accounts" || view === "profile" ? view : section}>
-    {overview ? <ManagerOverview jobs={jobs} /> : view === "accounts" ? <AccountsPanel result={typeof result === "string" ? result : undefined} edit={typeof edit === "string" ? edit : undefined} />
+    {overview ? <ManagerOverview jobs={jobs} showAll={hasAccess(actor,"all")} /> : view === "accounts" ? <AccountsPanel editable={actor.owner} result={typeof result === "string" ? result : undefined} edit={typeof edit === "string" ? edit : undefined} />
       : view === "profile" ? <section className="accounts-page">
         <header className="accounts-head"><h1>บัญชีของฉัน</h1></header>
         <dl className="account-editor profile-details">
@@ -68,7 +76,8 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
           <div><dt>อีเมลหรือชื่อผู้ใช้</dt><dd>{actor.username}</dd></div>
           <div><dt>สิทธิ์</dt><dd>{actor.owner ? "ผู้ดูแลระบบ" : actor.roles.map(role => roleNames[role]).join(" / ")}</dd></div>
         </dl>
-      </section> : <RepairWorkspace actor={actor} jobs={jobs} filter={filter} selected={selected} editIntake={view === "editJob"} customerReview={view === "review" && actor.owner} />}
+      </section> : !firstQueue && !selected ? <p className="surface">บัญชีนี้ยังไม่มีเมนูงานที่ได้รับอนุญาต</p>
+      : <RepairWorkspace actor={actor} jobs={jobs} filter={filter} selected={selected} editIntake={view === "editJob"} customerReview={view === "review"} />}
   </AdminShell>;
 }
 

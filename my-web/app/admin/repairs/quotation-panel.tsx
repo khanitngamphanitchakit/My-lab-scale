@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { recordQuotation } from "./actions";
+import { canEditQuotation, hasAccess, type Operator } from "./permissions";
 import { additionalFields, bahtWords, calculateQuote, contactFields, documentFields, emptyLine, isFlatFee, lineFields, lineHasVat, money, parseQuotation, quotationColumns, quotationCompany, quotationCondition, showsQuoteField, type Quotation, type QuoteLine, type QuoteTextField, type QuoteVersion } from "./quotation";
 import "./quotation.css";
 
@@ -100,7 +101,9 @@ function QuotePaper({quote}: {quote: Quotation}) {
   </article>;
 }
 
-export function QuotationPanel({job, editable}: {job:number; editable:boolean}) {
+export function QuotationPanel({job, actor}: {job:number; actor:Operator}) {
+  const editable = canEditQuotation(actor);
+  const exportable = hasAccess(actor,"exportQuote");
   const {quote, change, dirty, saved, version} = useQuoteDraft()!;
   const [message,setMessage] = useState("");
   const [busy,setBusy] = useState(false);
@@ -122,11 +125,12 @@ export function QuotationPanel({job, editable}: {job:number; editable:boolean}) 
     if (!snapshot) {setMessage("กรุณาตรวจชื่อบริษัท เลขที่ วันที่ รายการ จำนวน ราคา และส่วนลด");return;}
     setBusy(true);
     try {
-      if (dirty || version === 0) {
+      if (editable && (dirty || version === 0)) {
         const error = await recordQuotation(job,raw);
         if (error) { setMessage(error); return; }
         saved(quote,version+1);
       }
+      if (!exportable) { setMessage("บันทึกใบเสนอราคาแล้ว"); return; }
       setMessage("กำลังสร้างไฟล์ Excel…");
       try {
         const {downloadQuotation} = await import("./quotation-excel");
@@ -178,11 +182,11 @@ export function QuotationPanel({job, editable}: {job:number; editable:boolean}) 
       </div>
     </div>
     <div className="page-actions quote-actions">
-      {editable && <button className="button" type="button" disabled={busy} onClick={save}>
-        {dirty || version === 0 ? "บันทึกใบเสนอราคาและดาวน์โหลด Excel" : "ดาวน์โหลดใบเสนอราคา Excel"}
+      {(editable || exportable) && <button className="button" type="button" disabled={busy || (!exportable && !dirty && version > 0)} onClick={save}>
+        {editable && (dirty || version === 0 || !exportable) ? (exportable ? "บันทึกใบเสนอราคาและดาวน์โหลด Excel" : "บันทึกใบเสนอราคา") : "ดาวน์โหลดใบเสนอราคา Excel"}
       </button>}
-      <button className="ghost-button" type="button" onClick={() => window.print()}>พิมพ์ใบเสนอราคา</button>
-      {editable && <span role="status">{dirty && (!message || message === "เริ่มดาวน์โหลดไฟล์ Excel แล้ว") ? "มีข้อมูลรอบันทึก" : message}</span>}
+      {hasAccess(actor,"printQuote") && <button className="ghost-button" type="button" onClick={() => window.print()}>พิมพ์ใบเสนอราคา</button>}
+      {(editable || exportable) && <span role="status">{dirty && (!message || message === "เริ่มดาวน์โหลดไฟล์ Excel แล้ว" || message === "บันทึกใบเสนอราคาแล้ว") ? "มีข้อมูลรอบันทึก" : message}</span>}
     </div>
   </section>;
 }

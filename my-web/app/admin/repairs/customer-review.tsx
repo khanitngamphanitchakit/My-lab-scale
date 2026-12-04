@@ -26,8 +26,8 @@ function CustomerContent({ content }: { content: Content }) {
   </div>;
 }
 
-export function CustomerReview({ job, source, internalStatus, photos, revisions }: {
-  job: number; source: number; internalStatus: string;
+export function CustomerReview({ job, source, internalStatus, photos, revisions, editable }: {
+  job: number; source: number; internalStatus: string; editable: boolean;
   photos: {id: number; label: string}[]; revisions: CustomerUpdate[];
 }) {
   const router = useRouter();
@@ -62,7 +62,7 @@ export function CustomerReview({ job, source, internalStatus, photos, revisions 
   }
 
   return <div className="job-columns">
-    <section className="repair-card"><h2>เตรียมอัปเดตสำหรับลูกค้า</h2>
+    {editable && <section className="repair-card"><h2>เตรียมอัปเดตสำหรับลูกค้า</h2>
       <p className="review-help">ตรวจข้อความและเลือกรูปที่จะให้ลูกค้าเห็น ส่วนนี้เปิดดูได้เฉพาะในหลังบ้าน</p>
       {draft && <p className="review-stamp">ฉบับร่างล่าสุด · {thaiTime.format(new Date(draft.recorded_at))}</p>}
       <form className="repair-form" onSubmit={event => {
@@ -91,17 +91,17 @@ export function CustomerReview({ job, source, internalStatus, photos, revisions 
             <button className="button" type="submit">ดูตัวอย่างก่อนยืนยัน</button></div>
         </fieldset>
       </form>
-    </section>
+    </section>}
     <section className="repair-card"><h2>ประวัติข้อมูลที่ยืนยันแล้ว</h2>
       {approved.length === 0 ? <p>ยังไม่มีข้อมูลที่ยืนยันสำหรับลูกค้า</p> : <ol className="repair-timeline">
         {approved.map(r => <li key={r.id}><time dateTime={r.recorded_at}>{thaiTime.format(new Date(r.recorded_at))}</time>
           <small className="review-author">บัญชีแอดมิน #{r.admin_id}</small><CustomerContent content={r} /></li>)}
       </ol>}
     </section>
-    <dialog className="repair-camera review-dialog" ref={preview} aria-label="ตัวอย่างข้อมูลสำหรับลูกค้า">
+    {editable && <dialog className="repair-camera review-dialog" ref={preview} aria-label="ตัวอย่างข้อมูลสำหรับลูกค้า">
       <h2>ตัวอย่างข้อมูลสำหรับลูกค้า</h2><CustomerContent content={content} />
       <div className="job-actions"><button type="button" className="file-button" disabled={busy} onClick={() => preview.current?.close()}>กลับไปแก้ไข</button>
         <button type="button" className="button" disabled={busy} onClick={() => void save("approved")}>ยืนยันข้อมูลสำหรับลูกค้า</button></div>
-    </dialog>
+    </dialog>}
   </div>;
 }
