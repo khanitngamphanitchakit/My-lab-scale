@@ -63,7 +63,7 @@ a { color: inherit; }
   font-weight: 700;
 }
 .button:hover { background: #ff9242; }
-.hero .button { background: #7dd3fc; }
+.hero .button { background: #33d1cb; }
 .hero .button:focus-visible { outline-color: white; }
 
 .hero .button:hover {
