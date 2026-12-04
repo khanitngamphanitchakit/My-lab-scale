@@ -7,7 +7,7 @@ import { newQuotation, emptyLine } from "./quotation";
 import { canOpenJob, hasAccess } from "./permissions";
 import { approvedStatus, cancelledStatus, jobNumber, stageOf, workflow } from "./model";
 import { QuoteDecision } from "./quote-decision";
-import { canDecideQuotation, canWork, canSet, canManageIntake, correctionTargets, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
+import { canAssessCharge, canDecideQuotation, canWork, canSet, canManageIntake, correctionTargets, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
 import { IntakeEditor } from "./intake-editor";
 import { JobQueue } from "./job-queue";
 import { CustomerReview } from "./customer-review";
@@ -75,7 +75,8 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
       quotation.quote.lines.push({...emptyLine(), description:estimate.note, price:(estimate.amount_satang / 100).toFixed(2), vatEnabled:true});
     }
 
-    const decision = canDecideQuotation(actor, job.status) ? <QuoteDecision job={id} latest={latest.id} /> : undefined;
+    const decision = canAssessCharge(actor, job.status) ? <QuoteDecision step="assess" job={id} latest={latest.id} />
+      : canDecideQuotation(actor, job.status) ? <QuoteDecision step="customer" job={id} latest={latest.id} /> : undefined;
 
     return <QuotationProvider key={id} initial={quotation}><section className="repair-work">
       {quotationMenu ? <PageHead title="ออกใบเสนอราคา" lead={`เลข Job ${jobNumber(id)}`} back={false}>

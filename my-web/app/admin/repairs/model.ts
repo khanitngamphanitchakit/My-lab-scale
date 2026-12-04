@@ -1,6 +1,6 @@
 export const workflow = [
   { title: "รับแจ้งและตรวจรับ", role: "ฝ่ายบริการลูกค้า (Admin/CS) / ช่างเทคนิค", activity: "บันทึกรับเครื่อง ออกเลข Job และส่งงานให้ช่างเทคนิค", records: ["ใบรับซ่อม"], options: ["รับเครื่องแล้ว"] },
-  { title: "ประเมินราคา", role: "ช่างเทคนิค / ฝ่ายขาย", activity: "วิเคราะห์อาการและจัดทำใบเสนอราคา", records: ["ใบเสนอราคา"], options: ["วิเคราะห์อาการแล้ว", "รออนุมัติราคา", "อนุมัติราคาแล้ว", "ลูกค้ายกเลิกซ่อม"] },
+  { title: "ประเมินราคา", role: "ช่างเทคนิค / ฝ่ายขาย", activity: "วิเคราะห์อาการและจัดทำใบเสนอราคา", records: ["ใบเสนอราคา"], options: ["วิเคราะห์อาการแล้ว", "ประเมินเสร็จ ไม่มีค่าใช้จ่าย", "รออนุมัติราคา", "อนุมัติราคาแล้ว", "ลูกค้ายกเลิกซ่อม"] },
   { title: "จัดการอะไหล่", role: "ฝ่ายจัดซื้อ", activity: "ตรวจสต็อก เบิกอะไหล่ หรือสั่งซื้อเพิ่มเติม", records: ["ใบเบิกอะไหล่", "ใบสั่งซื้อ (PO)"], options: ["ตรวจสต็อก", "ขอจัดซื้ออะไหล่", "รออะไหล่", "ได้รับอะไหล่แล้ว", "เบิกอะไหล่แล้ว"] },
   { title: "ซ่อมและควบคุมคุณภาพ", role: "ช่างเทคนิค", activity: "ซ่อมแซม สอบเทียบ และตรวจความแม่นยำ", records: ["ใบตรวจสอบคุณภาพ (QC Checklist)"], options: ["กำลังซ่อม", "กำลังสอบเทียบ", "ทดสอบหลังซ่อม", "ผ่าน QC", "ส่งกลับแก้ไข"] },
   { title: "แจ้งซ่อมเสร็จ", role: "ฝ่ายบริการลูกค้า (Admin/CS)", activity: "สรุปงานซ่อมและติดต่อลูกค้าเพื่อนัดส่งมอบ", records: ["บันทึกการแจ้งทาง LINE", "บันทึกการโทรศัพท์"], options: ["พร้อมส่งคืน", "นัดส่งมอบแล้ว"] },
@@ -18,6 +18,10 @@ export function stageOf(status: string) {
 export const approvedStatus = "อนุมัติราคาแล้ว";
 export const cancelledStatus = "ลูกค้ายกเลิกซ่อม";
 export const billingStage = 6;
+// Cost assessment: a charged job goes to a quotation; a free or warranty job goes straight to parts.
+export const chargedStatus = "วิเคราะห์อาการแล้ว";
+export const noChargeStatus = "ประเมินเสร็จ ไม่มีค่าใช้จ่าย";
+export const partsStage = 2;
 export const maxPhotos = 4;
 export const maxPhotoBytes = 700_000;
 

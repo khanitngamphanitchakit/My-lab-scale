@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
-import { billingStage, cancelledStatus, maxPhotos, stageOf, workflow } from "./model";
+import { billingStage, cancelledStatus, maxPhotos, noChargeStatus, partsStage, stageOf, workflow } from "./model";
 import { availableStatuses, canEditQuotation, canRecordEstimate, correctionTargets, handoffAfter, hasAccess, invoicedStatus, type Operator } from "./permissions";
 import { preparePhoto } from "./photo";
 import { RepairCamera } from "./camera";
@@ -149,6 +149,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
           setPhotos(photos.filter(p => p.url !== url)); urls.current.delete(url); URL.revokeObjectURL(url);
         }} aria-label={`เอารูปที่ ${i + 1} ออก`}>เอาออก</button>
       </div>)}</div>}
+      {selectedStatus === noChargeStatus && <p className="info-note">ระบบจะส่งใบงานไปขั้น {workflow[partsStage].title} อัตโนมัติ</p>}
       {selectedStatus === cancelledStatus && <p className="info-note">ระบบจะส่งใบงานไปขั้น {workflow[billingStage].title} เพื่อออกบิลค่าตรวจเช็คอัตโนมัติ</p>}
       {next > 1 && hasAccess(actor,"handoff") && <label className="handoff-option" key={selectedStatus}><input type="checkbox" name="handoff" /> ส่งต่อไปขั้น {workflow[next].title} · {workflow[next].role}</label>}
       {error && <p className="repair-error" role="alert">{error}</p>}
