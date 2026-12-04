@@ -3,7 +3,7 @@ import { database } from "../../../lib/admin-db.mjs";
 import { allowedChange, awaitingQuoteDecision, canManageIntake, canRecordEstimate, correctionTargets, handoffAfter, inspectionNextStatuses, invoicedStatus, waitingStatus, type Operator } from "./permissions";
 import { inspectionPending, jobNumber, workflow } from "./model";
 import { calculateQuote, money, newQuotation, type Quotation, type QuoteVersion } from "./quotation";
-import { canEditQuotation } from "./permissions";
+import { canEditQuotation, canSet } from "./permissions";
 import type { Transaction } from "@libsql/client";
 
 let initialization: Promise<unknown> | undefined;

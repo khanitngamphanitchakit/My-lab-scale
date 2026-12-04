@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { currentOperator, isAdmin } from "../session";
 import { maxPhotoBytes, maxPhotos, stageOf, workflow } from "./model";
-import { changeIntake, saveRepair, saveCustomerReview, saveQuotation } from "./store";
+import { changeIntake, decideQuotation, saveRepair, saveCustomerReview, saveQuotation } from "./store";
 import { parseQuotation } from "./quotation";
 
 export async function recordQuotation(job: number, raw: string) {
@@ -14,6 +14,24 @@ export async function recordQuotation(job: number, raw: string) {
   const data = typeof raw === "string" && parseQuotation(raw);
   if (!Number.isSafeInteger(job) || job < 1 || !data) return "กรุณาตรวจข้อมูลลูกค้า เลขที่ วันที่ รายการซ่อม และส่วนลด";
   const error = await saveQuotation(actor,job,data);
+  if (!error) revalidatePath("/admin");
+  return error;
+}
+
+export async function recordQuoteDecision(job: number, latest: number, version: number,
+  decision: "accepted" | "declined", feeBaht: string) {
+  const actor = await currentOperator();
+  if (!actor) redirect("/admin");
+  if (![job,latest,version].every(n => Number.isSafeInteger(n) && n > 0) ||
+      (decision !== "accepted" && decision !== "declined")) return "กรุณาเปิดใบเสนอราคาอีกครั้ง";
+  let fee: number | null = null;
+  if (decision === "declined") {
+    if (typeof feeBaht !== "string" || !/^\d{1,12}(?:\.\d{1,2})?$/.test(feeBaht)) return "กรุณาระบุค่าตรวจเช็คเป็นบาท ทศนิยมไม่เกิน 2 ตำแหน่ง";
+    const [whole, fraction = ""] = feeBaht.split(".");
+    fee = Number(whole) * 100 + Number(fraction.padEnd(2,"0"));
+    if (!fee) return "ค่าตรวจเช็คต้องมากกว่า 0 บาท";
+  }
+  const error = await decideQuotation(actor,job,latest,version,decision,fee);
   if (!error) revalidatePath("/admin");
   return error;
 }
