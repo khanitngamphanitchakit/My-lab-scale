@@ -5,7 +5,7 @@ export default function Home() {
     <main className="container">
       <section className="hero">
         <div className="hero-copy">
-          <h1>สมุด<span>คู่สี</span></h1>
+          <h1>Lnw<span>wave</span></h1>
           <p>รวมคู่สีจากแสง ท้องฟ้า และธรรมชาติ<br />พร้อมรหัสสีให้หยิบไปใช้ในงานออกแบบ</p>
           <a className="button" href="#palettes">สำรวจคู่สี</a>
         </div>
