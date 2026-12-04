@@ -52,6 +52,21 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     if (!canOpenJob(actor,job.status)) return <section className="repair-work"><PageHead title="ไม่มีสิทธิ์เปิดใบงานนี้" lead="เลือกใบงานจากเมนูที่ได้รับอนุญาต" /></section>;
     const decided = entries.find(entry => entry.status === approvedStatus || entry.status === cancelledStatus);
     const inspectionOnly = decided?.status === cancelledStatus ? decided : undefined;
+    // Admins see the full repair history on every job view, including the quotation and billing menus.
+    const history = <section className="surface" id="history">
+        <div className="surface-head"><div><h2>ประวัติงานซ่อม</h2><p>บันทึกทั้งหมด {entries.length} รายการ เรียงจากล่าสุด</p></div></div>
+        <ol className="repair-timeline">{entries.map(entry => <li key={entry.id}>
+          <div className="timeline-meta"><time dateTime={entry.created_at}>{stamp(entry.created_at)}</time>
+            {entry.username && <span>· {entry.username}</span>}</div>
+          <h3>{entry.status}</h3>{!!entry.is_override && <strong>ผู้จัดการย้อนสถานะ</strong>}<p>{entry.note}</p>
+          {entry.amount_satang !== null && <p>จำนวนเงินสำหรับใบเสนอราคา {baht.format(entry.amount_satang / 100)} บาท</p>}
+          {entry.reference && <p className="history-reference"><strong>{entry.kind}</strong> · {entry.reference}</p>}
+          <div className="repair-thumbs">{photos.filter(p => p.update_id === entry.id).map((photo, i) =>
+            <a key={photo.id} href={`/admin/photos?id=${photo.id}`} target="_blank" rel="noreferrer">
+              <Image unoptimized src={`/admin/photos?id=${photo.id}`} alt={`รูปประกอบ ${entry.status} ภาพที่ ${i + 1}`} width={110} height={84} />
+            </a>)}</div>
+        </li>)}</ol>
+      </section>;
     if (filter === "billing" && canSet(actor, invoicedStatus)) return <section className="repair-work">
       <PageHead title={`${inspectionOnly ? "ออกบิลค่าตรวจเช็ค" : "ออกบิล"} · ${jobNumber(id)}`} lead={`${job.customer} · ${job.equipment}`} back={false}>
         <Link className="ghost-button" href="/admin?queue=billing">กลับไปคิวออกบิล</Link>
@@ -60,6 +75,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         {matchesQueue(actor, job.status, "billing")
         ? <RepairForm key={entries[0].id} billing inspectionFee={Boolean(inspectionOnly)} actor={actor} job={id} latest={entries[0].id} status={job.status} />
         : <p>ใบงานนี้อยู่นอกคิวออกบิล สถานะปัจจุบันคือ {job.status}</p>}</div>
+      {actor.owner && history}
     </section>;
     const oldestFirst = [...entries].reverse();
     const first = oldestFirst[0];
@@ -100,7 +116,10 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         </dl>
       </article>
 
-      {quotationMenu ? <QuotationPanel job={id} actor={actor} intakeNote={first.note} decision={decision} /> : <>
+      {quotationMenu ? <>
+        <QuotationPanel job={id} actor={actor} intakeNote={first.note} decision={decision} />
+        {actor.owner && history}
+      </> : <>
       {!customerReview && canManageIntake(actor) && <IntakeEditor key={job.id} job={job}
         open={editIntake} editable={hasAccess(actor,"editIntake")} deletable={hasAccess(actor,"deleteJob")} note={first.note} reference={first.reference ?? ""} />}
 
@@ -117,20 +136,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
       </div> : <div className="job-layout">
         <QuotationPanel job={id} actor={actor} intakeNote={first.note} decision={decision} />
         <div className="job-main">
-          <section className="surface" id="history">
-            <div className="surface-head"><div><h2>ประวัติงานซ่อม</h2><p>บันทึกทั้งหมด {entries.length} รายการ เรียงจากล่าสุด</p></div></div>
-            <ol className="repair-timeline">{entries.map(entry => <li key={entry.id}>
-              <div className="timeline-meta"><time dateTime={entry.created_at}>{stamp(entry.created_at)}</time>
-                {entry.username && <span>· {entry.username}</span>}</div>
-              <h3>{entry.status}</h3>{!!entry.is_override && <strong>ผู้จัดการย้อนสถานะ</strong>}<p>{entry.note}</p>
-              {entry.amount_satang !== null && <p>จำนวนเงินสำหรับใบเสนอราคา {baht.format(entry.amount_satang / 100)} บาท</p>}
-              {entry.reference && <p className="history-reference"><strong>{entry.kind}</strong> · {entry.reference}</p>}
-              <div className="repair-thumbs">{photos.filter(p => p.update_id === entry.id).map((photo, i) =>
-                <a key={photo.id} href={`/admin/photos?id=${photo.id}`} target="_blank" rel="noreferrer">
-                  <Image unoptimized src={`/admin/photos?id=${photo.id}`} alt={`รูปประกอบ ${entry.status} ภาพที่ ${i + 1}`} width={110} height={84} />
-                </a>)}</div>
-            </li>)}</ol>
-          </section>
+          {history}
         </div>
 
       </div>}
