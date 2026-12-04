@@ -26,7 +26,7 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
           <div>
             <h2 id="login-intro-title">ระบบติดตามงานซ่อมและสอบเทียบ</h2>
             <p></p>
-            <p className="login-progress-caption">ตัวอย่างขั้นตอน 7 จาก 9 · ส่งมอบเครื่อง</p>
+            <p className="login-progress-caption"></p>
           </div>
         </section>
         <section className="login-pane">
