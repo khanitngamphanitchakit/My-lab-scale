@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { recordQuotation } from "./actions";
-import { additionalFields, bahtWords, calculateQuote, contactFields, documentFields, emptyLine, isFlatFee, lineFields, lineHasVat, money, parseQuotation, type Quotation, type QuoteLine, type QuoteVersion } from "./quotation";
+import { additionalFields, bahtWords, calculateQuote, contactFields, documentFields, emptyLine, isFlatFee, lineFields, lineHasVat, money, parseQuotation, showsQuoteField, type Quotation, type QuoteLine, type QuoteTextField, type QuoteVersion } from "./quotation";
 import "./quotation.css";
 
 type Draft = {
@@ -26,7 +26,7 @@ export function QuotationProvider({initial, children}: {initial: QuoteVersion; c
   </QuoteContext.Provider>;
 }
 
-type Fields = Partial<Record<Exclude<keyof Quotation,"lines"|"vatEnabled">,string>>;
+type Fields = Partial<Record<QuoteTextField,string>>;
 export function IntakeContactFields() {
   return <details className="job-reference"><summary>ข้อมูลติดต่อลูกค้าสำหรับใบเสนอราคา</summary>
     {Object.entries(contactFields).filter(([key]) => key !== "company").map(([key,label]) =>
@@ -57,8 +57,8 @@ function QuoteTable({quote}: {quote: Quotation}) {
     </tbody>
     <tbody className="quote-sums">{summary.map(([label,value],i) => <tr key={label}>
       {i === 0 && <td colSpan={5} rowSpan={summary.length-1} className="quote-delivery">
-        <div><b>กำหนดส่งสินค้า:</b> {quote.delivery}</div>
-        <div><b>หมายเหตุ:</b> {quote.notes}</div>
+        {showsQuoteField(quote, "delivery") && <div><b>กำหนดส่งสินค้า:</b> {quote.delivery}</div>}
+        {showsQuoteField(quote, "notes") && <div><b>หมายเหตุ:</b> {quote.notes}</div>}
       </td>}
       {i === summary.length-1 && <td colSpan={5} className="quote-words">{totals ? bahtWords(totals.total) : "—"}</td>}
       <th scope="row" colSpan={2}>{label}</th><td>{value === undefined ? "—" : money(value)}</td>
@@ -92,6 +92,8 @@ export function QuotationPanel({job, editable}: {job:number; editable:boolean}) 
   const {quote, change, dirty, saved, version} = useQuoteDraft()!;
   const [message,setMessage] = useState("");
   const [busy,setBusy] = useState(false);
+  const showDelivery = showsQuoteField(quote, "delivery");
+  const showNotes = showsQuoteField(quote, "notes");
   const totals = calculateQuote(quote);
   function fields(group: Fields) {
     return <div className="quote-fields">{Object.entries(group).map(([name,label]) => {
@@ -125,17 +127,21 @@ export function QuotationPanel({job, editable}: {job:number; editable:boolean}) 
         <div className="quote-fields">{(Object.keys(lineFields) as (keyof typeof lineFields)[]).filter(key=>key !== "description").map(key =>
           <label key={key}>{key === "price" && isFlatFee(line) ? "ราคาทั้งรายการ" : lineFields[key]}<input type={key==="unit"?"text":"number"} disabled={key==="unit" && isFlatFee(line)} min="0" max={key==="percent"?100:undefined} step="0.01"
             value={line[key]} onChange={e=>updateLine(index,key,e.target.value)} /></label>)}</div>
-        <label className="quote-vat"><input type="checkbox" checked={lineHasVat(line,quote)}
+        <label className="quote-checkbox"><input type="checkbox" checked={lineHasVat(line,quote)}
           onChange={e=>updateLine(index,"vatEnabled",e.target.checked)} />คิด VAT 7%</label>
         <div className="page-actions"><span>ราคาหลังส่วนลด {totals ? money(totals.amounts[index]) : "—"} บาท</span>
           <button type="button" className="repair-link" onClick={()=>change({...quote,lines:quote.lines.filter((_,i)=>i!==index)})}>ลบรายการที่ {index+1}</button></div>
       </fieldset>)}
       <button type="button" className="ghost-button" onClick={()=>change({...quote,lines:[...quote.lines,emptyLine()]})}>+ เพิ่มรายการซ่อม</button>
       <label>ส่วนลดท้ายเอกสาร (บาท)<input type="number" min="0" step="0.01" value={quote.discount} onChange={e=>change({...quote,discount:e.target.value})} /></label>
-      <label>กำหนดส่งสินค้า<input name="quotationDelivery" type="text" maxLength={3000} value={quote.delivery}
-        placeholder="เช่น ภายใน 7 วันหลังยืนยันคำสั่งซื้อ" onChange={event=>change({...quote,delivery:event.target.value})} /></label>
-      <label>{additionalFields.notes}<textarea name="quotationNotes" rows={3} maxLength={3000} value={quote.notes}
-        onChange={event=>change({...quote,notes:event.target.value})} /></label>
+      <label className="quote-checkbox"><input type="checkbox" checked={showDelivery}
+        onChange={event=>change({...quote,showDelivery:event.target.checked})} />ระบุกำหนดส่งสินค้า</label>
+      {showDelivery && <input aria-label="กำหนดส่งสินค้า" name="quotationDelivery" type="text" maxLength={3000} value={quote.delivery}
+        placeholder="เช่น ภายใน 7 วันหลังยืนยันคำสั่งซื้อ" onChange={event=>change({...quote,showDelivery:true,delivery:event.target.value})} />}
+      <label className="quote-checkbox"><input type="checkbox" checked={showNotes}
+        onChange={event=>change({...quote,showNotes:event.target.checked})} />ระบุหมายเหตุ</label>
+      {showNotes && <textarea aria-label={additionalFields.notes} name="quotationNotes" rows={3} maxLength={3000} value={quote.notes}
+        onChange={event=>change({...quote,showNotes:true,notes:event.target.value})} />}
       <details><summary>โปรโมชั่นและการรับประกัน</summary>
         {fields({promotion:additionalFields.promotion, warranty:additionalFields.warranty})}
       </details>
