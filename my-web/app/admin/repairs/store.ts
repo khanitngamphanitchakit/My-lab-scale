@@ -1,9 +1,9 @@
 import "server-only";
 import { database } from "../../../lib/admin-db.mjs";
 import { allowedChange, canRecordEstimate, correctionTargets, handoffAfter, waitingStatus, type Operator } from "./permissions";
-import { billingStage, cancelledStatus, jobNumber, noChargeStatus, partsStage, workflow } from "./model";
-import { calculateQuote, newQuotation, type Quotation, type QuoteVersion } from "./quotation";
-import { canEditQuotation, canOpenJob, hasAccess } from "./permissions";
+import { approvedStatus, billingStage, cancelledStatus, jobNumber, noChargeStatus, partsStage, workflow } from "./model";
+import { calculateQuote, emptyLine, newQuotation, type Quotation, type QuoteVersion } from "./quotation";
+import { canDecideQuotation, canEditQuotation, canOpenJob, hasAccess } from "./permissions";
 import { refreshOperator } from "../accounts/staff";
 import type { Transaction } from "@libsql/client";
 
@@ -53,7 +53,7 @@ async function repairDatabase() {
   return db;
 }
 
-export type RepairJob = { id: number; customer: string; equipment: string; serial: string; status: string; updated: string; latest: number; version: number };
+export type RepairJob = { id: number; customer: string; equipment: string; serial: string; status: string; updated: string; latest: number; version: number; lastDecision?: string | null };
 type Entry = { id: number; is_override: number; status: string; note: string; created_at: string; kind: string | null; reference: string | null; username: string | null; amount_satang: number | null };
 type Photo = { id: number; update_id: number };
 export type CustomerUpdate = {
@@ -64,9 +64,12 @@ export type CustomerUpdate = {
 const summary = `SELECT j.*, u.status, u.id AS latest, u.created_at AS updated FROM active_repair_jobs j
   JOIN repair_updates u ON u.id = (SELECT MAX(id) FROM repair_updates WHERE job_id = j.id)`;
 
-export async function listJobs() {
+export async function listJobs(forQuotation = false) {
   const db = await repairDatabase();
-  return (await db.execute(summary + " ORDER BY u.id DESC")).rows as unknown as RepairJob[];
+  const query = forQuotation ? {sql:`SELECT jobs.*, (SELECT status FROM repair_updates WHERE job_id=jobs.id
+    AND status IN (?,?,?) ORDER BY id DESC LIMIT 1) AS lastDecision FROM (${summary}) jobs ORDER BY latest DESC`,
+    args:[approvedStatus,cancelledStatus,noChargeStatus]} : summary + " ORDER BY u.id DESC";
+  return (await db.execute(query)).rows.map(row => ({...row})) as RepairJob[];
 }
 
 export async function readJob(id: number) {
@@ -96,6 +99,17 @@ export async function readJob(id: number) {
 }
 
 type ReviewInput = Pick<CustomerUpdate, "state" | "status" | "message" | "next_step" | "next_date" | "photoIds">;
+
+export function jobQuotation({job, entries, quotation}: NonNullable<Awaited<ReturnType<typeof readJob>>>): QuoteVersion {
+  if (quotation) return quotation;
+  const date = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok"}).format(new Date());
+  const quote = newQuotation(job.customer,"QT-"+jobNumber(job.id),date);
+  const estimate = entries.find(entry => entry.amount_satang !== null);
+  if (estimate?.amount_satang != null) {
+    quote.lines.push({...emptyLine(), description:estimate.note, price:(estimate.amount_satang / 100).toFixed(2), vatEnabled:true});
+  }
+  return {version:0, quote};
+}
 
 export async function saveCustomerReview(job: number, source: number, version: number, input: ReviewInput) {
   const db = await repairDatabase();
@@ -138,7 +152,7 @@ export async function readPhoto(id: number, actor: Operator) {
 
 type RepairInput = { job: number; latest: number; customer: string; equipment: string; serial: string;
   status: string; note: string; key: string; photos: Buffer[]; kind: string; reference: string; estimateSatang?: number | null;
-  quotation?: QuoteVersion | null; contact?: Pick<Quotation,"recipient"|"department"|"address"|"phone"|"email"> };
+  quotation?: QuoteVersion | null; decisionVersion?: number; contact?: Pick<Quotation,"recipient"|"department"|"address"|"phone"|"email"> };
 
 async function writeQuote(tx: Transaction, job: number, {version, quote}: QuoteVersion) {
   const args = [JSON.stringify(quote), job, version];
@@ -215,6 +229,11 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
       current = String(result.rows[0].status);
     }
     if (current && !canOpenJob(actor,current)) return "forbidden";
+    if (input.decisionVersion !== undefined) {
+      if (!current || !canDecideQuotation(actor,current) || ![approvedStatus,cancelledStatus].includes(input.status)) return "forbidden";
+      const saved = await tx.execute({sql:"SELECT version FROM repair_quotations WHERE job_id=?",args:[jobId]});
+      if (Number(saved.rows[0]?.version ?? 0) !== input.decisionVersion) return null;
+    }
     if (handoff && !hasAccess(actor,"handoff") || input.photos.length && !hasAccess(actor,"photos")) return "forbidden";
     if (current && !correction && input.status !== "ออกใบแจ้งหนี้แล้ว" && !hasAccess(actor,"updateJob")) return "forbidden";
     const cancelled = !correction && input.status === cancelledStatus;
