@@ -13,19 +13,21 @@
 .quote-line { padding: .8rem; background: var(--paper); border: 1px solid var(--rule); border-radius: .5rem; }
 .quote-line legend { font-weight: 600; }
 .quote-editor > button { justify-self: start; }
-.quotation-paper { display: none; }
 .quote-panel { grid-column: 1 / -1; }
 .quote-layout { display: grid; gap: 1rem; align-items: start; }
 .quote-preview { min-width: 0; }
 .quote-preview > p { margin-bottom: .75rem; }
-.quote-table-preview { overflow-x: auto; }
 @media screen {
   .quote-panel { container: quotation / inline-size; }
+  .quote-preview > h3 { margin-bottom: .5rem; }
+  .quote-table-preview { overflow: auto; padding: .65rem; border: 1px solid var(--rule); border-radius: .5rem; background: var(--paper); }
+  .quote-table-preview .quotation-paper { min-width: 28rem; max-width: 210mm; margin-inline: auto; padding: 1.4em; background: white; box-shadow: 0 1px 4px #15294126; font-size: clamp(.7rem, 1.15cqi, .85rem); }
   @container quotation (min-width: 48rem) {
     .quote-layout-editable { grid-template-columns: minmax(15rem, 2fr) minmax(0, 3fr); }
+    .quote-layout-editable .quote-preview { position: sticky; top: 1rem; }
+    .quote-layout-editable .quote-table-preview { max-height: calc(100dvh - 5rem); }
   }
 }
-.quote-table-preview .quote-items { min-width: 38rem; font-size: .84rem; }
 .quote-items { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .quote-items :is(th,td) { padding: .25em; border: 1px solid #444; text-align: right; overflow-wrap: anywhere; }
 .quote-items thead th { background: #548235; color: white; text-align: center; }
@@ -39,6 +41,20 @@
 .quote-items .quote-sums th { font-weight: normal; }
 .quote-items .quote-sums tr:last-child > * { font-weight: bold; background: #edf3e8; }
 
+.quotation-paper { font: 10pt/1.48 Tahoma,"Leelawadee UI",sans-serif; color: #111; overflow-wrap: anywhere; }
+.quotation-paper p, .quotation-paper dl, .quotation-paper dd { margin: 0; }
+.quotation-paper .quote-letterhead { display: flex; gap: 1.7em; align-items: center; padding-bottom: .85em; border-bottom: 1pt solid #38663a; }
+.quote-letterhead img { width: 8.6em; height: auto; object-fit: contain; }
+.quote-letterhead strong { font-size: 1.4em; }
+.quote-letterhead p { font-size: .8em; }
+.quotation-paper h1 { font: bold 1.7em Tahoma,sans-serif; text-align: center; margin: .67em 0; }
+.quote-facts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.4em; margin: .85em 0; }
+.quotation-paper dl > div { display: grid; grid-template-columns: auto minmax(0,1fr); gap: .55em; }
+.quotation-paper dt { font-weight: bold; }
+.quotation-paper dd, .quotation-paper td { white-space: pre-line; }
+.quotation-paper table { font-size: .9em; margin: .95em 0; }
+.quotation-paper footer { display: flex; justify-content: space-around; padding-top: 3.4em; text-align: center; }
+
 @page mls-quotation { size: A4 portrait; margin: 12mm; }
 @media print {
   body:has(.quotation-paper) *:not(.quotation-paper):not(.quotation-paper *):not(:has(.quotation-paper)) { display: none !important; }
@@ -47,22 +63,10 @@
     height: auto !important; min-height: 0 !important; width: auto !important; max-width: none !important;
     margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: white !important;
   }
-  .quotation-paper { display: block; page: mls-quotation; font: 10pt/1.48 Tahoma,"Leelawadee UI",sans-serif; color: #111; overflow-wrap: anywhere; }
-  .quotation-paper p, .quotation-paper dl, .quotation-paper dd { margin: 0; }
-  .quotation-paper .quote-letterhead { display: flex; gap: 6mm; align-items: center; padding-bottom: 3mm; border-bottom: 1pt solid #38663a; }
-  .quote-letterhead img { object-fit: contain; }
-  .quote-letterhead strong { font-size: 14pt; }
-  .quote-letterhead p { font-size: 8pt; }
-  .quotation-paper h1 { font: bold 17pt Tahoma,sans-serif; text-align: center; margin: 4mm 0; }
-  .quote-facts, .quote-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin: 3mm 0; }
-  .quotation-paper dl > div { display: grid; grid-template-columns: auto 1fr; gap: 2mm; }
-  .quotation-paper dt { font-weight: bold; }
-  .quotation-paper dd, .quotation-paper td { white-space: pre-line; }
-  .quotation-paper table { border-collapse: collapse; width: 100%; font-size: 9pt; margin: 3mm 0; }
+  .quotation-paper { page: mls-quotation; }
   .quotation-paper thead { display: table-header-group; }
   .quotation-paper .quote-items { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .quotation-paper tr, .quote-bottom, .quotation-paper footer { break-inside: avoid; }
   .quote-bottom > dl dd { text-align: right; }
   .quote-words { text-align: right; font-weight: bold; }
-  .quotation-paper footer { display: flex; justify-content: space-around; padding-top: 12mm; text-align: center; }
 }
