@@ -25,7 +25,7 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
         <section className="login-intro" aria-labelledby="login-intro-title">
           <div>
             <h2 id="login-intro-title">ระบบติดตามงานซ่อมและสอบเทียบ</h2>
-            <p>ทุกเครื่องที่รับเข้ามาอยู่ในที่เดียว เห็นว่าค้างอยู่ขั้นไหน ใครดูแล และลูกค้าเช็กสถานะเองได้ด้วยเลข Job</p>
+            <p></p>
             <div className="login-progress" aria-hidden="true">
               {Array.from({ length: 9 }, (_, step) => <span key={step} />)}
             </div>
