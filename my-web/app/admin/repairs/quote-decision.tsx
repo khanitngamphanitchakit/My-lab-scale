@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
-import { approvedStatus, billingStage, cancelledStatus, chargedStatus, noChargeStatus, partsStage, workflow } from "./model";
+import { approvedStatus, billingStage, jobNumber, cancelledStatus, chargedStatus, noChargeStatus, partsStage, workflow } from "./model";
 import { useQuoteDraft } from "./quotation-panel";
 import { calculateQuote, money } from "./quotation";
 
@@ -15,9 +15,10 @@ const titles: Record<Choice, string> = {
   approve: "ลูกค้ายืนยันใบเสนอราคา", cancel: "ลูกค้ายกเลิกการซ่อม",
 };
 
-export function QuoteDecision({ step, job, latest }: { step: "assess" | "customer"; job: number; latest: number }) {
+// `compact` renders only the buttons, for use in a job list row where no quotation draft is loaded.
+export function QuoteDecision({ step, job, latest, compact = false }: { step: "assess" | "customer"; job: number; latest: number; compact?: boolean }) {
   const router = useRouter();
-  const draft = useQuoteDraft()!;
+  const draft = useQuoteDraft();
   const dialog = useRef<HTMLDialogElement>(null);
   const requestKey = useRef("");
   const [choice, setChoice] = useState<Choice>(step === "assess" ? "free" : "approve");
@@ -26,7 +27,8 @@ export function QuoteDecision({ step, job, latest }: { step: "assess" | "custome
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const totals = calculateQuote(draft.quote);
+  const totals = draft ? calculateQuote(draft.quote) : null;
+  const quoteNumber = draft?.quote.number ?? "QT-" + jobNumber(job);
   const parts = workflow[partsStage];
 
   function open(next: Choice) {
@@ -38,7 +40,7 @@ export function QuoteDecision({ step, job, latest }: { step: "assess" | "custome
 
   function entry(): { status: string; note: string; handoff: boolean } {
     const detail = reason.trim();
-    const number = draft.quote.number;
+    const number = quoteNumber;
     switch (choice) {
       case "free": case "warranty":
         return { status: noChargeStatus, handoff: false, note: titles[choice] + (detail ? `\n${detail}` : "") };
@@ -65,11 +67,11 @@ export function QuoteDecision({ step, job, latest }: { step: "assess" | "custome
     data.set("note", note);
     if (choice === "charged" || choice === "approve" || choice === "cancel") {
       data.set("kind", "ใบเสนอราคา");
-      data.set("reference", draft.quote.number.slice(0, 200));
+      data.set("reference", quoteNumber.slice(0, 200));
     }
     if (handoff) data.set("handoff", "on");
-    const quoteToSave = draft.dirty ? draft.quote : null;
-    if (quoteToSave) data.set("quotation", JSON.stringify({ version: draft.version, quote: quoteToSave }));
+    const quoteToSave = draft?.dirty ? draft.quote : null;
+    if (draft && quoteToSave) data.set("quotation", JSON.stringify({ version: draft.version, quote: quoteToSave }));
     requestKey.current ||= Array.from(crypto.getRandomValues(new Uint8Array(18)), n => n.toString(16).padStart(2, "0")).join("");
     data.set("key", requestKey.current);
     setBusy(true);
@@ -77,7 +79,7 @@ export function QuoteDecision({ step, job, latest }: { step: "assess" | "custome
     try {
       const result = await recordRepair(data);
       if (result.error) { setError(result.error); return; }
-      if (quoteToSave) draft.saved(quoteToSave, draft.version + 1);
+      if (draft && quoteToSave) draft.saved(quoteToSave, draft.version + 1);
       dialog.current?.close();
       router.refresh();
     } catch {
@@ -97,9 +99,9 @@ export function QuoteDecision({ step, job, latest }: { step: "assess" | "custome
     approve: "ยืนยันและส่งต่อจัดการอะไหล่", cancel: "ยืนยันการยกเลิกและส่งออกบิล",
   };
 
-  return <div className="quote-decision">
+  return <div className={compact ? "quote-decision-inline" : "quote-decision"}>
     {step === "assess" ? <>
-      <div>
+      {!compact && <div>
         <strong>1. ประเมินค่าใช้จ่าย</strong>
         <p>ไม่มีค่าใช้จ่าย / อยู่ในประกัน: ไป{parts.title}เลย · มีค่าใช้จ่าย: ออกใบเสนอราคาให้ลูกค้ายืนยัน</p>
       </div>
@@ -129,7 +131,7 @@ export function QuoteDecision({ step, job, latest }: { step: "assess" | "custome
             onChange={event => setFree(event.target.checked)} />ไม่มีค่าใช้จ่าย</label>}
           <label>{choice === "cancel" ? "เหตุผลที่ยกเลิก (ถ้ามี)" : "หมายเหตุ (ถ้ามี)"}<textarea rows={3} maxLength={2000} value={reason}
             onChange={event => setReason(event.target.value)} /></label>
-          {draft.dirty && <p className="info-note">ใบเสนอราคาที่แก้ไขไว้จะถูกบันทึกพร้อมกัน</p>}
+          {draft?.dirty && <p className="info-note">ใบเสนอราคาที่แก้ไขไว้จะถูกบันทึกพร้อมกัน</p>}
           {error && <p className="repair-error" role="alert">{error}</p>}
           <div className="job-actions">
             <button type="button" className="file-button" onClick={() => dialog.current?.close()}>กลับ</button>
