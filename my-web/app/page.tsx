@@ -19,7 +19,7 @@ export default function Home() {
           </div>
           <div className="caption">
             <b>Mylabscale Studio</b>
-            <span>อุปกรณ์ห้องแล็บ</span>
+            <span>Mylabscale</span>
           </div>
         </div>
       </section>
