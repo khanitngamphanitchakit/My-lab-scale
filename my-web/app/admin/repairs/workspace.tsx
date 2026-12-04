@@ -22,7 +22,6 @@ const stamp = (iso: string) => { const d = new Date(iso); return `${dayFormat.fo
 
 const icons = {
   back: "M19 12H5m7 7-7-7 7-7",
-  check: "M20 6 9 17l-5-5",
   clock: "M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
   history: "M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m4-1v5l4 2",
 };
@@ -64,10 +63,8 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const oldestFirst = [...entries].reverse();
     const first = oldestFirst[0];
     const current = stageOf(job.status) ?? workflow[0];
-    const currentIndex = workflow.indexOf(current);
     const closed = job.status === "ปิดงานแล้ว";
     const waiting = job.status.startsWith("รอเริ่มขั้นตอน");
-    const doneCount = closed ? workflow.length : currentIndex;
     const tone = closed ? "done" : waiting ? "waiting" : "active";
     const latest = entries[0];
     const estimate = entries.find(entry => entry.amount_satang !== null);
@@ -118,32 +115,6 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
       </div> : <div className="job-layout">
         <QuotationPanel job={id} editable={canEditQuotation(actor)} decision={decision} />
         <div className="job-main">
-          <section className="surface">
-            <div className="surface-head">
-              <div><h2>ความคืบหน้างานซ่อม</h2><p>ติดตามสถานะตั้งแต่รับแจ้งจนถึงปิดงาน</p></div>
-              <span className="count-pill">เสร็จแล้ว {doneCount} / {workflow.length} ขั้นตอน</span>
-            </div>
-            <div className="progress-bar" aria-hidden="true">
-              {workflow.map((step, i) => <span key={step.title} className={i < doneCount ? "done" : i === currentIndex && !closed ? "current" : ""} />)}
-            </div>
-            <ol className="stepper" aria-label="ขั้นตอนของใบงาน">
-              {workflow.map((step, i) => {
-                const state = i < doneCount ? "done" : i === currentIndex ? "current" : "todo";
-                const inStage = oldestFirst.filter(entry => stageOf(entry.status) === step);
-                const when = state === "done" ? inStage.at(-1) : inStage[0];
-                return <li key={step.title} className={state} aria-current={state === "current" ? "step" : undefined}>
-                  <span className="step-dot">{state === "done" ? <Icon d={icons.check} size={14} /> : i + 1}</span>
-                  <div className="step-body">
-                    <strong>{step.title}</strong>
-                    <small>{state === "todo" || !when ? step.role
-                      : <>{state === "current" ? (waiting ? "รอเริ่ม · ส่งต่อเมื่อ " : "เริ่ม ") : ""}{stamp(when.created_at)}</>}</small>
-                  </div>
-                  <span className="step-state">{state === "done" ? "เสร็จแล้ว" : state === "current" ? "ขั้นตอนปัจจุบัน" : "ยังไม่เริ่ม"}</span>
-                </li>;
-              })}
-            </ol>
-          </section>
-
           <section className="surface" id="history">
             <div className="surface-head"><div><h2>ประวัติงานซ่อม</h2><p>บันทึกทั้งหมด {entries.length} รายการ เรียงจากล่าสุด</p></div></div>
             <ol className="repair-timeline">{entries.map(entry => <li key={entry.id}>
