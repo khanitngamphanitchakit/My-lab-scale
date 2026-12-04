@@ -238,3 +238,5 @@
   .stepper .current .step-state { display: none; }
 }
 
+
+.queue-note { color: var(--muted); font-size: .88rem; white-space: nowrap; }

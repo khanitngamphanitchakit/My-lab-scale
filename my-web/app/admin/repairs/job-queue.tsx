@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { canAssessCharge, canDecideQuotation, canSet, hasAccess, matchesQueue, type Operator, type QueueFilter, type Role } from "./permissions";
-import { jobNumber, stageOf, workflow } from "./model";
+import { approvedStatus, cancelledStatus, jobNumber, noChargeStatus, stageOf, workflow } from "./model";
 import type { RepairJob } from "./store";
 import { DeleteJobForm } from "./intake-editor";
 import { QuoteDecision } from "./quote-decision";
@@ -20,6 +20,17 @@ const duties: { role: Role; stage: number; label: string }[] = [
   { role: "finance", stage: 6, label: "วางบิลและรับชำระเงิน" },
   { role: "finance", stage: 7, label: "ปิดใบงาน" },
 ];
+
+// Explains why a quotation row has no confirm/cancel buttons.
+function quoteState(status: string) {
+  const stage = stageOf(status);
+  const index = stage ? workflow.indexOf(stage) : -1;
+  if (status === cancelledStatus) return "ลูกค้ายกเลิกแล้ว";
+  if (status === noChargeStatus) return "ไม่มีค่าใช้จ่าย";
+  if (status === approvedStatus) return "ลูกค้ายืนยันแล้ว";
+  if (index > 1) return "ผ่านขั้นเสนอราคาแล้ว";
+  return "ยังไม่ถึงขั้นเสนอราคา";
+}
 
 export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; actor: Operator; filter: QueueFilter; manage: boolean }) {
   const [selected, setSelected] = useState<number | null>(null);
@@ -71,7 +82,8 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
           {actions && <td><div className="page-actions queue-actions">
             {filter === "quotation" && (canDecideQuotation(actor, job.status)
               ? <QuoteDecision compact step="customer" job={job.id} latest={job.latest} allowApprove={hasAccess(actor,"handoff")} />
-              : canAssessCharge(actor, job.status) && <Link className="ghost-button" href={`/admin?job=${job.id}&queue=quotation`}>ประเมินค่าใช้จ่าย</Link>)}
+              : canAssessCharge(actor, job.status) ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=quotation`}>ประเมินค่าใช้จ่าย</Link>
+              : <span className="queue-note">{quoteState(job.status)}</span>)}
             {editable && <Link className="ghost-button" aria-label={`แก้ไขใบงาน ${jobNumber(job.id)}`} href={`/admin?job=${job.id}&view=editJob#intake-editor`}>แก้ไข</Link>}
             {deletable && <DeleteJobForm job={job} />}
           </div></td>}
