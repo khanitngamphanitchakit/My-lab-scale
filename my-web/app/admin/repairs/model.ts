@@ -9,7 +9,10 @@ export const workflow = [
   { title: "ปิดงาน", role: "ฝ่ายบัญชี / Admin", activity: "ตรวจสอบยอดชำระครบถ้วนและบันทึกปิดใบงาน", records: ["บันทึกปิดงาน"], options: ["ปิดงานแล้ว"] },
 ];
 
+export const inspectionPending = "ยกเลิกซ่อม · รอออกบิลค่าตรวจเช็ค";
+
 export function stageOf(status: string) {
+  if (status === inspectionPending) return workflow[6];
   if (status === "ตรวจสภาพภายนอกแล้ว") return workflow[0]; // Historical intake records.
   if (status === "กำลังตรวจอาการ") return workflow[1]; // Older jobs may still be under inspection.
   return workflow.find(stage => stage.options.includes(status) || status === "รอเริ่มขั้นตอน " + stage.title);

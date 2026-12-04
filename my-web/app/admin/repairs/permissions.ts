@@ -1,4 +1,4 @@
-import { stageOf, workflow } from "./model";
+import { inspectionPending, stageOf, workflow } from "./model";
 
 export const roleNames = {
   cs: "บริการลูกค้า", technician: "ช่างเทคนิค", sales: "ฝ่ายขาย", purchasing: "จัดซื้อ",
@@ -72,6 +72,17 @@ export function canRecordEstimate(actor: Operator, current: string, target: stri
 }
 
 export const invoicedStatus = "ออกใบแจ้งหนี้แล้ว";
+export function awaitingQuoteDecision(status: string) {
+  return stageOf(status) === workflow[1] && status !== "อนุมัติราคาแล้ว";
+}
+
+export function inspectionNextStatuses(status: string): string[] {
+  if (status === inspectionPending) return [invoicedStatus];
+  if (status === invoicedStatus) return ["รอชำระเงิน", "รับชำระแล้ว"];
+  if (status === "รอชำระเงิน") return ["รับชำระแล้ว"];
+  if (status === "รับชำระแล้ว" || status === waitingStatus(7)) return ["ปิดงานแล้ว"];
+  return [];
+}
 export function canViewBilling(actor: Operator) {
   return actor.roles.includes("technician") || canSet(actor, invoicedStatus);
 }
@@ -82,7 +93,7 @@ export function matchesQueue(actor: Operator, status: string, filter: QueueFilte
   switch (filter) {
     case "mine": return status !== "ปิดงานแล้ว" && canWork(actor, status);
     case "quotation": return canEditQuotation(actor);
-    case "billing": return status === waitingStatus(6) && canViewBilling(actor);
+    case "billing": return (status === waitingStatus(6) || status === inspectionPending) && canViewBilling(actor);
     case "closed": return status === "ปิดงานแล้ว";
     case "all": return true;
   }
