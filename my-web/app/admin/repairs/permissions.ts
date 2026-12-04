@@ -83,9 +83,8 @@ export function canAssessCharge(actor: Operator, current: string) {
   return current !== chargedStatus && statuses.includes(chargedStatus) && statuses.includes(noChargeStatus);
 }
 export function canDecideQuotation(actor: Operator, current: string) {
-  const statuses = availableStatuses(actor, current);
-  return current !== approvedStatus && current !== cancelledStatus &&
-    statuses.includes(approvedStatus) && statuses.includes(cancelledStatus);
+  return hasAccess(actor,"updateJob") && (current === chargedStatus || current === "รออนุมัติราคา") &&
+    canSet(actor,approvedStatus) && canSet(actor,cancelledStatus);
 }
 export function availableStatuses(actor: Operator, current: string) {
   const stage = stageOf(current);
