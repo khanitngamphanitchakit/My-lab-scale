@@ -75,7 +75,7 @@ a { color: inherit; }
   }
 
   .hero .button:hover:not(:active) {
-    transform: translateY(-8px);
+    transform: translateY(-1px);
   }
 }
 
