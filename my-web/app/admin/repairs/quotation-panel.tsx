@@ -83,8 +83,22 @@ function QuotePaper({quote}: {quote: Quotation}) {
     <p className="quote-intro">บริษัท มาย แล็บ สเกล จำกัด มีความยินดีเสนอราคาดังรายการต่อไปนี้</p>
     <QuoteTable quote={quote}/>
     <p className="quote-condition">บริษัทขอสงวนสิทธิ์ในการเปลี่ยนแปลงราคาอันเนื่องมาจากราคาต้นทุนของสินค้าเปลี่ยนโดยไม่จำเป็นต้องแจ้งให้ทราบล่วงหน้า</p>
-    <footer><div><b>ลูกค้า</b><span className="signature-line" />ผู้อนุมัติสั่งซื้อ<br/>วันที่ __________________</div>
-      <div><b>MLS</b><span className="signature-line" />กรรมการบริษัท<br/>T: 0878718915</div></footer>
+    <footer className="quote-signatures">
+      <div>
+        <b>ลูกค้า</b>
+        <div className="quote-signature-line" />
+        <strong>ผู้อนุมัติสั่งซื้อ</strong>
+        <div>วันที่: <span className="quote-signature-date" /></div>
+      </div>
+      <div>
+        <b>MLS</b>
+        <div className="quote-signature-line">
+          <Image src="/mls-signature.png" alt="ลายเซ็นกรรมการบริษัท MLS" width={192} height={79} unoptimized loading="eager" />
+        </div>
+        <strong>กรรมการบริษัท</strong>
+        <div>T: 0878718915</div>
+      </div>
+    </footer>
   </article>;
 }
 
