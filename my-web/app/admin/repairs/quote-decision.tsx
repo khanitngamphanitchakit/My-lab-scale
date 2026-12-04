@@ -3,25 +3,31 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
-import { approvedStatus, billingStage, cancelledStatus, workflow } from "./model";
+import { approvedStatus, billingStage, cancelledStatus, chargedStatus, noChargeStatus, partsStage, workflow } from "./model";
 import { useQuoteDraft } from "./quotation-panel";
 import { calculateQuote, money } from "./quotation";
 
-type Choice = "approve" | "cancel";
+// Step 1 (technician): assess cost. Step 2 (sales): customer accepts or declines the quotation.
+type Choice = "free" | "warranty" | "charged" | "approve" | "cancel";
 const feePattern = /^\d{1,12}(?:\.\d{1,2})?$/;
+const titles: Record<Choice, string> = {
+  free: "ไม่มีค่าใช้จ่าย", warranty: "อยู่ในประกัน (ไม่มีค่าใช้จ่าย)", charged: "มีค่าใช้จ่าย · ออกใบเสนอราคา",
+  approve: "ลูกค้ายืนยันใบเสนอราคา", cancel: "ลูกค้ายกเลิกการซ่อม",
+};
 
-export function QuoteDecision({ job, latest }: { job: number; latest: number }) {
+export function QuoteDecision({ step, job, latest }: { step: "assess" | "customer"; job: number; latest: number }) {
   const router = useRouter();
   const draft = useQuoteDraft()!;
   const dialog = useRef<HTMLDialogElement>(null);
   const requestKey = useRef("");
-  const [choice, setChoice] = useState<Choice>("approve");
+  const [choice, setChoice] = useState<Choice>(step === "assess" ? "free" : "approve");
   const [fee, setFee] = useState("");
   const [free, setFree] = useState(false);
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const totals = calculateQuote(draft.quote);
+  const parts = workflow[partsStage];
 
   function open(next: Choice) {
     setChoice(next);
@@ -30,23 +36,38 @@ export function QuoteDecision({ job, latest }: { job: number; latest: number }) 
     dialog.current?.showModal();
   }
 
+  function entry(): { status: string; note: string; handoff: boolean } {
+    const detail = reason.trim();
+    const number = draft.quote.number;
+    switch (choice) {
+      case "free": case "warranty":
+        return { status: noChargeStatus, handoff: false, note: titles[choice] + (detail ? `\n${detail}` : "") };
+      case "charged":
+        return { status: chargedStatus, handoff: false, note: `มีค่าใช้จ่าย ออกใบเสนอราคา ${number}` + (detail ? `\n${detail}` : "") };
+      case "approve":
+        return { status: approvedStatus, handoff: true, note: `ลูกค้ายืนยันใบเสนอราคา ${number}` +
+          (totals ? ` ยอดสุทธิ ${money(totals.total)} บาท` : "") + (detail ? `\n${detail}` : "") };
+      case "cancel":
+        return { status: cancelledStatus, handoff: false, note: `ลูกค้ายกเลิกใบเสนอราคา ${number} · ` +
+          (free ? "ไม่มีค่าใช้จ่าย" : `คิดค่าตรวจเช็ค ${money(Math.round(Number(fee) * 100))} บาท`) + (detail ? `\nเหตุผล: ${detail}` : "") };
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    const cancel = choice === "cancel";
-    if (cancel && !free && !feePattern.test(fee.trim())) { setError("กรุณากรอกค่าตรวจเช็คเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง"); return; }
-    const detail = reason.trim();
-    const note = cancel
-      ? `ลูกค้ายกเลิกใบเสนอราคา ${draft.quote.number} · ` + (free ? "ไม่มีค่าใช้จ่าย" : `คิดค่าตรวจเช็ค ${money(Math.round(Number(fee) * 100))} บาท`) + (detail ? `\nเหตุผล: ${detail}` : "")
-      : `ลูกค้ายืนยันใบเสนอราคา ${draft.quote.number}` + (totals ? ` ยอดสุทธิ ${money(totals.total)} บาท` : "") + (detail ? `\n${detail}` : "");
+    if (choice === "cancel" && !free && !feePattern.test(fee.trim())) { setError("กรุณากรอกค่าตรวจเช็คเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง"); return; }
+    const { status, note, handoff } = entry();
     const data = new FormData();
     data.set("job", String(job));
     data.set("latest", String(latest));
-    data.set("status", cancel ? cancelledStatus : approvedStatus);
+    data.set("status", status);
     data.set("note", note);
-    data.set("kind", "ใบเสนอราคา");
-    data.set("reference", draft.quote.number.slice(0, 200));
-    if (!cancel) data.set("handoff", "on");
+    if (choice === "charged" || choice === "approve" || choice === "cancel") {
+      data.set("kind", "ใบเสนอราคา");
+      data.set("reference", draft.quote.number.slice(0, 200));
+    }
+    if (handoff) data.set("handoff", "on");
     const quoteToSave = draft.dirty ? draft.quote : null;
     if (quoteToSave) data.set("quotation", JSON.stringify({ version: draft.version, quote: quoteToSave }));
     requestKey.current ||= Array.from(crypto.getRandomValues(new Uint8Array(18)), n => n.toString(16).padStart(2, "0")).join("");
@@ -64,35 +85,55 @@ export function QuoteDecision({ job, latest }: { job: number; latest: number }) 
     } finally { setBusy(false); }
   }
 
-  const cancel = choice === "cancel";
+  const explain: Record<Choice, string> = {
+    free: `ไม่ต้องออกใบเสนอราคา ใบงานจะส่งต่อไปขั้น ${parts.title} · ${parts.role} ทันที`,
+    warranty: `ไม่ต้องออกใบเสนอราคา ใบงานจะส่งต่อไปขั้น ${parts.title} · ${parts.role} ทันที`,
+    charged: "บันทึกว่ามีค่าใช้จ่าย กรอกรายการและราคาในใบเสนอราคาด้านบน แล้วฝ่ายขายจะบันทึกว่าลูกค้ายืนยันหรือยกเลิก",
+    approve: `บันทึกสถานะ “${approvedStatus}” แล้วส่งต่อไปขั้น ${parts.title} · ${parts.role}` + (totals ? ` · ยอดสุทธิ ${money(totals.total)} บาท` : ""),
+    cancel: `ใบงานจะไม่ซ่อมต่อ และส่งไปขั้น ${workflow[billingStage].title}`,
+  };
+  const submitLabel: Record<Choice, string> = {
+    free: "ยืนยันและส่งต่อจัดการอะไหล่", warranty: "ยืนยันและส่งต่อจัดการอะไหล่", charged: "ยืนยันว่ามีค่าใช้จ่าย",
+    approve: "ยืนยันและส่งต่อจัดการอะไหล่", cancel: "ยืนยันการยกเลิกและส่งออกบิล",
+  };
+
   return <div className="quote-decision">
-    <div>
-      <strong>ผลการตัดสินใจของลูกค้า</strong>
-      <p>ยืนยัน: ส่งต่อขั้น {workflow[2].title} · ยกเลิก: ส่งฝ่ายบัญชีออกบิลค่าตรวจเช็ค</p>
-    </div>
-    <div className="page-actions">
-      <button type="button" className="button" onClick={() => open("approve")}>ยืนยันใบเสนอราคา</button>
-      <button type="button" className="ghost-button quote-cancel" onClick={() => open("cancel")}>ยกเลิก (คิดค่าตรวจเช็ค)</button>
-    </div>
-    <dialog ref={dialog} className="repair-camera review-dialog" aria-label={cancel ? "ยืนยันการยกเลิกงานซ่อม" : "ยืนยันใบเสนอราคา"}>
+    {step === "assess" ? <>
+      <div>
+        <strong>1. ประเมินค่าใช้จ่าย</strong>
+        <p>ไม่มีค่าใช้จ่าย / อยู่ในประกัน: ไป{parts.title}เลย · มีค่าใช้จ่าย: ออกใบเสนอราคาให้ลูกค้ายืนยัน</p>
+      </div>
+      <div className="page-actions">
+        <button type="button" className="ghost-button" onClick={() => open("free")}>ไม่มีค่าใช้จ่าย</button>
+        <button type="button" className="ghost-button" onClick={() => open("warranty")}>อยู่ในประกัน</button>
+        <button type="button" className="button" onClick={() => open("charged")}>มีค่าใช้จ่าย</button>
+      </div>
+    </> : <>
+      <div>
+        <strong>2. ลูกค้ายืนยันใบเสนอราคา?</strong>
+        <p>ยืนยัน: ส่งต่อขั้น {parts.title} · ยกเลิก: ส่งฝ่ายบัญชีออกบิล</p>
+      </div>
+      <div className="page-actions">
+        <button type="button" className="button" onClick={() => open("approve")}>ยืนยันใบเสนอราคา</button>
+        <button type="button" className="ghost-button quote-cancel" onClick={() => open("cancel")}>ยกเลิกซ่อม</button>
+      </div>
+    </>}
+    <dialog ref={dialog} className="repair-camera review-dialog" aria-label={titles[choice]}>
       <form className="repair-form" onSubmit={submit}>
         <fieldset disabled={busy}>
-          <h2>{cancel ? "ลูกค้ายกเลิกการซ่อม" : "ลูกค้ายืนยันใบเสนอราคา"}</h2>
-          {cancel
-            ? <p>ใบงานจะไม่ซ่อมต่อ และส่งไปขั้น {workflow[billingStage].title} เพื่อออกบิลค่าตรวจเช็ค</p>
-            : <p>บันทึกสถานะ “{approvedStatus}” แล้วส่งต่อไปขั้น {workflow[2].title} · {workflow[2].role}
-              {totals && <> · ยอดสุทธิ <b>{money(totals.total)}</b> บาท</>}</p>}
-          {cancel && !free && <label>ค่าตรวจเช็ค (บาท)<input type="number" min="0" step="0.01" required value={fee}
+          <h2>{titles[choice]}</h2>
+          <p>{explain[choice]}</p>
+          {choice === "cancel" && !free && <label>ค่าตรวจเช็ค (บาท)<input type="number" min="0" step="0.01" required value={fee}
             onChange={event => setFee(event.target.value)} /></label>}
-          {cancel && <label className="quote-checkbox"><input type="checkbox" checked={free}
+          {choice === "cancel" && <label className="quote-checkbox"><input type="checkbox" checked={free}
             onChange={event => setFree(event.target.checked)} />ไม่มีค่าใช้จ่าย</label>}
-          <label>{cancel ? "เหตุผลที่ยกเลิก (ถ้ามี)" : "หมายเหตุ (ถ้ามี)"}<textarea rows={3} maxLength={2000} value={reason}
+          <label>{choice === "cancel" ? "เหตุผลที่ยกเลิก (ถ้ามี)" : "หมายเหตุ (ถ้ามี)"}<textarea rows={3} maxLength={2000} value={reason}
             onChange={event => setReason(event.target.value)} /></label>
           {draft.dirty && <p className="info-note">ใบเสนอราคาที่แก้ไขไว้จะถูกบันทึกพร้อมกัน</p>}
           {error && <p className="repair-error" role="alert">{error}</p>}
           <div className="job-actions">
             <button type="button" className="file-button" onClick={() => dialog.current?.close()}>กลับ</button>
-            <button type="submit" className="button">{busy ? "กำลังบันทึก…" : cancel ? "ยืนยันการยกเลิกและส่งออกบิล" : "ยืนยันและส่งต่อจัดการอะไหล่"}</button>
+            <button type="submit" className="button">{busy ? "กำลังบันทึก…" : submitLabel[choice]}</button>
           </div>
         </fieldset>
       </form>

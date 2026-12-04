@@ -242,7 +242,7 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     const entry = await tx.execute({sql: "INSERT INTO repair_updates(job_id,request_key,status,note) VALUES (?,?,?,?)",
       args: [jobId, input.key, input.status, input.note]});
     let estimateSatang = input.estimateSatang;
-    if (estimateSatang == null && current && !correction && canRecordEstimate(actor,current,input.status)) {
+    if (estimateSatang == null && !noCharge && current && !correction && canRecordEstimate(actor,current,input.status)) {
       let quote = input.quotation?.quote;
       if (!quote) {
         const result = await tx.execute({sql:"SELECT contents FROM repair_quotations WHERE job_id=?", args:[jobId]});
