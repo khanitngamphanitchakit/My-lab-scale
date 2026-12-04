@@ -9,7 +9,6 @@ import "./shell.css";
 const queues: { id: QueueFilter; label: string }[] = [
   { id: "mine", label: "หน้าที่ของฉัน" },
   { id: "all", label: "งานทั้งหมด" },
-  { id: "quotation", label: "ออกใบเสนอราคา" },
   { id: "waiting", label: "รอลูกค้าตอบ" },
   { id: "billing", label: "ออกบิล" },
   { id: "closed", label: "ปิดแล้ว" },
@@ -31,10 +30,10 @@ export function AdminShell({ actor, jobs, section, children }: {
         <Image src="/logo.png" alt="My Lab Scale" width={92} height={36} />
       </Link>
       {canSet(actor, "รับเครื่องแล้ว") && <Link href="/admin?job=new" className="shell-create">+ รับเครื่องใหม่</Link>}
+      {canEditQuotation(actor) && <Link href="/admin?queue=quotation" className="shell-create" aria-current={section === "quotation" ? "page" : undefined}>+ ออกใบเสนอราคา</Link>}
       <nav className="shell-queues" aria-label="คิวงานซ่อม">
         {canViewOverview(actor) && <Link href="/admin?view=overview" aria-current={section === "overview" ? "page" : undefined}>ภาพรวมงานซ่อม</Link>}
         {queues.filter(({ id }) => {
-          if (id === "quotation") return canEditQuotation(actor);
           if (id === "billing") return canViewBilling(actor);
           return id !== "mine" || actor.owner || actor.roles.some(role => role !== "manager");
         }).map(({ id, label }) => <Link key={id} href={`/admin?queue=${id}`} aria-current={id === section ? "page" : undefined}>
