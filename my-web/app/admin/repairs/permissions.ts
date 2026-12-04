@@ -1,4 +1,4 @@
-import { approvedStatus, cancelledStatus, chargedStatus, noChargeStatus, stageOf, workflow } from "./model";
+import { approvedStatus, cancelledStatus, chargedStatus, legacyChargedStatus, noChargeStatus, stageOf, workflow } from "./model";
 
 export const roleNames = {
   cs: "บริการลูกค้า", technician: "ช่างเทคนิค", sales: "ฝ่ายขาย", purchasing: "จัดซื้อ",
@@ -55,7 +55,7 @@ export function correctionTargets(current: string) {
 
 const rights: Record<string, Role[]> = {
   "รับเครื่องแล้ว": ["cs", "technician"],
-  "กำลังตรวจอาการ": ["technician"], "วิเคราะห์อาการแล้ว": ["technician"], "ประเมินเสร็จ ไม่มีค่าใช้จ่าย": ["technician"], "รออนุมัติราคา": ["sales"], "อนุมัติราคาแล้ว": ["sales","technician"], "ลูกค้ายกเลิกซ่อม": ["sales","technician"],
+  "กำลังตรวจอาการ": ["technician"], "วิเคราะห์อาการแล้ว": ["technician"], "ประเมินเสร็จ ไม่มีค่าใช้จ่าย": ["technician"], "รออนุมัติราคา": ["sales","technician"], "อนุมัติราคาแล้ว": ["sales","technician"], "ลูกค้ายกเลิกซ่อม": ["sales","technician"],
   "ตรวจสต็อก": ["purchasing"], "ขอจัดซื้ออะไหล่": ["purchasing"], "รออะไหล่": ["purchasing"], "ได้รับอะไหล่แล้ว": ["purchasing"], "เบิกอะไหล่แล้ว": ["purchasing"],
   "กำลังซ่อม": ["technician"], "กำลังสอบเทียบ": ["technician"], "ทดสอบหลังซ่อม": ["technician"],
   "ผ่าน QC": ["technician"], "ส่งกลับแก้ไข": ["technician"], "พร้อมส่งคืน": ["cs"], "นัดส่งมอบแล้ว": ["cs"],
@@ -83,7 +83,7 @@ export function canAssessCharge(actor: Operator, current: string) {
   return current !== chargedStatus && statuses.includes(chargedStatus) && statuses.includes(noChargeStatus);
 }
 export function canDecideQuotation(actor: Operator, current: string) {
-  return hasAccess(actor,"updateJob") && (current === chargedStatus || current === "รออนุมัติราคา") &&
+  return hasAccess(actor,"updateJob") && (current === chargedStatus || current === legacyChargedStatus) &&
     canSet(actor,approvedStatus) && canSet(actor,cancelledStatus);
 }
 export function availableStatuses(actor: Operator, current: string) {

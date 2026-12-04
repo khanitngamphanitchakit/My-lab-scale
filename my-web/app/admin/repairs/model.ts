@@ -19,7 +19,10 @@ export const approvedStatus = "อนุมัติราคาแล้ว";
 export const cancelledStatus = "ลูกค้ายกเลิกซ่อม";
 export const billingStage = 6;
 // Cost assessment: a charged job goes to a quotation; a free or warranty job goes straight to parts.
-export const chargedStatus = "วิเคราะห์อาการแล้ว";
+// Pressing "มีค่าใช้จ่าย" puts the job straight into waiting for the customer to confirm or cancel.
+export const chargedStatus = "รออนุมัติราคา";
+// Jobs marked as charged by earlier releases still carry this status and can be decided too.
+export const legacyChargedStatus = "วิเคราะห์อาการแล้ว";
 export const noChargeStatus = "ประเมินเสร็จ ไม่มีค่าใช้จ่าย";
 export const partsStage = 2;
 export const maxPhotos = 4;
