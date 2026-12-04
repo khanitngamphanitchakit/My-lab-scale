@@ -10,7 +10,6 @@ import { DeleteJobForm } from "./intake-editor";
 const date = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium" });
 
 const duties: { role: Role; stage: number; label: string }[] = [
-  { role: "cs", stage: 0, label: "รับแจ้งและตรวจรับเครื่อง" },
   { role: "technician", stage: 1, label: "ตรวจและวิเคราะห์อาการ" },
   { role: "sales", stage: 1, label: "เสนอราคาและติดตามการอนุมัติ" },
   { role: "warehouse", stage: 2, label: "ตรวจสต็อกและเบิกอะไหล่" },
@@ -27,7 +26,11 @@ export function JobQueue({ jobs, actor, mine, manage }: { jobs: RepairJob[]; act
   const [selected, setSelected] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const personal = mine && !actor.owner;
-  const menu = personal ? duties.filter(duty => actor.roles.includes(duty.role))
+  const canOpen = canSet(actor, "รับเครื่องแล้ว");
+  const menu = personal ? [
+    ...(canOpen ? [{ stage: 0, label: "รับแจ้งและตรวจรับเครื่อง", role: undefined }] : []),
+    ...duties.filter(duty => actor.roles.includes(duty.role)),
+  ]
     : workflow.map((item, stage) => ({ stage, label: item.title, role: undefined }));
   const item = selected === null ? undefined : menu[selected];
   const stage = item && workflow[item.stage];
@@ -69,7 +72,7 @@ export function JobQueue({ jobs, actor, mine, manage }: { jobs: RepairJob[]; act
       </table></div> : <div className="queue-empty">
         <h3>{term ? "ไม่พบใบงานที่ค้นหา" : stage ? "ยังไม่มีใบงานในขั้นตอนนี้" : "ยังไม่มีใบงานซ่อม"}</h3>
         {term ? <button className="repair-link" onClick={() => setQuery("")}>ล้างคำค้นหา</button>
-          : !stage && canSet(actor,"รับเครื่องแล้ว") && <Link className="repair-link" href="/admin?job=new">เปิดใบงานซ่อมใบแรก</Link>}
+          : canOpen && (!stage || stage === workflow[0]) && <Link className="repair-link" href="/admin?job=new">เปิดใบงานซ่อมใหม่</Link>}
       </div>}
     </section>
   </div>;
