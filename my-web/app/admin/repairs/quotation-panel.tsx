@@ -115,9 +115,7 @@ export function QuotationPanel({job, editable, intakeNote, decision}: {job:numbe
     })}</div>;
   }
   // Each non-empty line of the intake note becomes one quotation item the quoter then prices.
-  const intakeItems = (intakeNote ?? "").split(/
-?
-/).map(text => text.trim()).filter(Boolean);
+  const intakeItems = (intakeNote ?? "").split(/\r?\n/).map(text => text.trim()).filter(Boolean);
   const addIntakeItems = () => change({...quote, lines:[...quote.lines,
     ...intakeItems.filter(text => !quote.lines.some(line => line.description === text))
       .map(text => ({...emptyLine(), description:text}))]});
