@@ -26,9 +26,6 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
           <div>
             <h2 id="login-intro-title">ระบบติดตามงานซ่อมและสอบเทียบ</h2>
             <p></p>
-            <div className="login-progress" aria-hidden="true">
-              {Array.from({ length: 9 }, (_, step) => <span key={step} />)}
-            </div>
             <p className="login-progress-caption">ตัวอย่างขั้นตอน 7 จาก 9 · ส่งมอบเครื่อง</p>
           </div>
         </section>
