@@ -71,7 +71,7 @@ function QuotePaper({quote}: {quote: Quotation}) {
   const date = Number.isFinite(isoDate.getTime()) ? new Intl.DateTimeFormat("th-TH",{timeZone:"UTC"}).format(isoDate) : "";
   const facts = (fields: Fields) => <dl>{Object.entries(fields).map(([key,label]) =>
     <div key={key}><dt>{label}:</dt><dd>{key === "date" ? date : quote[key as keyof Fields]}</dd></div>)}</dl>;
-  return <article className="quotation-paper" aria-label="ใบเสนอราคาสำหรับพิมพ์">
+  return <article className="quotation-paper" aria-label="เอกสารใบเสนอราคา">
     <header className="quote-letterhead"><Image src="/logo.png" alt="My Lab Scale" width={115} height={45} unoptimized loading="eager" />
       <div><strong>บริษัท มาย แล็บ สเกล จำกัด</strong>
         <p>999/71 หมู่ 1 ตำบลสุรนารี อำเภอเมืองนครราชสีมา จังหวัดนครราชสีมา 30000</p>
@@ -141,6 +141,7 @@ export function QuotationPanel({job, editable}: {job:number; editable:boolean}) 
       </details>
     </fieldset> : null}
       <div className="quote-preview">
+        <h3>ตัวอย่างใบเสนอราคา</h3>
         {editable && !totals && <p role="status">กรอกจำนวนและราคาให้ครบ โดยส่วนลดต้องไม่เกินมูลค่ารายการ</p>}
         <div className="quote-table-preview"><QuotePaper quote={quote}/></div>
       </div>
