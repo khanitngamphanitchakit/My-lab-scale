@@ -1,4 +1,4 @@
-﻿@import "tailwindcss";
+@import "tailwindcss";
 
 :root {
   --navy: #1f3b64;
@@ -65,42 +65,21 @@ a { color: inherit; }
 .button:hover { background: #ff9242; }
 .hero .button:focus-visible { outline-color: white; }
 
-.print-art {
-  overflow: hidden;
-  position: relative;
-  aspect-ratio: 2.02;
-  border-radius: 12px;
-  background:
-    radial-gradient(ellipse at 33% 60%, #fff2c4 0%, transparent 54%),
-    linear-gradient(160deg, #235e81, #78c9d0 64%, #d6f0d5);
+.print {
+  padding: clamp(.7rem, 1.25vw, 1.1rem);
+  background: white;
+  color: var(--navy);
+  box-shadow: 6px 7px 0 var(--aqua);
+  transform: rotate(1.5deg);
 }
+.print-art { overflow: hidden; position: relative; aspect-ratio: 2.02; background: linear-gradient(155deg, #c4f1ef, var(--aqua)); }
 .sun, .hill { position: absolute; display: block; border-radius: 50%; }
-.sun {
-  width: 26%;
-  aspect-ratio: 1;
-  left: 20%;
-  top: 12%;
-  background: radial-gradient(circle at 33% 28%, #fff1ad, #ffb457 45%, #f86c39 75%, #d9472e);
-  box-shadow: 0 0 2rem #ffb75a80;
-}
+.sun { width: 26%; aspect-ratio: 1; background: var(--orange); left: 20%; top: 12%; }
 .hill { width: 135%; height: 135%; }
-.hill.far {
-  top: 46%;
-  left: 2%;
-  transform: rotate(-18deg);
-  background: linear-gradient(180deg, #83c8bc, #3c8f98 20%, #225b78 65%);
-}
-.hill.near {
-  top: 65%;
-  left: -48%;
-  transform: rotate(14deg);
-  background:
-    repeating-linear-gradient(72deg, transparent 0 7px, #a2e5d912 7px 8px),
-    linear-gradient(176deg, #459a91, #205665 23%, #122943 58%);
-  box-shadow: 0 -3px 14px #10243f48;
-}
+.far { background: #168aa8; top: 46%; left: 2%; transform: rotate(-18deg); }
+.near { background: repeating-linear-gradient(72deg, var(--navy) 0 6px, #35587b 6px 7px); top: 65%; left: -48%; transform: rotate(14deg); }
 .caption, .palette-title, .codes, .admin-list li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-.caption { padding-top: .65rem; color: #e5f1f8; font-size: .88rem; }
+.caption { padding-top: .65rem; font-size: .88rem; }
 .caption span { font: italic .95rem Georgia, serif; }
 
 .collection { padding: 0 0 4rem; scroll-margin-top: 1rem; }
