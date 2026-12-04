@@ -7,6 +7,14 @@ import { DeleteAccount } from "./delete-account";
 import "../repairs/workspace.css";
 
 type Account = Awaited<ReturnType<typeof listStaff>>[number];
+const feedback: Record<string, string> = {
+  saved: "บันทึกบัญชีแล้ว",
+  deleted: "ลบบัญชีพนักงานแล้ว",
+  missing: "ไม่พบบัญชีพนักงานนี้ในระบบ",
+  invalidDelete: "ไม่สามารถลบบัญชีนี้ได้",
+  conflict: "อีเมลหรือชื่อผู้ใช้ซ้ำ หรือบัญชีนี้ต้องตั้งรหัสผ่านใหม่",
+  invalid: "ตรวจสอบชื่อ อีเมลหรือชื่อผู้ใช้ แผนก และรหัสผ่านอย่างน้อย 8 ตัวอักษร",
+};
 
 function Fields({ account }: {account?: Account}) {
   const shared = !!account && legacyStaffId(account.username);
@@ -34,9 +42,7 @@ export async function AccountsPanel({ result, edit, editable }: { result?: strin
       <div><h1>{editable ? "จัดการพนักงาน" : "รายชื่อพนักงาน"}</h1>{editable && <p>เพิ่มบัญชี กำหนดแผนก และเลือกสิทธิ์เมนูและปุ่มของแต่ละคน</p>}</div>
       {editable && <Link className="button" href="/admin?view=accounts&edit=%2B#staff-editor">+ เพิ่มพนักงาน</Link>}
     </header>
-    {result && <p className="account-feedback" role="status">{result === "deleted" ? "ลบบัญชีพนักงานแล้ว" : result === "missing" ? "ไม่พบบัญชีพนักงานนี้ในระบบ" : result === "invalidDelete" ? "ไม่สามารถลบบัญชีนี้ได้" : result === "saved" ? "บันทึกบัญชีแล้ว" : result === "conflict"
-      ? "อีเมลหรือชื่อผู้ใช้ซ้ำ หรือบัญชีนี้ต้องตั้งรหัสผ่านใหม่"
-      : "ตรวจสอบชื่อ อีเมลหรือชื่อผู้ใช้ แผนก และรหัสผ่านอย่างน้อย 8 ตัวอักษร"}</p>}
+    {result && Object.hasOwn(feedback,result) && <p className="account-feedback" role="status">{feedback[result]}</p>}
     <div className="staff-table"><table>
       <thead><tr><th scope="col">ชื่อแสดง</th><th scope="col">อีเมล / ชื่อผู้ใช้</th><th scope="col">แผนก</th>
         <th scope="col">สิทธิ์</th><th scope="col">สถานะ</th><th scope="col"><span className="sr-only">จัดการบัญชี</span></th></tr></thead>
