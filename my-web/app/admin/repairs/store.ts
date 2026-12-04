@@ -180,9 +180,9 @@ export async function decideQuotation(actor: Operator, job: number, latest: numb
     if (!quote.lines.length) return "กรุณาบันทึกใบเสนอราคาที่มีรายการก่อน";
     await tx.execute({sql:"INSERT INTO repair_quote_decisions(job_id,quote_version,decision,inspection_satang) VALUES (?,?,?,?)",
       args:[job,version,decision,fee]});
-    const updates = decision === "accepted"
+    const updates = fee === null
       ? [["อนุมัติราคาแล้ว", "ลูกค้ายืนยันใบเสนอราคา " + quote.number], [waitingStatus(2), "ส่งงานจัดการอะไหล่เพื่อดำเนินการซ่อม"]]
-      : [[inspectionPending, `ลูกค้าไม่ยืนยันใบเสนอราคา ${quote.number} ยกเลิกซ่อม คิดเฉพาะค่าตรวจเช็ค ${money(fee!)} บาท`]];
+      : [[inspectionPending, `ลูกค้าไม่ยืนยันใบเสนอราคา ${quote.number} ยกเลิกซ่อม คิดเฉพาะค่าตรวจเช็ค ${money(fee)} บาท`]];
     for (const [status,note] of updates) {
       const entry = await tx.execute({sql:"INSERT INTO repair_updates(job_id,request_key,status,note) VALUES (?,?,?,?)",
         args:[job,`quote:${job}:${version}:${status}`,status,note]});
@@ -273,7 +273,10 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     if (correction) {
       if (!actor.roles.includes("manager") || !current || handoff || !input.note.trim() ||
           !correctionTargets(current).includes(input.status)) return "forbidden";
-    } else if (!(inspectionFee !== null ? canSet(actor,input.status) : allowedChange(actor,current,input.status)) || (handoff && !nextStage)) return "forbidden";
+    } else {
+      const permitted = inspectionFee === null ? allowedChange(actor,current,input.status) : canSet(actor,input.status);
+      if (!permitted || (handoff && !nextStage)) return "forbidden";
+    }
     if (!jobId) {
       const result = await tx.execute({sql: "INSERT INTO repair_jobs(customer,equipment,serial) VALUES (?,?,?)",
         args: [input.customer, input.equipment, input.serial]});
@@ -289,7 +292,7 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
       if (!await writeQuote(tx,jobId,input.quotation)) return null;
     }
     const inspectionBill = inspectionFee !== null && input.status === invoicedStatus;
-    const note = inspectionBill ? `ออกบิลค่าตรวจเช็ค ${money(inspectionFee!)} บาท\n${input.note}` : input.note;
+    const note = inspectionBill ? `ออกบิลค่าตรวจเช็ค ${money(inspectionFee)} บาท\n${input.note}` : input.note;
     const entry = await tx.execute({sql: "INSERT INTO repair_updates(job_id,request_key,status,note) VALUES (?,?,?,?)",
       args: [jobId, input.key, input.status, note]});
     let estimateSatang = input.estimateSatang;

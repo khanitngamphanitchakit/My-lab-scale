@@ -15,7 +15,7 @@ export function QuoteDecision({job}: {job: RepairJob}) {
   const [fee, setFee] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  if (job.decision === "declined") return <p className="info-note">ลูกค้าไม่ยืนยัน · ยกเลิกซ่อม ค่าตรวจเช็ค {money(job.inspection_satang!)} บาท</p>;
+  if (job.inspection_satang != null) return null;
   if (job.decision === "accepted" && job.decision_version === version) return <p className="info-note">ลูกค้ายืนยันใบเสนอราคาแล้ว</p>;
   if (!version || !quote.lines.length || !awaitingQuoteDecision(job.status)) return null;
 
@@ -30,7 +30,7 @@ export function QuoteDecision({job}: {job: RepairJob}) {
     } catch { setError("บันทึกคำตอบไม่ได้ กรุณาตรวจการเชื่อมต่อแล้วลองอีกครั้ง"); }
     finally { setBusy(false); }
   }
-  return <form className="repair-form surface" onSubmit={event => {event.preventDefault(); void submit("declined");}}>
+  return <form className="repair-form surface" onSubmit={event => {event.preventDefault(); if (declining) void submit("declined");}}>
     <h2>คำตอบของลูกค้า</h2>
     <fieldset disabled={busy || dirty}>
       <div className="page-actions">
