@@ -72,13 +72,17 @@ export function canRecordEstimate(actor: Operator, current: string, target: stri
 }
 
 export const invoicedStatus = "ออกใบแจ้งหนี้แล้ว";
+export function canViewBilling(actor: Operator) {
+  return actor.roles.includes("technician") || canSet(actor, invoicedStatus);
+}
+
 export type QueueFilter = "mine" | "all" | "waiting" | "billing" | "closed";
 
 export function matchesQueue(actor: Operator, status: string, filter: QueueFilter) {
   switch (filter) {
     case "mine": return status !== "ปิดงานแล้ว" && canWork(actor, status);
     case "waiting": return status === "รออนุมัติราคา";
-    case "billing": return status === waitingStatus(6) && canSet(actor, invoicedStatus);
+    case "billing": return status === waitingStatus(6) && canViewBilling(actor);
     case "closed": return status === "ปิดงานแล้ว";
     case "all": return true;
   }
