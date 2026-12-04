@@ -55,7 +55,7 @@ export function correctionTargets(current: string) {
 
 const rights: Record<string, Role[]> = {
   "รับเครื่องแล้ว": ["cs", "technician"],
-  "กำลังตรวจอาการ": ["technician"], "วิเคราะห์อาการแล้ว": ["technician"], "ประเมินเสร็จ ไม่มีค่าใช้จ่าย": ["technician"], "รออนุมัติราคา": ["sales"], "อนุมัติราคาแล้ว": ["sales"], "ลูกค้ายกเลิกซ่อม": ["sales"],
+  "กำลังตรวจอาการ": ["technician"], "วิเคราะห์อาการแล้ว": ["technician"], "ประเมินเสร็จ ไม่มีค่าใช้จ่าย": ["technician"], "รออนุมัติราคา": ["sales"], "อนุมัติราคาแล้ว": ["sales","technician"], "ลูกค้ายกเลิกซ่อม": ["sales","technician"],
   "ตรวจสต็อก": ["purchasing"], "ขอจัดซื้ออะไหล่": ["purchasing"], "รออะไหล่": ["purchasing"], "ได้รับอะไหล่แล้ว": ["purchasing"], "เบิกอะไหล่แล้ว": ["purchasing"],
   "กำลังซ่อม": ["technician"], "กำลังสอบเทียบ": ["technician"], "ทดสอบหลังซ่อม": ["technician"],
   "ผ่าน QC": ["technician"], "ส่งกลับแก้ไข": ["technician"], "พร้อมส่งคืน": ["cs"], "นัดส่งมอบแล้ว": ["cs"],
@@ -92,7 +92,8 @@ export function availableStatuses(actor: Operator, current: string) {
   if (actor.owner) return stage.options;
   let turn: Role[] = actor.roles;
   if (stage === workflow[1]) {
-    turn = ["วิเคราะห์อาการแล้ว","รออนุมัติราคา","อนุมัติราคาแล้ว","ลูกค้ายกเลิกซ่อม"].includes(current) ? ["sales"] : ["technician"];
+    // Once a job is marked as charged, whoever priced it (technician) or sales can record the customer's answer.
+    turn = ["วิเคราะห์อาการแล้ว","รออนุมัติราคา","อนุมัติราคาแล้ว","ลูกค้ายกเลิกซ่อม"].includes(current) ? ["sales","technician"] : ["technician"];
   }
   let options = stage.options;
   if (stage === workflow[2]) {
