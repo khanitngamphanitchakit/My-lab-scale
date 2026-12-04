@@ -8,7 +8,6 @@ import { availableStatuses, canRecordEstimate, correctionTargets, handoffAfter, 
 import { preparePhoto } from "./photo";
 import { RepairCamera } from "./camera";
 import { IntakeContactFields, useQuoteDraft } from "./quotation-panel";
-import { isNoCharge } from "./quotation";
 
 
 export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].options[0], correction = false, billing = false, inspectionFee = false }: { correction?: boolean; billing?: boolean; inspectionFee?: boolean; actor: Operator; job?: number; latest?: number; status?: string }) {
@@ -20,9 +19,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
   const [chosen, setChosen] = useState(status);
   const selectedStatus = options.includes(chosen) ? chosen : options[0];
   const technicianEntry = job > 0 && canRecordEstimate(actor, status, selectedStatus);
-  const handoffStage = handoffAfter.indexOf(selectedStatus) + 1;
-  // Mirrors the server: free and warranty jobs skip billing after delivery.
-  const next = handoffStage === billingStage && draft && isNoCharge(draft.quote) ? billingStage + 1 : handoffStage;
+  const next = handoffAfter.indexOf(selectedStatus) + 1;
   const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
   const [cameraOpen, setCameraOpen] = useState(false);
   const urls = useRef(new Set<string>());
@@ -153,7 +150,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
         }} aria-label={`เอารูปที่ ${i + 1} ออก`}>เอาออก</button>
       </div>)}</div>}
       {selectedStatus === cancelledStatus && <p className="info-note">ระบบจะส่งใบงานไปขั้น {workflow[billingStage].title} เพื่อออกบิลค่าตรวจเช็คอัตโนมัติ</p>}
-      {next > 1 && <label className="handoff-option" key={selectedStatus}><input type="checkbox" name="handoff" /> ส่งต่อไปขั้น {workflow[next].title} · {workflow[next].role}{next !== handoffStage && " (งานไม่มีค่าใช้จ่าย ไม่ต้องออกบิล)"}</label>}
+      {next > 1 && <label className="handoff-option" key={selectedStatus}><input type="checkbox" name="handoff" /> ส่งต่อไปขั้น {workflow[next].title} · {workflow[next].role}</label>}
       {error && <p className="repair-error" role="alert">{error}</p>}
       <button className="button" type="submit">{busy || (job ? "บันทึกภายใน" : "รับเครื่องและออกเลข Job")}</button>
     </fieldset>

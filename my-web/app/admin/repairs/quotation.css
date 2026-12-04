@@ -1,8 +1,5 @@
 .quote-panel { min-width: 0; }
 .quote-actions { margin-top: .85rem; align-items: center; }
-.quote-charge { display: grid; gap: .4rem; }
-.quotation-paper .quote-charge-stamp { width: fit-content; margin: -.3em auto .6em; padding: .15em .9em; border: 2px solid #b42318;
-  border-radius: .3em; color: #b42318; font-weight: bold; font-size: 1.15em; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .quote-intake { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; justify-content: space-between; align-items: start;
   margin-bottom: 1rem; padding: .85rem 1rem; border: 1px solid var(--rule); border-left: 4px solid #2bb3a3; border-radius: .5rem; background: var(--paper); }
 .quote-intake ul { margin: .35rem 0 0; padding-left: 1.2rem; white-space: pre-line; }

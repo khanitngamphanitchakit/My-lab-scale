@@ -5,7 +5,7 @@ export const workflow = [
   { title: "ซ่อมและควบคุมคุณภาพ", role: "ช่างเทคนิค / QC", activity: "ซ่อมแซม สอบเทียบ และตรวจความแม่นยำ", records: ["ใบตรวจสอบคุณภาพ (QC Checklist)"], options: ["กำลังซ่อม", "กำลังสอบเทียบ", "ทดสอบหลังซ่อม", "ผ่าน QC", "ส่งกลับแก้ไข"] },
   { title: "แจ้งซ่อมเสร็จ", role: "ฝ่ายบริการลูกค้า (Admin/CS)", activity: "สรุปงานซ่อมและติดต่อลูกค้าเพื่อนัดส่งมอบ", records: ["บันทึกการแจ้งทาง LINE", "บันทึกการโทรศัพท์"], options: ["พร้อมส่งคืน", "นัดส่งมอบแล้ว"] },
   { title: "ส่งมอบเครื่อง", role: "ฝ่ายจัดส่ง / เจ้าหน้าที่รับมอบ", activity: "ส่งเครื่องคืนให้ลูกค้าหรือให้ลูกค้ารับด้วยตนเอง", records: ["ใบส่งของ", "ใบตรวจรับ"], options: ["นัดรับเอง", "จัดส่งทางขนส่ง", "ส่งมอบแล้ว"] },
-  { title: "วางบิล / ชำระเงิน", role: "ฝ่ายบัญชีและการเงิน", activity: "ออกใบแจ้งหนี้ วางบิล และบันทึกการรับชำระ", records: ["ใบแจ้งหนี้", "ใบวางบิล", "ใบเสร็จรับเงิน"], options: ["ออกใบแจ้งหนี้แล้ว", "รอชำระเงิน", "รับชำระแล้ว"] },
+  { title: "วางบิล / ชำระเงิน", role: "ฝ่ายบัญชีและการเงิน", activity: "ออกใบแจ้งหนี้ วางบิล และบันทึกการรับชำระ", records: ["ใบแจ้งหนี้", "ใบวางบิล", "ใบเสร็จรับเงิน"], options: ["ออกใบแจ้งหนี้แล้ว", "รอชำระเงิน", "รับชำระแล้ว", "ไม่มีค่าใช้จ่าย"] },
   { title: "ปิดงาน", role: "ฝ่ายบัญชี / Admin", activity: "ตรวจสอบยอดชำระครบถ้วนและบันทึกปิดใบงาน", records: ["บันทึกปิดงาน"], options: ["ปิดงานแล้ว"] },
 ];
 
@@ -18,6 +18,9 @@ export function stageOf(status: string) {
 export const approvedStatus = "อนุมัติราคาแล้ว";
 export const cancelledStatus = "ลูกค้ายกเลิกซ่อม";
 export const billingStage = 6;
+// Chosen when billing a free or warranty job; it closes the job without an invoice.
+export const noChargeStatus = "ไม่มีค่าใช้จ่าย";
+export const closedStatus = "ปิดงานแล้ว";
 export const maxPhotos = 4;
 export const maxPhotoBytes = 700_000;
 

@@ -18,10 +18,7 @@ export const additionalFields = { delivery: "กำหนดส่งสิน�
 export const lineFields = { description: "รายการซ่อม / รายละเอียด", quantity: "จำนวน", unit: "หน่วย", price: "ราคา/หน่วย", percent: "ส่วนลด %", discount: "ส่วนลดบาท" };
 export type QuoteLine = Record<keyof typeof lineFields, string> & { vatEnabled?: boolean };
 export type QuoteTextField = keyof typeof contactFields | keyof typeof documentFields | keyof typeof additionalFields | "discount";
-export const chargeTypes = { normal: "คิดค่าใช้จ่ายตามรายการ", free: "ไม่มีค่าใช้จ่าย", warranty: "อยู่ในประกัน (ไม่มีค่าใช้จ่าย)" };
-export type ChargeType = keyof typeof chargeTypes;
-export type Quotation = Record<QuoteTextField, string> & { lines: QuoteLine[]; vatEnabled?: boolean; showDelivery?: boolean; showNotes?: boolean; chargeType?: ChargeType };
-export const isNoCharge = (quote: Quotation) => (quote.chargeType ?? "normal") !== "normal";
+export type Quotation = Record<QuoteTextField, string> & { lines: QuoteLine[]; vatEnabled?: boolean; showDelivery?: boolean; showNotes?: boolean };
 export type QuoteVersion = { version: number; quote: Quotation };
 export const emptyLine = (): QuoteLine => ({description:"", quantity:"1", unit:"งาน", price:"", percent:"", discount:"", vatEnabled:false});
 export function showsQuoteField(quote: Quotation, field: "delivery" | "notes") {
@@ -52,10 +49,6 @@ export function parseQuotation(raw: string): QuoteVersion | null {
       if (quote[flag] === undefined) continue;
       if (typeof quote[flag] !== "boolean") return null;
       base[flag] = quote[flag];
-    }
-    if (quote.chargeType !== undefined) {
-      if (!Object.hasOwn(chargeTypes, quote.chargeType)) return null;
-      base.chargeType = quote.chargeType;
     }
     for (const row of quote.lines) {
       const line = emptyLine();
@@ -100,10 +93,8 @@ export function calculateQuote(quote: Quotation) {
     subtotal += net;
     if (lineHasVat(line, quote)) taxableSubtotal += net;
   }
-  const entered = hundredths(quote.discount || "0");
-  if (!Number.isFinite(entered) || entered > subtotal) return null;
-  // Free and warranty work list the items but waive the whole amount.
-  const discount = isNoCharge(quote) ? subtotal : entered;
+  const discount = hundredths(quote.discount || "0");
+  if (!Number.isFinite(discount) || discount > subtotal) return null;
   const base = subtotal - discount;
   // Allocate the document discount proportionally to the taxable lines, rounded to a satang.
   const taxableDiscount = subtotal === 0 ? 0 : Number(
