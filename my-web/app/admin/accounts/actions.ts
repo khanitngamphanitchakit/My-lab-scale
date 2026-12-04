@@ -2,8 +2,17 @@
 
 import { redirect } from "next/navigation";
 import { isAdmin } from "../session";
-import { writeStaff, disableStaff } from "./staff";
+import { writeStaff, disableStaff, deleteStaff } from "./staff";
 import { actionLabels, menuLabels, legacyStaffId, roleNames, type AccessKey, type AccessOverrides, type Role } from "../repairs/permissions";
+
+export async function deleteStaffAccount(username: string) {
+  if (!await isAdmin()) redirect("/admin");
+  if (typeof username !== "string" || !username.trim() || username.trim().toLowerCase() === "admin") {
+    redirect("/admin?view=accounts&result=invalidDelete");
+  }
+  const deleted = await deleteStaff(username.trim());
+  redirect("/admin?view=accounts&result=" + (deleted ? "deleted" : "missing"));
+}
 
 export async function manageStaff(form: FormData) {
   if (!await isAdmin()) redirect("/admin");

@@ -84,3 +84,14 @@ export async function disableStaff(username: string) {
   const db = await staffDB();
   await db.execute({sql:"UPDATE staff_accounts SET active=0,salt=NULL,password_hash=NULL WHERE username=?",args:[username]});
 }
+
+export async function deleteStaff(username: string) {
+  const db = await staffDB();
+  const args = [username];
+  const results = await db.batch([
+    {sql:"DELETE FROM staff_access WHERE username=?", args},
+    {sql:"DELETE FROM staff_profiles WHERE username=?", args},
+    {sql:"DELETE FROM staff_accounts WHERE username=?", args},
+  ], "write");
+  return results[2].rowsAffected === 1;
+}
