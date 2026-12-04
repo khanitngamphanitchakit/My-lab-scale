@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { logout } from "./actions";
-import { canSet, canManageIntake, canViewOverview, invoicedStatus, matchesQueue, roleNames, type Operator, type QueueFilter } from "./repairs/permissions";
+import { canSet, canManageIntake, canViewBilling, canViewOverview, matchesQueue, roleNames, type Operator, type QueueFilter } from "./repairs/permissions";
 import type { RepairJob } from "./repairs/store";
 import "./shell.css";
 
@@ -33,7 +33,7 @@ export function AdminShell({ actor, jobs, section, children }: {
       <nav className="shell-queues" aria-label="คิวงานซ่อม">
         {canViewOverview(actor) && <Link href="/admin?view=overview" aria-current={section === "overview" ? "page" : undefined}>ภาพรวมงานซ่อม</Link>}
         {queues.filter(({ id }) => {
-          if (id === "billing") return canSet(actor, invoicedStatus);
+          if (id === "billing") return canViewBilling(actor);
           return id !== "mine" || actor.owner || actor.roles.some(role => role !== "manager");
         }).map(({ id, label }) => <Link key={id} href={`/admin?queue=${id}`} aria-current={id === section ? "page" : undefined}>
           <span>{id === "all" && canManageIntake(actor) ? "จัดการใบงานทั้งหมด" : label}</span><span>{jobs.filter(job => matchesQueue(actor, job.status, id)).length}</span>

@@ -9,7 +9,7 @@ import { AccountsPanel } from "./accounts/panel";
 import { AdminShell } from "./shell";
 import { listJobs } from "./repairs/store";
 import { ManagerOverview } from "./repairs/manager-overview";
-import { canSet, canViewOverview, invoicedStatus, roleNames } from "./repairs/permissions";
+import { canViewBilling, canViewOverview, roleNames } from "./repairs/permissions";
 
 export const metadata: Metadata = {
   title: "ระบบติดตามงานซ่อม | My Lab Scale",
@@ -55,7 +55,7 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   if (!actor.owner && (view === "accounts" || view === "review")) redirect("/admin");
   const overview = view === "overview" || (!view && !queue && !job && actor.roles.includes("manager"));
   if (overview && !canViewOverview(actor)) redirect("/admin");
-  if (queue === "billing" && !canSet(actor, invoicedStatus)) redirect("/admin");
+  if (queue === "billing" && !canViewBilling(actor)) redirect("/admin");
   const jobs = await listJobs();
   const selected = typeof job === "string" ? job : undefined;
   const filter = queue === "mine" || queue === "waiting" || queue === "closed" || queue === "billing"

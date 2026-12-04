@@ -6,7 +6,7 @@ import { QuotationPanel, QuotationProvider } from "./quotation-panel";
 import { newQuotation, emptyLine } from "./quotation";
 import { canEditQuotation } from "./permissions";
 import { jobNumber, stageOf, workflow } from "./model";
-import { canWork, canSet, canManageIntake, correctionTargets, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
+import { canWork, canSet, canManageIntake, correctionTargets, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
 import { IntakeEditor } from "./intake-editor";
 import { JobQueue } from "./job-queue";
 import { CustomerReview } from "./customer-review";
@@ -48,7 +48,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const detail = Number.isSafeInteger(id) && id > 0 ? await readJob(id) : null;
     if (!detail) return <section className="repair-work"><PageHead title="ไม่พบใบงานนี้" lead="ใบงานอาจถูกลบหรือเลขใบงานไม่ถูกต้อง" /></section>;
     const { job, entries, photos, revisions } = detail;
-    if (filter === "billing") return <section className="repair-work">
+    if (filter === "billing" && canSet(actor, invoicedStatus)) return <section className="repair-work">
       <PageHead title={`ออกบิล · ${jobNumber(id)}`} lead={`${job.customer} · ${job.equipment}`} back={false}>
         <Link className="ghost-button" href="/admin?queue=billing">กลับไปคิวออกบิล</Link>
       </PageHead>
@@ -176,7 +176,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
   const manage = filter === "all" && canManageIntake(actor);
   const billing = filter === "billing";
   return <section className="repair-work">
-    <PageHead title={billing ? "ออกบิล" : manage ? "จัดการใบงานทั้งหมด" : "รายการงานซ่อม"} lead={billing ? "เลือกใบงานเพื่อบันทึกการออกใบแจ้งหนี้" : manage ? "ค้นหาใบงานเพื่อแก้ไขข้อมูลรับเครื่องหรือลบออกจากคิว" : "เลือกใบงานเพื่อดูรายละเอียดและอัปเดตสถานะ"} back={false}>
+    <PageHead title={billing ? "ออกบิล" : manage ? "จัดการใบงานทั้งหมด" : "รายการงานซ่อม"} lead={billing ? "เลือกใบงานที่รอออกใบแจ้งหนี้เพื่อดูรายละเอียด" : manage ? "ค้นหาใบงานเพื่อแก้ไขข้อมูลรับเครื่องหรือลบออกจากคิว" : "เลือกใบงานเพื่อดูรายละเอียดและอัปเดตสถานะ"} back={false}>
       {!billing && canOpen && <Link className="button" href="/admin?job=new">+ เปิดใบงานซ่อม</Link>}
     </PageHead>
     <JobQueue key={filter} jobs={jobs.filter(job => matchesQueue(actor, job.status, filter))} actor={actor} mine={filter === "mine"} manage={manage} billing={billing} />
