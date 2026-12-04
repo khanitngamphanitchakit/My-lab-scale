@@ -4,18 +4,18 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "r
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
 import { maxPhotos, stageOf, workflow } from "./model";
-import { availableStatuses, canRecordEstimate, correctionTargets, handoffAfter, inspectionNextStatuses, invoicedStatus, type Operator } from "./permissions";
+import { availableStatuses, canRecordEstimate, correctionTargets, handoffAfter, invoicedStatus, type Operator } from "./permissions";
 import { preparePhoto } from "./photo";
 import { RepairCamera } from "./camera";
 import { IntakeContactFields, useQuoteDraft } from "./quotation-panel";
 
 
-export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].options[0], correction = false, billing = false, inspection = false }: { correction?: boolean; billing?: boolean; inspection?: boolean; actor: Operator; job?: number; latest?: number; status?: string }) {
+export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].options[0], correction = false, billing = false }: { correction?: boolean; billing?: boolean; actor: Operator; job?: number; latest?: number; status?: string }) {
   const router = useRouter();
   const draft = useQuoteDraft();
   const [stageTitle, setStageTitle] = useState((stageOf(status) ?? workflow[0]).title);
   const stage = workflow.find(item => item.title === stageTitle)!;
-  const options = inspection ? inspectionNextStatuses(status) : actor.owner ? stage.options : availableStatuses(actor,status);
+  const options = actor.owner ? stage.options : availableStatuses(actor,status);
   const [chosen, setChosen] = useState(status);
   const selectedStatus = options.includes(chosen) ? chosen : options[0];
   const technicianEntry = job > 0 && canRecordEstimate(actor, status, selectedStatus);
@@ -77,7 +77,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
       const result = await recordRepair(data);
       if (result.error) { setError(result.error); return; }
       if (quoteToSave && draft) draft.saved(quoteToSave,draft.version+1);
-      router.replace(billing ? (inspection ? "/admin?queue=billing&job=" + result.id : "/admin?queue=billing") : "/admin?job=" + result.id);
+      router.replace(billing ? "/admin?queue=billing" : "/admin?job=" + result.id);
       router.refresh();
     } catch {
       setError("บันทึกไม่ได้ กรุณาตรวจการเชื่อมต่อแล้วลองอีกครั้ง");
@@ -116,7 +116,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
         <label>หมายเลขเครื่อง (ถ้ามี)<input name="serial" maxLength={100} /></label>
         <IntakeContactFields />
       </>}
-      {job > 0 && actor.owner && !inspection && <label>ขั้นตอนงาน<select value={stageTitle} onChange={event => { setStageTitle(event.target.value); setChosen(""); }}>
+      {job > 0 && actor.owner && <label>ขั้นตอนงาน<select value={stageTitle} onChange={event => { setStageTitle(event.target.value); setChosen(""); }}>
         {workflow.map((item, i) => <option key={item.title} value={item.title}>{i + 1}. {item.title}</option>)}
       </select></label>}
       <div className="stage-guide"><strong>{stage.role}</strong><p>{stage.activity}</p></div>

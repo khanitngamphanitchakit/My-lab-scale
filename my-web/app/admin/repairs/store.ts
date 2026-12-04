@@ -1,9 +1,9 @@
 import "server-only";
 import { database } from "../../../lib/admin-db.mjs";
-import { allowedChange, awaitingQuoteDecision, canManageIntake, canRecordEstimate, correctionTargets, handoffAfter, inspectionNextStatuses, invoicedStatus, waitingStatus, type Operator } from "./permissions";
-import { inspectionPending, jobNumber, workflow } from "./model";
-import { calculateQuote, money, newQuotation, type Quotation, type QuoteVersion } from "./quotation";
-import { canEditQuotation, canSet } from "./permissions";
+import { allowedChange, canManageIntake, canRecordEstimate, correctionTargets, handoffAfter, waitingStatus, type Operator } from "./permissions";
+import { jobNumber, workflow } from "./model";
+import { calculateQuote, newQuotation, type Quotation, type QuoteVersion } from "./quotation";
+import { canEditQuotation } from "./permissions";
 import type { Transaction } from "@libsql/client";
 
 let initialization: Promise<unknown> | undefined;
@@ -28,12 +28,6 @@ async function repairDatabase() {
       amount_satang INTEGER NOT NULL CHECK (amount_satang >= 0))`,
     `CREATE TABLE IF NOT EXISTS repair_quotations (job_id INTEGER PRIMARY KEY REFERENCES repair_jobs(id),
       version INTEGER NOT NULL, contents TEXT NOT NULL)`,
-    `CREATE TABLE IF NOT EXISTS repair_quote_decisions (
-      job_id INTEGER NOT NULL REFERENCES repair_jobs(id), quote_version INTEGER NOT NULL,
-      decision TEXT NOT NULL CHECK(decision IN ('accepted','declined')), inspection_satang INTEGER,
-      PRIMARY KEY(job_id,quote_version),
-      CHECK((decision='accepted' AND inspection_satang IS NULL) OR
-            (decision='declined' AND inspection_satang IS NOT NULL AND inspection_satang > 0)))`,
     `CREATE TABLE IF NOT EXISTS repair_actors (
       update_id INTEGER PRIMARY KEY REFERENCES repair_updates(id), username TEXT NOT NULL, roles TEXT NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS repair_overrides (update_id INTEGER PRIMARY KEY REFERENCES repair_updates(id))`,
@@ -58,8 +52,7 @@ async function repairDatabase() {
   return db;
 }
 
-export type RepairJob = { id: number; customer: string; equipment: string; serial: string; status: string; updated: string; latest: number; version: number;
-  decision: "accepted" | "declined" | null; decision_version: number | null; inspection_satang: number | null };
+export type RepairJob = { id: number; customer: string; equipment: string; serial: string; status: string; updated: string; latest: number; version: number };
 type Entry = { id: number; is_override: number; status: string; note: string; created_at: string; kind: string | null; reference: string | null; username: string | null; amount_satang: number | null };
 type Photo = { id: number; update_id: number };
 export type CustomerUpdate = {
@@ -67,10 +60,7 @@ export type CustomerUpdate = {
   next_step: string; next_date: string; admin_id: number; recorded_at: string; photoIds: number[];
 };
 
-const summary = `SELECT j.*, u.status, u.id AS latest, u.created_at AS updated,
-  d.decision, d.quote_version AS decision_version, d.inspection_satang FROM active_repair_jobs j
-  LEFT JOIN repair_quote_decisions d ON d.job_id=j.id AND d.quote_version=(
-    SELECT MAX(quote_version) FROM repair_quote_decisions WHERE job_id=j.id)
+const summary = `SELECT j.*, u.status, u.id AS latest, u.created_at AS updated FROM active_repair_jobs j
   JOIN repair_updates u ON u.id = (SELECT MAX(id) FROM repair_updates WHERE job_id = j.id)`;
 
 export async function listJobs() {
@@ -149,8 +139,6 @@ type RepairInput = { job: number; latest: number; customer: string; equipment: s
   quotation?: QuoteVersion | null; contact?: Pick<Quotation,"recipient"|"department"|"address"|"phone"|"email"> };
 
 async function writeQuote(tx: Transaction, job: number, {version, quote}: QuoteVersion) {
-  const declined = await tx.execute({sql:"SELECT 1 FROM repair_quote_decisions WHERE job_id=? AND decision='declined'", args:[job]});
-  if (declined.rows.length) return false;
   const args = [JSON.stringify(quote), job, version];
   const result = version === 0
     ? await tx.execute({sql:`INSERT INTO repair_quotations(contents,job_id,version)
@@ -158,40 +146,6 @@ async function writeQuote(tx: Transaction, job: number, {version, quote}: QuoteV
     : await tx.execute({sql:`UPDATE repair_quotations SET contents=?,version=version+1
         WHERE job_id=? AND version=? AND job_id IN (SELECT id FROM active_repair_jobs)`,args});
   return result.rowsAffected === 1;
-}
-
-export async function decideQuotation(actor: Operator, job: number, latest: number, version: number,
-  decision: "accepted" | "declined", fee: number | null) {
-  const tx = await (await repairDatabase()).transaction("write");
-  try {
-    if (!actor.owner) {
-      const staff = await tx.execute({sql:"SELECT roles FROM staff_accounts WHERE username=? AND active=1",args:[actor.username]});
-      actor = {...actor, roles:JSON.parse(String(staff.rows[0]?.roles ?? "[]"))};
-    }
-    if (!canEditQuotation(actor)) return "บัญชีนี้ไม่มีสิทธิ์บันทึกคำตอบลูกค้า";
-    const {rows} = await tx.execute({sql:summary + " WHERE j.id=?", args:[job]});
-    const current = rows[0];
-    if (current?.decision_version === version && current.decision === decision && current.inspection_satang === fee) return null;
-    if (!current || current.latest !== latest || current.decision === "declined" || current.decision_version === version ||
-        !awaitingQuoteDecision(String(current.status))) return "ใบงานเปลี่ยนแปลงแล้ว กรุณาเปิดข้อมูลล่าสุด";
-    const document = await tx.execute({sql:"SELECT contents FROM repair_quotations WHERE job_id=? AND version=?",args:[job,version]});
-    if (!document.rows.length) return "กรุณาเปิดใบเสนอราคาฉบับล่าสุดก่อนบันทึกคำตอบ";
-    const quote: Quotation = JSON.parse(String(document.rows[0].contents));
-    if (!quote.lines.length) return "กรุณาบันทึกใบเสนอราคาที่มีรายการก่อน";
-    await tx.execute({sql:"INSERT INTO repair_quote_decisions(job_id,quote_version,decision,inspection_satang) VALUES (?,?,?,?)",
-      args:[job,version,decision,fee]});
-    const updates = decision === "accepted"
-      ? [["อนุมัติราคาแล้ว", "ลูกค้ายืนยันใบเสนอราคา " + quote.number], [waitingStatus(2), "ส่งงานจัดการอะไหล่เพื่อดำเนินการซ่อม"]]
-      : [[inspectionPending, `ลูกค้าไม่ยืนยันใบเสนอราคา ${quote.number} ยกเลิกซ่อม คิดเฉพาะค่าตรวจเช็ค ${money(fee!)} บาท`]];
-    for (const [status,note] of updates) {
-      const entry = await tx.execute({sql:"INSERT INTO repair_updates(job_id,request_key,status,note) VALUES (?,?,?,?)",
-        args:[job,`quote:${job}:${version}:${status}`,status,note]});
-      await tx.execute({sql:"INSERT INTO repair_actors(update_id,username,roles) VALUES (?,?,?)",
-        args:[Number(entry.lastInsertRowid),actor.username,JSON.stringify(actor.owner ? ["admin"] : actor.roles)]});
-    }
-    await tx.commit();
-    return null;
-  } finally { tx.close(); }
 }
 
 export async function saveQuotation(actor: Operator, job: number, data: QuoteVersion) {
@@ -253,15 +207,11 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     if (seen.rows.length) return seen.rows[0].id === null ? null : Number(seen.rows[0].id);
     let jobId = input.job;
     let current: string | null = null;
-    let inspectionFee: number | null = null;
     if (jobId) {
-      const result = await tx.execute({sql: summary + " WHERE j.id=?", args: [jobId]});
-      if (result.rows[0]?.latest !== input.latest) return null;
+      const result = await tx.execute({sql: `SELECT u.id,u.status FROM repair_updates u JOIN active_repair_jobs j ON j.id=u.job_id
+        WHERE j.id=? ORDER BY u.id DESC LIMIT 1`, args: [jobId]});
+      if (result.rows[0]?.id !== input.latest) return null;
       current = String(result.rows[0].status);
-      if (result.rows[0].inspection_satang != null) {
-        inspectionFee = Number(result.rows[0].inspection_satang);
-        if (correction || !inspectionNextStatuses(current).includes(input.status) || input.quotation || input.estimateSatang != null) return "forbidden";
-      }
     }
     if (!actor.owner) {
       const account = await tx.execute({sql:"SELECT roles FROM staff_accounts WHERE username=? AND active=1",args:[actor.username]});
@@ -273,7 +223,7 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     if (correction) {
       if (!actor.roles.includes("manager") || !current || handoff || !input.note.trim() ||
           !correctionTargets(current).includes(input.status)) return "forbidden";
-    } else if (!(inspectionFee !== null ? canSet(actor,input.status) : allowedChange(actor,current,input.status)) || (handoff && !nextStage)) return "forbidden";
+    } else if (!allowedChange(actor,current,input.status) || (handoff && !nextStage)) return "forbidden";
     if (!jobId) {
       const result = await tx.execute({sql: "INSERT INTO repair_jobs(customer,equipment,serial) VALUES (?,?,?)",
         args: [input.customer, input.equipment, input.serial]});
@@ -288,10 +238,8 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
       if (!current || correction || !canEditQuotation(actor)) return "forbidden";
       if (!await writeQuote(tx,jobId,input.quotation)) return null;
     }
-    const inspectionBill = inspectionFee !== null && input.status === invoicedStatus;
-    const note = inspectionBill ? `ออกบิลค่าตรวจเช็ค ${money(inspectionFee!)} บาท\n${input.note}` : input.note;
     const entry = await tx.execute({sql: "INSERT INTO repair_updates(job_id,request_key,status,note) VALUES (?,?,?,?)",
-      args: [jobId, input.key, input.status, note]});
+      args: [jobId, input.key, input.status, input.note]});
     let estimateSatang = input.estimateSatang;
     if (estimateSatang == null && current && !correction && canRecordEstimate(actor,current,input.status)) {
       let quote = input.quotation?.quote;
@@ -309,10 +257,9 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     const auditSql = "INSERT INTO repair_actors(update_id,username,roles) VALUES (?,?,?)";
     const roles = JSON.stringify(actor.owner ? ["admin"] : actor.roles);
     await tx.execute({sql:auditSql,args:[Number(entry.lastInsertRowid),actor.username,roles]});
-    const reference = input.reference || (inspectionBill ? "INS-" + jobNumber(jobId) : "");
-    if (reference) {
+    if (input.reference) {
       await tx.execute({sql: "INSERT INTO repair_references(update_id,kind,reference) VALUES (?,?,?)",
-        args: [Number(entry.lastInsertRowid), inspectionBill ? "ใบแจ้งหนี้ค่าตรวจเช็ค" : input.kind, reference]});
+        args: [Number(entry.lastInsertRowid), input.kind, input.reference]});
     }
     for (const image of input.photos) {
       await tx.execute({sql: "INSERT INTO repair_photos(update_id,image) VALUES (?,?)", args: [Number(entry.lastInsertRowid),image]});

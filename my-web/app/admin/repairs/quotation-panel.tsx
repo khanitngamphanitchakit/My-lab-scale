@@ -100,7 +100,7 @@ function QuotePaper({quote}: {quote: Quotation}) {
   </article>;
 }
 
-export function QuotationPanel({job, editable, locked = false, children}: {job:number; editable:boolean; locked?:boolean; children?:ReactNode}) {
+export function QuotationPanel({job, editable}: {job:number; editable:boolean}) {
   const {quote, change, dirty, saved, version} = useQuoteDraft()!;
   const [message,setMessage] = useState("");
   const [busy,setBusy] = useState(false);
@@ -140,8 +140,8 @@ export function QuotationPanel({job, editable, locked = false, children}: {job:n
   }
   return <section id="quotation" className="surface quote-panel">
     <div className="surface-head"><h2>ใบเสนอราคา</h2></div>
-    <div className={editable && !locked ? "quote-layout quote-layout-editable" : "quote-layout"}>
-    {editable && !locked ? <fieldset className="quote-editor" disabled={busy}>
+    <div className={editable ? "quote-layout quote-layout-editable" : "quote-layout"}>
+    {editable ? <fieldset className="quote-editor" disabled={busy}>
       <h3>ข้อมูลลูกค้าและเอกสาร</h3>
       {fields(contactFields)}
       {fields(documentFields)}
@@ -184,6 +184,5 @@ export function QuotationPanel({job, editable, locked = false, children}: {job:n
       <button className="ghost-button" type="button" onClick={() => window.print()}>พิมพ์ใบเสนอราคา</button>
       {editable && <span role="status">{dirty && (!message || message === "เริ่มดาวน์โหลดไฟล์ Excel แล้ว") ? "มีข้อมูลรอบันทึก" : message}</span>}
     </div>
-    {children}
   </section>;
 }
