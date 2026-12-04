@@ -1,5 +1,9 @@
 .quote-panel { min-width: 0; }
 .quote-actions { margin-top: .85rem; align-items: center; }
+.quote-intake { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; justify-content: space-between; align-items: start;
+  margin-bottom: 1rem; padding: .85rem 1rem; border: 1px solid var(--rule); border-left: 4px solid #2bb3a3; border-radius: .5rem; background: var(--paper); }
+.quote-intake ul { margin: .35rem 0 0; padding-left: 1.2rem; white-space: pre-line; }
+@media print { .quote-intake { display: none !important; } }
 .quote-decision { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; justify-content: space-between; align-items: center;
   margin-top: 1rem; padding: .85rem 1rem; border: 1px solid var(--rule); border-radius: .5rem; background: var(--paper); }
 .quote-decision p { margin: .2rem 0 0; font-size: .88rem; }

@@ -40,7 +40,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
   const quotationMenu = filter === "quotation";
   if (selected === "new" && !canOpen) return <section className="repair-work"><PageHead title="บัญชีนี้เปิดใบงานไม่ได้" lead="ติดต่อผู้ดูแลระบบเพื่อขอสิทธิ์ฝ่ายบริการลูกค้า" /></section>;
   if (selected === "new") return <section className="repair-work">
-    <PageHead title="รับเครื่องเข้าซ่อม" lead="กรอกข้อมูลลูกค้า เครื่อง และอาการที่แจ้ง ระบบจะออกเลข Job อัตโนมัติเมื่อบันทึกสำเร็จ" />
+    <PageHead title="รับเครื่องเข้าซ่อม" lead="กรอกข้อมูลลูกค้า เครื่อง และรายละเอียดงานที่ต้องเปลี่ยน ระบบจะออกเลข Job อัตโนมัติเมื่อบันทึกสำเร็จ" />
     <div className="surface form-card"><RepairForm actor={actor} /></div>
   </section>;
 
@@ -92,13 +92,13 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         </div>
         <dl className="job-facts">
           <div><dt>ลูกค้า</dt><dd>{job.customer}</dd></div>
-          <div><dt>อาการที่แจ้ง</dt><dd title={first.note}>{first.note}</dd></div>
+          <div><dt>รายละเอียดงาน / ของที่ต้องเปลี่ยน</dt><dd title={first.note}>{first.note}</dd></div>
           <div><dt>ผู้รับผิดชอบขั้นตอนนี้</dt><dd>{job.status === waitingStatus(1) ? "ช่างเทคนิค" : closed ? "ปิดงานแล้ว" : current.role}</dd></div>
           <div><dt>วันที่รับแจ้ง</dt><dd><time dateTime={first.created_at}>{stamp(first.created_at)}</time></dd></div>
         </dl>
       </article>
 
-      {quotationMenu ? <QuotationPanel job={id} editable={canEditQuotation(actor)} decision={decision} /> : <>
+      {quotationMenu ? <QuotationPanel job={id} editable={canEditQuotation(actor)} intakeNote={first.note} decision={decision} /> : <>
       {!customerReview && canManageIntake(actor) && <IntakeEditor key={job.id} job={job}
         open={editIntake} note={first.note} reference={first.reference ?? ""} />}
 
@@ -113,7 +113,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
             id: photo.id, label: `รูปที่ ${i + 1} · ${entries.find(entry => entry.id === photo.update_id)?.status ?? ""}`,
           }))} />
       </div> : <div className="job-layout">
-        <QuotationPanel job={id} editable={canEditQuotation(actor)} decision={decision} />
+        <QuotationPanel job={id} editable={canEditQuotation(actor)} intakeNote={first.note} decision={decision} />
         <div className="job-main">
           <section className="surface" id="history">
             <div className="surface-head"><div><h2>ประวัติงานซ่อม</h2><p>บันทึกทั้งหมด {entries.length} รายการ เรียงจากล่าสุด</p></div></div>

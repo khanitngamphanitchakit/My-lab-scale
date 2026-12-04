@@ -100,7 +100,7 @@ function QuotePaper({quote}: {quote: Quotation}) {
   </article>;
 }
 
-export function QuotationPanel({job, editable, decision}: {job:number; editable:boolean; decision?: ReactNode}) {
+export function QuotationPanel({job, editable, intakeNote, decision}: {job:number; editable:boolean; intakeNote?: string; decision?: ReactNode}) {
   const {quote, change, dirty, saved, version} = useQuoteDraft()!;
   const [message,setMessage] = useState("");
   const [busy,setBusy] = useState(false);
@@ -114,6 +114,13 @@ export function QuotationPanel({job, editable, decision}: {job:number; editable:
         onChange={event => change({...quote,[key]:event.target.value})} /></label>;
     })}</div>;
   }
+  // Each non-empty line of the intake note becomes one quotation item the quoter then prices.
+  const intakeItems = (intakeNote ?? "").split(/
+?
+/).map(text => text.trim()).filter(Boolean);
+  const addIntakeItems = () => change({...quote, lines:[...quote.lines,
+    ...intakeItems.filter(text => !quote.lines.some(line => line.description === text))
+      .map(text => ({...emptyLine(), description:text}))]});
   const updateLine = <K extends keyof QuoteLine,>(index:number, key:K, value:QuoteLine[K]) =>
     change({...quote,lines:quote.lines.map((line,i) => i === index ? {...line,[key]:value} : line)});
   async function save() {
@@ -140,6 +147,11 @@ export function QuotationPanel({job, editable, decision}: {job:number; editable:
   }
   return <section id="quotation" className="surface quote-panel">
     <div className="surface-head"><h2>ใบเสนอราคา</h2></div>
+    {intakeItems.length > 0 && <div className="quote-intake">
+      <div><strong>รายละเอียดงาน / ของที่ต้องเปลี่ยน (จากตอนรับเครื่อง)</strong>
+        <ul>{intakeItems.map((text,i) => <li key={i}>{text}</li>)}</ul></div>
+      {editable && <button type="button" className="ghost-button" onClick={addIntakeItems}>+ เพิ่มเป็นรายการในใบเสนอราคา</button>}
+    </div>}
     <div className={editable ? "quote-layout quote-layout-editable" : "quote-layout"}>
     {editable ? <fieldset className="quote-editor" disabled={busy}>
       <h3>ข้อมูลลูกค้าและเอกสาร</h3>

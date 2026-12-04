@@ -124,8 +124,8 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
       <label>สถานะงานซ่อม<select key={stageTitle} name="status" value={selectedStatus} onChange={event => setChosen(event.target.value)}>
         {options.map(option => <option key={option}>{option}</option>)}
       </select></label>}
-      <label>{technicianEntry ? "รายละเอียดที่ต้องซ่อม / อาการ" : job ? "รายละเอียดงานซ่อมภายใน" : "อาการที่แจ้งเมื่อรับเครื่อง"}
-        <textarea name="note" required maxLength={3000} rows={4} placeholder={technicianEntry ? "อธิบายอาการที่ตรวจพบและงานที่ต้องซ่อม" : job ? "ระบุสิ่งที่ตรวจพบ งานที่ทำ และขั้นตอนถัดไป" : "เช่น เครื่องชั่งเปิดติด แต่น้ำหนักแสดงผลไม่คงที่"} />
+      <label>{technicianEntry ? "รายละเอียดที่ต้องซ่อม / อาการ" : job ? "รายละเอียดงานซ่อมภายใน" : "รายละเอียดงาน / ของที่ต้องเปลี่ยน"}
+        <textarea name="note" required maxLength={3000} rows={4} placeholder={technicianEntry ? "อธิบายอาการที่ตรวจพบและงานที่ต้องซ่อม" : job ? "ระบุสิ่งที่ตรวจพบ งานที่ทำ และขั้นตอนถัดไป" : "เช่น เปลี่ยนโหลดเซลล์ 1 ตัว, สอบเทียบใหม่ (หนึ่งบรรทัดต่อหนึ่งรายการ)"} />
       </label>
       {technicianEntry && <a href="#quotation" className="repair-link">กรอกรายการซ่อมและราคาสำหรับใบเสนอราคา</a>}
       <details className="job-reference" key={stageTitle + "-reference"}>
