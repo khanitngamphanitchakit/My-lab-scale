@@ -66,7 +66,8 @@ const summary = `SELECT j.*, u.status, u.id AS latest, u.created_at AS updated F
 
 export async function listJobs() {
   const db = await repairDatabase();
-  return (await db.execute(summary + " ORDER BY u.id DESC")).rows as unknown as RepairJob[];
+  // Copy database rows into plain objects so they can be passed to client components.
+  return (await db.execute(summary + " ORDER BY u.id DESC")).rows.map(row => ({...row})) as unknown as RepairJob[];
 }
 
 export async function readJob(id: number) {
@@ -91,7 +92,7 @@ export async function readJob(id: number) {
   })) as unknown as CustomerUpdate[];
   const saved = quotations.rows[0];
   const quotation: QuoteVersion | null = saved ? {version:Number(saved.version), quote:JSON.parse(String(saved.contents))} : null;
-  return { quotation, job: jobs.rows[0] as unknown as RepairJob, entries: entries.rows as unknown as Entry[],
+  return { quotation, job: {...jobs.rows[0]} as unknown as RepairJob, entries: entries.rows as unknown as Entry[],
     photos: photos.rows as unknown as Photo[], revisions };
 }
 
