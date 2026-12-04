@@ -22,7 +22,7 @@ const duties: { role: Role; stage: number; label: string }[] = [
   { role: "finance", stage: 7, label: "ปิดใบงาน" },
 ];
 
-export function JobQueue({ jobs, actor, mine, manage }: { jobs: RepairJob[]; actor: Operator; mine: boolean; manage: boolean }) {
+export function JobQueue({ jobs, actor, mine, manage, billing }: { jobs: RepairJob[]; actor: Operator; mine: boolean; manage: boolean; billing: boolean }) {
   const [selected, setSelected] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const personal = mine && !actor.owner;
@@ -40,8 +40,8 @@ export function JobQueue({ jobs, actor, mine, manage }: { jobs: RepairJob[]; act
   const queue = jobs;
   const visible = queue.filter(job => (!item || forItem(job, item)) &&
     [jobNumber(job.id), job.customer, job.equipment, job.serial].some(value => value.toLowerCase().includes(term)));
-  return <div className="workflow-dashboard">
-    <nav className="workflow-rail" aria-label="กรองใบงานตามขั้นตอน">
+  return <div className={billing ? undefined : "workflow-dashboard"}>
+    {!billing && <nav className="workflow-rail" aria-label="กรองใบงานตามขั้นตอน">
       <h2>{personal ? "หน้าที่ของฉัน" : "ขั้นตอนงานซ่อม"}</h2>
       <button type="button" aria-pressed={selected === null} onClick={() => setSelected(null)}>
         <span>ใบงานทั้งหมด</span><b>{queue.length}</b>
@@ -49,19 +49,19 @@ export function JobQueue({ jobs, actor, mine, manage }: { jobs: RepairJob[]; act
       {menu.map((duty, i) => <button key={duty.label} type="button" aria-pressed={selected === i} onClick={() => setSelected(i)}>
         <span>{duty.label}</span><b>{queue.filter(job => forItem(job, duty)).length}</b>
       </button>)}
-    </nav>
+    </nav>}
     <section className="queue-panel">
       {stage && <div className="queue-guide">
         <div><strong>{stage.role}</strong><p>{stage.activity}</p></div>
         <p><b>เอกสาร / ระบบ</b> {stage.records.join(" · ")}</p>
       </div>}
-      <div className="queue-toolbar"><h2>{item?.label ?? "ใบงานทั้งหมด"} <small>{visible.length}</small></h2>
+      <div className="queue-toolbar"><h2>{billing ? "ใบงานรอออกบิล" : item?.label ?? "ใบงานทั้งหมด"} <small>{visible.length}</small></h2>
         <input type="search" aria-label="ค้นหาใบงาน" placeholder="ค้นหาเลขงาน ลูกค้า รุ่น หรือ S/N" value={query} onChange={event => setQuery(event.target.value)} />
       </div>
       {visible.length ? <div className="queue-table"><table>
         <thead><tr><th>ใบงาน / เครื่องมือ</th><th>ลูกค้า</th><th>สถานะล่าสุด</th><th>อัปเดต</th>{manage && <th>จัดการ</th>}</tr></thead>
         <tbody>{visible.map(job => <tr key={job.id}>
-          <td><Link href={`/admin?job=${job.id}`}><span className="job-number">{jobNumber(job.id)}</span><strong>{job.equipment}</strong></Link></td>
+          <td><Link href={`/admin?job=${job.id}${billing ? "&queue=billing" : ""}`}><span className="job-number">{jobNumber(job.id)}</span><strong>{job.equipment}</strong></Link></td>
           <td>{job.customer}</td><td><span className="repair-status">{job.status}</span></td>
           <td><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>
           {manage && <td><div className="page-actions">
@@ -70,9 +70,9 @@ export function JobQueue({ jobs, actor, mine, manage }: { jobs: RepairJob[]; act
           </div></td>}
         </tr>)}</tbody>
       </table></div> : <div className="queue-empty">
-        <h3>{term ? "ไม่พบใบงานที่ค้นหา" : stage ? "ยังไม่มีใบงานในขั้นตอนนี้" : "ยังไม่มีใบงานซ่อม"}</h3>
+        <h3>{term ? "ไม่พบใบงานที่ค้นหา" : billing ? "ไม่มีใบงานรอออกบิล" : stage ? "ยังไม่มีใบงานในขั้นตอนนี้" : "ยังไม่มีใบงานซ่อม"}</h3>
         {term ? <button className="repair-link" onClick={() => setQuery("")}>ล้างคำค้นหา</button>
-          : canOpen && (!stage || stage === workflow[0]) && <Link className="repair-link" href="/admin?job=new">เปิดใบงานซ่อมใหม่</Link>}
+          : !billing && canOpen && (!stage || stage === workflow[0]) && <Link className="repair-link" href="/admin?job=new">เปิดใบงานซ่อมใหม่</Link>}
       </div>}
     </section>
   </div>;
