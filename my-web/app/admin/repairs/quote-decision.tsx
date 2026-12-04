@@ -17,6 +17,7 @@ export function QuoteDecision({ job, latest }: { job: number; latest: number }) 
   const requestKey = useRef("");
   const [choice, setChoice] = useState<Choice>("approve");
   const [fee, setFee] = useState("");
+  const [free, setFree] = useState(false);
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -33,7 +34,7 @@ export function QuoteDecision({ job, latest }: { job: number; latest: number }) 
     event.preventDefault();
     if (busy) return;
     const cancel = choice === "cancel";
-    if (cancel && !feePattern.test(fee.trim())) { setError("กรุณากรอกค่าตรวจเช็คเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง"); return; }
+    if (cancel && !free && !feePattern.test(fee.trim())) { setError("กรุณากรอกค่าตรวจเช็คเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง"); return; }
     const detail = reason.trim();
     const note = cancel
       ? `ลูกค้ายกเลิกใบเสนอราคา ${draft.quote.number} · คิดค่าตรวจเช็ค ${money(Math.round(Number(fee) * 100))} บาท` + (detail ? `\nเหตุผล: ${detail}` : "")

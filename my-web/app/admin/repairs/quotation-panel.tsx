@@ -4,7 +4,7 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { recordQuotation } from "./actions";
 import { canEditQuotation, hasAccess, type Operator } from "./permissions";
-import { additionalFields, bahtWords, calculateQuote, isNoCharge, noChargeLabel, contactFields, documentFields, emptyLine, isFlatFee, lineFields, lineHasVat, money, parseQuotation, quotationColumns, quotationCompany, quotationCondition, showsQuoteField, type Quotation, type QuoteLine, type QuoteTextField, type QuoteVersion } from "./quotation";
+import { additionalFields, bahtWords, calculateQuote, contactFields, documentFields, emptyLine, isFlatFee, lineFields, lineHasVat, money, parseQuotation, quotationColumns, quotationCompany, quotationCondition, showsQuoteField, type Quotation, type QuoteLine, type QuoteTextField, type QuoteVersion } from "./quotation";
 import "./quotation.css";
 
 type Draft = {
@@ -78,7 +78,6 @@ function QuotePaper({quote}: {quote: Quotation}) {
         {quotationCompany.details.map(text => <p key={text}>{text}</p>)}
       </div></header>
     <h1>ใบเสนอราคา</h1>
-    {isNoCharge(quote) && <p className="quote-charge-stamp">{noChargeLabel(quote)}</p>}
     <div className="quote-facts">{facts(contactFields)}{facts(documentFields)}</div>
     <p className="quote-intro">บริษัท มาย แล็บ สเกล จำกัด มีความยินดีเสนอราคาดังรายการต่อไปนี้</p>
     <QuoteTable quote={quote}/>
@@ -160,11 +159,6 @@ export function QuotationPanel({job, actor, intakeNote, decision}: {job:number; 
       <h3>ข้อมูลลูกค้าและเอกสาร</h3>
       {fields(contactFields)}
       {fields(documentFields)}
-      <label className="quote-checkbox"><input type="checkbox" checked={Boolean(quote.noCharge)}
-        onChange={event => change({...quote, noCharge:event.target.checked})} />ไม่มีค่าใช้จ่าย</label>
-      <label className="quote-checkbox"><input type="checkbox" checked={Boolean(quote.underWarranty)}
-        onChange={event => change({...quote, underWarranty:event.target.checked})} />อยู่ในประกัน</label>
-      {isNoCharge(quote) && <p>ยอดสุทธิในใบเสนอราคาจะเป็น 0 บาท รายการซ่อมยังแสดงตามปกติ</p>}
       <h3>รายการซ่อม</h3>
       <p>สำหรับค่าแรงหรือค่าบริการ ให้ใส่จำนวน 0 แล้วกรอกราคาทั้งรายการ ช่องจำนวนบนใบเสนอราคาจะว่าง</p>
       {quote.lines.map((line,index) => <fieldset key={index} className="quote-line"><legend>รายการที่ {index+1}</legend>
