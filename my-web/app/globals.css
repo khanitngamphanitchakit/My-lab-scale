@@ -63,9 +63,11 @@ a { color: inherit; }
   font-weight: 700;
 }
 .button:hover { background: #ff9242; }
+.hero .button { background: #7dd3fc; }
 .hero .button:focus-visible { outline-color: white; }
 
 .hero .button:hover {
+  background: #38bdf8;
   box-shadow: 0 8px 16px #081a3680;
 }
 
