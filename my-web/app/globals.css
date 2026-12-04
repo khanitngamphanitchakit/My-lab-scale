@@ -67,7 +67,7 @@ a { color: inherit; }
 .hero .button:focus-visible { outline-color: white; }
 
 .hero .button:hover {
-  background: #33d1cb;
+  background: #38bdf8;
   box-shadow: 0 8px 16px #081a3680;
 }
 
