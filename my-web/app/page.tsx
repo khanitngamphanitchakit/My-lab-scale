@@ -17,9 +17,6 @@ export default function Home() {
               style={{ width: "100%", height: "100%", objectFit: "cover" }}
             />
           </div>
-          <div className="caption">
-            <b>MYLABSCALE CO.,LTD</b>
-          </div>
         </div>
       </section>
       <section id="palettes" className="collection">
