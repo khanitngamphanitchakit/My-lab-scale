@@ -53,7 +53,12 @@
 .quotation-paper dt { font-weight: bold; }
 .quotation-paper dd, .quotation-paper td { white-space: pre-line; }
 .quotation-paper table { font-size: .9em; margin: .95em 0; }
-.quotation-paper footer { display: flex; justify-content: space-around; padding-top: 3.4em; text-align: center; }
+.quote-signatures { display: grid; grid-template-columns: 57fr 43fr; margin-top: .3em; border: 1px solid #111; text-align: center; line-height: 1.25; }
+.quote-signatures > div { min-width: 0; padding: .25em 0; }
+.quote-signatures > div + div { border-left: 1px solid #111; }
+.quote-signature-line { display: flex; justify-content: center; align-items: flex-end; width: 82%; height: 2.8em; margin: 0 auto; border-bottom: 1px solid #111; }
+.quote-signature-line img { display: block; width: auto; height: 100%; max-width: 100%; object-fit: contain; }
+.quote-signature-date { display: inline-block; width: 53%; border-bottom: 1px solid #111; }
 
 @page mls-quotation { size: A4 portrait; margin: 12mm; }
 @media print {
