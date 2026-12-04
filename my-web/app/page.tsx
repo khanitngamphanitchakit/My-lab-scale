@@ -9,9 +9,18 @@ export default function Home() {
           <p>มาย แล็บ สเกล จำหน่ายอุปกรณ์ในห้องแล็บ<br />ที่เดียวครบ จบทุกความต้องการ</p>
           <a className="button" href="#palettes">สำรวจคู่สี</a>
         </div>
-        <div className="print" role="img" aria-label="ภาพพิมพ์พระอาทิตย์สีส้มตกเหนือภูเขาและทุ่งหญ้า">
-          <div className="print-art"><i className="sun" /><i className="hill far" /><i className="hill near" /></div>
-          <div className="caption"><b>Mylabscale Studio</b><span>Landscape in color</span></div>
+        <div className="print">
+          <div className="print-art">
+            <img
+              src="/lab-photo.jpg"
+              alt="อุปกรณ์ในห้องแล็บ"
+              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+            />
+          </div>
+          <div className="caption">
+            <b>Mylabscale Studio</b>
+            <span>อุปกรณ์ห้องแล็บ</span>
+          </div>
         </div>
       </section>
       <section id="palettes" className="collection">
