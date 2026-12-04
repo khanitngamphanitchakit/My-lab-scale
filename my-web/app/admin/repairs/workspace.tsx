@@ -6,7 +6,7 @@ import { QuotationPanel, QuotationProvider } from "./quotation-panel";
 import { newQuotation, emptyLine, money } from "./quotation";
 import { QuoteDecision } from "./quote-decision";
 import { InspectionBill } from "./inspection-bill";
-import { canEditQuotation } from "./permissions";
+import { canEditQuotation, canViewBilling } from "./permissions";
 import { inspectionPending, jobNumber, stageOf, workflow } from "./model";
 import { canWork, canSet, canManageIntake, correctionTargets, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
 import { IntakeEditor } from "./intake-editor";
