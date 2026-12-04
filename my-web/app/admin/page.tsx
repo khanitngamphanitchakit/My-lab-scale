@@ -74,7 +74,7 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
         <dl className="account-editor profile-details">
           <div><dt>ชื่อแสดง</dt><dd>{actor.displayName || actor.username}</dd></div>
           <div><dt>อีเมลหรือชื่อผู้ใช้</dt><dd>{actor.username}</dd></div>
-          <div><dt>สิทธิ์</dt><dd>{actor.owner ? "ผู้ดูแลระบบ" : actor.roles.map(role => roleNames[role]).join(" / ")}</dd></div>
+          <div><dt>สิทธิ์</dt><dd>{actor.owner ? "ผู้ดูแลระบบ" : actor.roles.map(role => roleNames[role]).join(" / ") || "ยังไม่ระบุแผนก"}</dd></div>
         </dl>
       </section> : !firstQueue && !selected ? <p className="surface">บัญชีนี้ยังไม่มีเมนูงานที่ได้รับอนุญาต</p>
       : <RepairWorkspace actor={actor} jobs={jobs} filter={filter} selected={selected} editIntake={view === "editJob"} customerReview={view === "review"} />}
