@@ -5,12 +5,12 @@ import "./workspace.css";
 
 const date = new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeZone: "Asia/Bangkok" });
 
-export function ManagerOverview({ jobs }: { jobs: RepairJob[] }) {
+export function ManagerOverview({ jobs, showAll }: { jobs: RepairJob[]; showAll: boolean }) {
   const counts = new Map<string, number>();
   for (const job of jobs) counts.set(job.status, (counts.get(job.status) ?? 0) + 1);
   const open = jobs.filter(job => job.status !== "ปิดงานแล้ว").sort((a, b) => a.updated.localeCompare(b.updated));
   return <section className="repair-work">
-    <header className="page-head"><h1>ภาพรวมงานซ่อม</h1><Link className="ghost-button" href="/admin?queue=all">ดูใบงานทั้งหมด</Link></header>
+    <header className="page-head"><h1>ภาพรวมงานซ่อม</h1>{showAll && <Link className="ghost-button" href="/admin?queue=all">ดูใบงานทั้งหมด</Link>}</header>
     <section className="surface">
       <h2>จำนวนใบงานตามสถานะ</h2>
       {counts.size ? <dl className="job-facts">{Array.from(counts, ([status, count]) =>

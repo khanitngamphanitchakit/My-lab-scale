@@ -4,10 +4,16 @@ import Image from "next/image";
 import { RepairForm } from "./form";
 import { QuotationPanel, QuotationProvider } from "./quotation-panel";
 import { newQuotation, emptyLine } from "./quotation";
+<<<<<<< HEAD
 import { canEditQuotation } from "./permissions";
 import { approvedStatus, cancelledStatus, jobNumber, stageOf, workflow } from "./model";
 import { QuoteDecision } from "./quote-decision";
 import { canDecideQuotation, canWork, canSet, canManageIntake, correctionTargets, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
+=======
+import { canOpenJob, hasAccess } from "./permissions";
+import { jobNumber, stageOf, workflow } from "./model";
+import { canWork, canSet, canManageIntake, correctionTargets, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
+>>>>>>> 017ea35f0922e0d89d9fbd3d407ac61616ed0ff2
 import { IntakeEditor } from "./intake-editor";
 import { JobQueue } from "./job-queue";
 import { CustomerReview } from "./customer-review";
@@ -49,8 +55,12 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const detail = Number.isSafeInteger(id) && id > 0 ? await readJob(id) : null;
     if (!detail) return <section className="repair-work"><PageHead title="ไม่พบใบงานนี้" lead="ใบงานอาจถูกลบหรือเลขใบงานไม่ถูกต้อง" /></section>;
     const { job, entries, photos, revisions } = detail;
+<<<<<<< HEAD
     const decided = entries.find(entry => entry.status === approvedStatus || entry.status === cancelledStatus);
     const inspectionOnly = decided?.status === cancelledStatus ? decided : undefined;
+=======
+    if (!canOpenJob(actor,job.status)) return <section className="repair-work"><PageHead title="ไม่มีสิทธิ์เปิดใบงานนี้" lead="เลือกใบงานจากเมนูที่ได้รับอนุญาต" /></section>;
+>>>>>>> 017ea35f0922e0d89d9fbd3d407ac61616ed0ff2
     if (filter === "billing" && canSet(actor, invoicedStatus)) return <section className="repair-work">
       <PageHead title={`${inspectionOnly ? "ออกบิลค่าตรวจเช็ค" : "ออกบิล"} · ${jobNumber(id)}`} lead={`${job.customer} · ${job.equipment}`} back={false}>
         <Link className="ghost-button" href="/admin?queue=billing">กลับไปคิวออกบิล</Link>
@@ -98,22 +108,30 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         </dl>
       </article>
 
+<<<<<<< HEAD
       {quotationMenu ? <QuotationPanel job={id} editable={canEditQuotation(actor)} intakeNote={first.note} decision={decision} /> : <>
+=======
+      {quotationMenu ? <QuotationPanel job={id} actor={actor} /> : <>
+>>>>>>> 017ea35f0922e0d89d9fbd3d407ac61616ed0ff2
       {!customerReview && canManageIntake(actor) && <IntakeEditor key={job.id} job={job}
-        open={editIntake} note={first.note} reference={first.reference ?? ""} />}
+        open={editIntake} editable={hasAccess(actor,"editIntake")} deletable={hasAccess(actor,"deleteJob")} note={first.note} reference={first.reference ?? ""} />}
 
-      {actor.owner && <nav className="job-views" aria-label="ข้อมูลใบงาน">
+      {hasAccess(actor,"review") && <nav className="job-views" aria-label="ข้อมูลใบงาน">
         <Link href={`/admin?job=${id}`} aria-current={!customerReview ? "page" : undefined}>บันทึกภายใน</Link>
         <Link href={`/admin?job=${id}&view=review`} aria-current={customerReview ? "page" : undefined}>ข้อมูลสำหรับลูกค้า</Link>
       </nav>}
 
       {customerReview ? <div className="surface">
-        <CustomerReview key={`${id}-${revisions[0]?.id ?? 0}`} job={id} source={latest.id}
-          internalStatus={job.status} revisions={revisions} photos={photos.map((photo, i) => ({
+        <CustomerReview key={`${id}-${revisions[0]?.id ?? 0}`} editable={actor.owner} job={id} source={latest.id}
+          internalStatus={job.status} revisions={actor.owner ? revisions : revisions.filter(r => r.state === "approved")} photos={photos.map((photo, i) => ({
             id: photo.id, label: `รูปที่ ${i + 1} · ${entries.find(entry => entry.id === photo.update_id)?.status ?? ""}`,
           }))} />
       </div> : <div className="job-layout">
+<<<<<<< HEAD
         <QuotationPanel job={id} editable={canEditQuotation(actor)} intakeNote={first.note} decision={decision} />
+=======
+        <QuotationPanel job={id} actor={actor} />
+>>>>>>> 017ea35f0922e0d89d9fbd3d407ac61616ed0ff2
         <div className="job-main">
           <section className="surface" id="history">
             <div className="surface-head"><div><h2>ประวัติงานซ่อม</h2><p>บันทึกทั้งหมด {entries.length} รายการ เรียงจากล่าสุด</p></div></div>
@@ -139,7 +157,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
               ? <RepairForm actor={actor} key={latest.id} job={id} latest={latest.id} status={job.status} />
               : <p className="info-note">ใบงานอยู่ในสถานะ “{job.status}” ผู้รับผิดชอบขั้นตอนนี้จะเป็นผู้บันทึกสถานะถัดไป</p>}
           </section>
-          {actor.roles.includes("manager") && correctionTargets(job.status).length > 0 && <section className="surface">
+          {hasAccess(actor,"rollback") && correctionTargets(job.status).length > 0 && <section className="surface">
             <h2>ย้อนสถานะกรณีพิเศษ</h2>
             <RepairForm key={latest.id} correction actor={actor} job={id} latest={latest.id} status={job.status} />
           </section>}

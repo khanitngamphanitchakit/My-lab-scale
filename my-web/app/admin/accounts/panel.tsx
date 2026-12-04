@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { listStaff } from "./staff";
 import { manageStaff } from "./actions";
-import { legacyStaffId, roleNames, type Role } from "../repairs/permissions";
+import { legacyStaffId, roleNames } from "../repairs/permissions";
+import { AccessFields } from "./access-fields";
 import "../repairs/workspace.css";
 
 type Account = Awaited<ReturnType<typeof listStaff>>[number];
@@ -16,23 +17,21 @@ function Fields({ account }: {account?: Account}) {
       autoCapitalize="none" readOnly={keepId} defaultValue={keepId ? account.username : ""} /></label>
     <label>{account?.active && !shared ? "รหัสผ่านใหม่ (เว้นว่างเพื่อใช้รหัสเดิม)" : "ตั้งรหัสผ่านส่วนตัว (อย่างน้อย 8 ตัวอักษร)"}
       <input type="password" name="password" minLength={8} maxLength={256} autoComplete="new-password" required={!account?.active || shared} /></label>
-    <fieldset className="staff-roles"><legend>หน้าที่ของพนักงาน</legend>
-      {Object.entries(roleNames).map(([id,label]) => <label key={id}><input type="checkbox" name="roles" value={id}
-        defaultChecked={account?.roles.includes(id as Role)} /> {label}</label>)}</fieldset>
+    <AccessFields initialRoles={account?.roles ?? []} access={account?.access ?? {}} />
     <div className="job-actions"><button name="intent" value={account ? "save" : "create"} className="button">
       {shared ? "เปลี่ยนเป็นบัญชีพนักงาน" : account ? "บันทึกบัญชี" : "สร้างบัญชี"}</button>
       {account?.active && <button formNoValidate name="intent" value="disable" className="repair-link">ระงับการใช้งาน</button>}
     </div></fieldset></form>;
 }
 
-export async function AccountsPanel({ result, edit }: { result?: string; edit?: string }) {
+export async function AccountsPanel({ result, edit, editable }: { result?: string; edit?: string; editable: boolean }) {
   const staff = await listStaff();
   const selected = staff.find(account => account.username === edit);
   const creating = edit === "+";
   return <section className="accounts-page">
     <header className="accounts-head">
-      <div><h1>จัดการพนักงาน</h1><p>เพิ่มบัญชี กำหนดแผนก และปิดใช้งานบัญชีของคนที่ลาออก</p></div>
-      <Link className="button" href="/admin?view=accounts&edit=%2B#staff-editor">+ เพิ่มพนักงาน</Link>
+      <div><h1>{editable ? "จัดการพนักงาน" : "รายชื่อพนักงาน"}</h1>{editable && <p>เพิ่มบัญชี กำหนดแผนก และเลือกสิทธิ์เมนูและปุ่มของแต่ละคน</p>}</div>
+      {editable && <Link className="button" href="/admin?view=accounts&edit=%2B#staff-editor">+ เพิ่มพนักงาน</Link>}
     </header>
     {result && <p className="account-feedback" role="status">{result === "saved" ? "บันทึกบัญชีแล้ว" : result === "conflict"
       ? "อีเมลหรือชื่อผู้ใช้ซ้ำ หรือบัญชีนี้ต้องตั้งรหัสผ่านใหม่"
@@ -47,15 +46,15 @@ export async function AccountsPanel({ result, edit }: { result?: string; edit?: 
           <th scope="row">{account.displayName || account.username}</th>
           <td>{account.username}</td>
           <td><div className="staff-departments">{account.roles.map(role => <span className="staff-chip" key={role}>{roleNames[role]}</span>)}</div></td>
-          <td>—</td>
+          <td>{Object.keys(account.access).length ? "กำหนดรายบุคคล" : "ตามแผนก"}</td>
           <td><span className={account.active ? "staff-chip" : "staff-chip inactive"}>{account.active ? "ใช้งานอยู่" : "ปิดใช้งาน"}</span></td>
-          <td><Link className="staff-edit-link" aria-label={`แก้ไขบัญชี ${account.displayName || account.username}`}
-            href={`/admin?view=accounts&edit=${encodeURIComponent(account.username)}#staff-editor`}>แก้ไข</Link></td>
+          <td>{editable && <Link className="staff-edit-link" aria-label={`แก้ไขบัญชี ${account.displayName || account.username}`}
+            href={`/admin?view=accounts&edit=${encodeURIComponent(account.username)}#staff-editor`}>แก้ไข</Link>}</td>
         </tr>)}
       </tbody>
     </table></div>
     <p className="accounts-note">บัญชีที่ปิดใช้งานแล้วยังมีชื่อในประวัติของ Job เดิม และเข้าสู่ระบบไม่ได้</p>
-    {(creating || selected) && <section className="account-editor" id="staff-editor">
+    {editable && (creating || selected) && <section className="account-editor" id="staff-editor">
       <div className="accounts-head"><h2>{creating ? "เพิ่มพนักงาน" : "แก้ไขบัญชีพนักงาน"}</h2>
         <Link className="staff-edit-link" href="/admin?view=accounts">ปิดฟอร์ม</Link></div>
       <Fields key={edit} account={selected} />

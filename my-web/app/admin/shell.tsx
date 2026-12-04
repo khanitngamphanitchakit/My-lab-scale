@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { logout } from "./actions";
-import { canEditQuotation, canSet, canManageIntake, canViewBilling, canViewOverview, matchesQueue, roleNames, type Operator, type QueueFilter } from "./repairs/permissions";
+import { canSet, canManageIntake, canViewOverview, hasAccess, matchesQueue, roleNames, type Operator, type QueueFilter } from "./repairs/permissions";
 import type { RepairJob } from "./repairs/store";
 import "./shell.css";
 
@@ -29,19 +29,16 @@ export function AdminShell({ actor, jobs, section, children }: {
         <Image src="/logo.png" alt="My Lab Scale" width={92} height={36} />
       </Link>
       {canSet(actor, "รับเครื่องแล้ว") && <Link href="/admin?job=new" className="shell-create">+ รับเครื่องใหม่</Link>}
-      {canEditQuotation(actor) && <Link href="/admin?queue=quotation" className="shell-create" aria-current={section === "quotation" ? "page" : undefined}>+ ออกใบเสนอราคา</Link>}
+      {hasAccess(actor,"quotation") && <Link href="/admin?queue=quotation" className="shell-create" aria-current={section === "quotation" ? "page" : undefined}>+ ออกใบเสนอราคา</Link>}
       <nav className="shell-queues" aria-label="คิวงานซ่อม">
         {canViewOverview(actor) && <Link href="/admin?view=overview" aria-current={section === "overview" ? "page" : undefined}>ภาพรวมงานซ่อม</Link>}
-        {queues.filter(({ id }) => {
-          if (id === "billing") return canViewBilling(actor);
-          return id !== "mine" || actor.owner || actor.roles.some(role => role !== "manager");
-        }).map(({ id, label }) => <Link key={id} href={`/admin?queue=${id}`} aria-current={id === section ? "page" : undefined}>
+        {queues.filter(({ id }) => hasAccess(actor,id)).map(({ id, label }) => <Link key={id} href={`/admin?queue=${id}`} aria-current={id === section ? "page" : undefined}>
           <span>{id === "all" && canManageIntake(actor) ? "จัดการใบงานทั้งหมด" : label}</span><span>{jobs.filter(job => matchesQueue(actor, job.status, id)).length}</span>
         </Link>)}
       </nav>
       <nav aria-label="บัญชี">
-        {actor.owner && <Link href="/admin?view=accounts" aria-current={section === "accounts" ? "page" : undefined}>จัดการพนักงาน</Link>}
-        <Link href="/admin?view=profile" aria-current={section === "profile" ? "page" : undefined}>บัญชีของฉัน</Link>
+        {hasAccess(actor,"accounts") && <Link href="/admin?view=accounts" aria-current={section === "accounts" ? "page" : undefined}>{actor.owner ? "จัดการพนักงาน" : "รายชื่อพนักงาน"}</Link>}
+        {hasAccess(actor,"profile") && <Link href="/admin?view=profile" aria-current={section === "profile" ? "page" : undefined}>บัญชีของฉัน</Link>}
       </nav>
       <div className="shell-user">
         <span className="shell-who"><strong>{actor.displayName || actor.username}</strong><small>{roleLabel}</small></span>

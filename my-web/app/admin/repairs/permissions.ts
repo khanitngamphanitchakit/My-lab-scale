@@ -6,7 +6,37 @@ export const roleNames = {
   manager: "ผู้จัดการ",
 };
 export type Role = keyof typeof roleNames;
-export type Operator = { username: string; displayName?: string; owner: boolean; roles: Role[] };
+export const menuLabels = {
+  mine: "หน้าที่ของฉัน", all: "งานทั้งหมด", closed: "ปิดแล้ว", overview: "ภาพรวมงานซ่อม",
+  quotation: "ออกใบเสนอราคา", billing: "ออกบิล", profile: "บัญชีของฉัน", accounts: "ดูรายชื่อพนักงาน",
+  review: "ข้อมูลสำหรับลูกค้าในใบงาน",
+};
+export const actionLabels = {
+  intake: "รับเครื่องใหม่", editIntake: "แก้ไขข้อมูลรับเครื่อง", deleteJob: "ลบใบงาน",
+  editQuote: "จัดทำและบันทึกใบเสนอราคา", exportQuote: "ดาวน์โหลดใบเสนอราคา Excel", printQuote: "พิมพ์ใบเสนอราคา",
+  invoice: "บันทึกการออกบิล", updateJob: "บันทึกสถานะตามขั้นตอนของแผนก", handoff: "ส่งต่อขั้นตอน",
+  photos: "ถ่ายรูปและแนบรูป", rollback: "ย้อนสถานะกรณีพิเศษ",
+};
+export type AccessKey = keyof typeof menuLabels | keyof typeof actionLabels;
+export type AccessOverrides = Partial<Record<AccessKey, boolean>>;
+export type Operator = { username: string; displayName?: string; owner: boolean; roles: Role[]; access?: AccessOverrides };
+
+export function hasAccess(actor: Operator, key: AccessKey): boolean {
+  if (actor.owner) return true;
+  const override = actor.access?.[key];
+  if (override !== undefined) return override;
+  switch (key) {
+    case "mine": return actor.roles.some(role => role !== "manager");
+    case "overview": case "rollback": return actor.roles.includes("manager");
+    case "editIntake": case "deleteJob": return actor.roles.includes("cs");
+    case "intake": return actor.roles.some(role => role === "cs" || role === "technician");
+    case "quotation": case "editQuote": case "exportQuote": return actor.roles.some(role => ["cs","technician","sales"].includes(role));
+    case "billing": return actor.roles.some(role => role === "technician" || role === "finance");
+    case "invoice": return actor.roles.includes("finance");
+    case "accounts": case "review": return false;
+    default: return true;
+  }
+}
 
 // Earlier releases used the eight department names as shared account IDs.
 export function legacyStaffId(username: string) {
@@ -14,7 +44,7 @@ export function legacyStaffId(username: string) {
 }
 
 export function canViewOverview(actor: Operator) {
-  return actor.owner || actor.roles.includes("manager");
+  return hasAccess(actor, "overview");
 }
 
 export function correctionTargets(current: string) {
@@ -36,15 +66,17 @@ export const handoffAfter = ["รับเครื่องแล้ว","อ�
 export const waitingStatus = (index: number) => "รอเริ่มขั้นตอน " + workflow[index].title;
 
 export function canSet(actor: Operator, status: string) {
+  if (status === "รับเครื่องแล้ว") return hasAccess(actor, "intake");
+  if (status === invoicedStatus) return hasAccess(actor, "invoice");
   return (rights[status] ?? []).some(role => actor.owner || actor.roles.includes(role));
 }
 
 export function canManageIntake(actor: Operator) {
-  return actor.owner || actor.roles.includes("cs");
+  return hasAccess(actor, "editIntake") || hasAccess(actor, "deleteJob");
 }
 
 export function canEditQuotation(actor: Operator) {
-  return actor.owner || actor.roles.some(role => ["cs", "technician", "sales"].includes(role));
+  return hasAccess(actor, "editQuote");
 }
 export function canDecideQuotation(actor: Operator, current: string) {
   const statuses = availableStatuses(actor, current);
@@ -63,34 +95,43 @@ export function availableStatuses(actor: Operator, current: string) {
   } else if (stage === workflow[3]) {
     turn = ["ทดสอบหลังซ่อม","ผ่าน QC"].includes(current) ? ["qc"] : ["technician"];
   }
-  return stage.options.filter(status => rights[status]?.some(role => actor.roles.includes(role) && turn.includes(role)));
+  return stage.options.filter(status => {
+    if (status === invoicedStatus || status === "รับเครื่องแล้ว") return canSet(actor,status);
+    return rights[status]?.some(role => actor.roles.includes(role) && turn.includes(role));
+  });
 }
 export function canWork(actor: Operator, current: string) {
-  return actor.owner || availableStatuses(actor,current).length > 0;
+  return actor.owner || (hasAccess(actor,"updateJob") && availableStatuses(actor,current).length > 0);
 }
 
 export function canRecordEstimate(actor: Operator, current: string, target: string) {
-  if (stageOf(target) === workflow[0]) return false;
-  if (actor.owner) return rights[target]?.includes("technician") ?? false;
+  if (stageOf(target) === workflow[0] || !rights[target]?.includes("technician")) return false;
+  if (actor.owner) return true;
   return actor.roles.includes("technician") &&
     availableStatuses({ ...actor, roles: ["technician"] }, current).includes(target);
 }
 
 export const invoicedStatus = "ออกใบแจ้งหนี้แล้ว";
 export function canViewBilling(actor: Operator) {
-  return actor.roles.includes("technician") || canSet(actor, invoicedStatus);
+  return hasAccess(actor, "billing");
 }
 
 export type QueueFilter = "mine" | "all" | "quotation" | "billing" | "closed";
 
 export function matchesQueue(actor: Operator, status: string, filter: QueueFilter) {
   switch (filter) {
-    case "mine": return status !== "ปิดงานแล้ว" && canWork(actor, status);
-    case "quotation": return canEditQuotation(actor);
+    case "mine": return status !== "ปิดงานแล้ว" && (actor.owner || availableStatuses(actor,status).length > 0);
+    case "quotation": return hasAccess(actor, "quotation");
     case "billing": return status === waitingStatus(6) && canViewBilling(actor);
     case "closed": return status === "ปิดงานแล้ว";
     case "all": return true;
   }
+}
+
+export function canOpenJob(actor: Operator, status: string) {
+  return hasAccess(actor,"all") || hasAccess(actor,"overview") || hasAccess(actor,"quotation") ||
+    (hasAccess(actor,"mine") && matchesQueue(actor,status,"mine")) ||
+    (hasAccess(actor,"closed") && matchesQueue(actor,status,"closed")) || matchesQueue(actor,status,"billing");
 }
 
 export function visibleStage(actor: Operator, stage: (typeof workflow)[number]) {

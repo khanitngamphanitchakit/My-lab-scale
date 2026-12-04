@@ -131,6 +131,8 @@
 }
 
 .staff-fields { margin-top: .8rem; }
+.repair-form .staff-access { grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); }
+.staff-access legend { margin-bottom: .5rem; font-weight: 600; }
 .repair-form .staff-roles { display: grid; grid-template-columns: repeat(auto-fit,minmax(9rem,1fr)); gap: .5rem; }
 .repair-form .staff-roles label, .repair-form .handoff-option { display: flex; align-items: center; gap: .45rem; }
 .repair-form .staff-roles input[type=checkbox], .repair-form .handoff-option input[type=checkbox] { width: 1rem; height: 1rem; }

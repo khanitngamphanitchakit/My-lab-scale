@@ -1,6 +1,7 @@
 import "server-only";
 import { database, makePasswordRecord, verifyPasswordRecord } from "../../../lib/admin-db.mjs";
-import { legacyStaffId, roleNames, type Role } from "../repairs/permissions";
+import { legacyStaffId, roleNames, type AccessOverrides, type Operator, type Role } from "../repairs/permissions";
+import type { Transaction } from "@libsql/client";
 
 let ready: Promise<unknown> | undefined;
 async function staffDB() {
@@ -12,6 +13,9 @@ async function staffDB() {
     `CREATE TABLE IF NOT EXISTS staff_profiles (
       username TEXT PRIMARY KEY COLLATE NOCASE REFERENCES staff_accounts(username) ON UPDATE CASCADE,
       display_name TEXT NOT NULL)`,
+    `CREATE TABLE IF NOT EXISTS staff_access (
+      username TEXT PRIMARY KEY COLLATE NOCASE REFERENCES staff_accounts(username) ON UPDATE CASCADE,
+      overrides TEXT NOT NULL)`,
   ], "write").catch(error => { ready = undefined; throw error; });
   await ready;
   return db;
@@ -22,10 +26,10 @@ function parseRoles(raw: unknown): Role[] {
 }
 export async function listStaff() {
   const db = await staffDB();
-  const {rows} = await db.execute(`SELECT a.username,a.roles,a.active,p.display_name FROM staff_accounts a
-    LEFT JOIN staff_profiles p ON p.username=a.username ORDER BY a.username`);
+  const {rows} = await db.execute(`SELECT a.username,a.roles,a.active,p.display_name,x.overrides FROM staff_accounts a
+    LEFT JOIN staff_profiles p ON p.username=a.username LEFT JOIN staff_access x ON x.username=a.username ORDER BY a.username`);
   return rows.map(row => ({username: String(row.username), displayName: String(row.display_name ?? ""),
-    roles: parseRoles(row.roles), active: !!row.active})).filter(a => a.active || !legacyStaffId(a.username));
+    roles: parseRoles(row.roles), access: JSON.parse(String(row.overrides ?? "{}")) as AccessOverrides, active: !!row.active})).filter(a => a.active || !legacyStaffId(a.username));
 }
 export async function staffLogin(username: string, password: string) {
   if (legacyStaffId(username)) return null;
@@ -36,11 +40,18 @@ export async function staffLogin(username: string, password: string) {
 export async function staffIdentity(username: string, credential: string) {
   if (legacyStaffId(username)) return null;
   const db = await staffDB();
-  const {rows} = await db.execute({sql:`SELECT a.roles,p.display_name FROM staff_accounts a
-    LEFT JOIN staff_profiles p ON p.username=a.username WHERE a.username=? AND a.active=1 AND a.salt=?`,args:[username,credential]});
-  return rows.length ? {roles: parseRoles(rows[0].roles), displayName: String(rows[0].display_name ?? username)} : null;
+  const {rows} = await db.execute({sql:`SELECT a.roles,p.display_name,x.overrides FROM staff_accounts a
+    LEFT JOIN staff_profiles p ON p.username=a.username LEFT JOIN staff_access x ON x.username=a.username
+    WHERE a.username=? AND a.active=1 AND a.salt=?`,args:[username,credential]});
+  return rows.length ? {roles: parseRoles(rows[0].roles), access: JSON.parse(String(rows[0].overrides ?? "{}")) as AccessOverrides, displayName: String(rows[0].display_name ?? username)} : null;
 }
-export async function writeStaff(username: string, name: string, roles: Role[], password: string, previous: string) {
+export async function refreshOperator(tx: Transaction, actor: Operator): Promise<Operator | null> {
+  if (actor.owner) return actor;
+  const {rows} = await tx.execute({sql:`SELECT a.roles,x.overrides FROM staff_accounts a
+    LEFT JOIN staff_access x ON x.username=a.username WHERE a.username=? AND a.active=1`,args:[actor.username]});
+  return rows.length ? {...actor, roles:parseRoles(rows[0].roles), access:JSON.parse(String(rows[0].overrides ?? "{}"))} : null;
+}
+export async function writeStaff(username: string, name: string, roles: Role[], password: string, previous: string, access?: AccessOverrides) {
   const db = await staffDB();
   const record = password ? await makePasswordRecord(password) : null;
   const tx = await db.transaction("write");
@@ -63,6 +74,8 @@ export async function writeStaff(username: string, name: string, roles: Role[], 
     }
     await tx.execute({sql:`INSERT INTO staff_profiles(username,display_name) VALUES (?,?)
       ON CONFLICT(username) DO UPDATE SET display_name=excluded.display_name`,args:[username,name]});
+    if (access !== undefined) await tx.execute({sql:`INSERT INTO staff_access(username,overrides) VALUES (?,?)
+      ON CONFLICT(username) DO UPDATE SET overrides=excluded.overrides`,args:[username,JSON.stringify(access)]});
     await tx.commit();
     return true;
   } finally { tx.close(); }

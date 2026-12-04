@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { canSet, canWork, type Operator, type QueueFilter, type Role } from "./permissions";
+import { canSet, hasAccess, matchesQueue, type Operator, type QueueFilter, type Role } from "./permissions";
 import { jobNumber, stageOf, workflow } from "./model";
 import type { RepairJob } from "./store";
 import { DeleteJobForm } from "./intake-editor";
@@ -37,7 +37,7 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
   const item = selected === null ? undefined : menu[selected];
   const stage = item && workflow[item.stage];
   const forItem = (job: RepairJob, duty: typeof menu[number]) => stageOf(job.status) === workflow[duty.stage] &&
-    (!duty.role || canWork({ ...actor, roles: [duty.role] }, job.status));
+    (!duty.role || matchesQueue({ ...actor, roles: [duty.role] }, job.status, "mine"));
   const term = query.trim().toLowerCase();
   const queue = jobs;
   const visible = queue.filter(job => (!item || forItem(job, item)) &&
@@ -67,8 +67,8 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
           <td>{job.customer}</td><td><span className="repair-status">{job.status}</span></td>
           <td><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>
           {manage && <td><div className="page-actions">
-            <Link className="ghost-button" aria-label={`แก้ไขใบงาน ${jobNumber(job.id)}`} href={`/admin?job=${job.id}&view=editJob#intake-editor`}>แก้ไข</Link>
-            <DeleteJobForm job={job} />
+            {hasAccess(actor,"editIntake") && <Link className="ghost-button" aria-label={`แก้ไขใบงาน ${jobNumber(job.id)}`} href={`/admin?job=${job.id}&view=editJob#intake-editor`}>แก้ไข</Link>}
+            {hasAccess(actor,"deleteJob") && <DeleteJobForm job={job} />}
           </div></td>}
         </tr>)}</tbody>
       </table></div> : <div className="queue-empty">
