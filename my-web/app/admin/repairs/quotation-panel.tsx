@@ -119,7 +119,9 @@ export function QuotationPanel({job, editable}: {job:number; editable:boolean}) 
     <div className="surface-head"><h2>ใบเสนอราคา</h2></div>
     <div className={editable ? "quote-layout quote-layout-editable" : "quote-layout"}>
     {editable ? <fieldset className="quote-editor" disabled={busy}>
-      <details><summary>ข้อมูลลูกค้าและเอกสาร</summary>{fields(contactFields)}{fields(documentFields)}</details>
+      <h3>ข้อมูลลูกค้าและเอกสาร</h3>
+      {fields(contactFields)}
+      {fields(documentFields)}
       <h3>รายการซ่อม</h3>
       <p>สำหรับค่าแรงหรือค่าบริการ ให้ใส่จำนวน 0 แล้วกรอกราคาทั้งรายการ ช่องจำนวนบนใบเสนอราคาจะว่าง</p>
       {quote.lines.map((line,index) => <fieldset key={index} className="quote-line"><legend>รายการที่ {index+1}</legend>
