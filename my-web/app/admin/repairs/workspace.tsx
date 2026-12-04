@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import { RepairForm } from "./form";
 import { QuotationPanel, QuotationProvider } from "./quotation-panel";
-import { newQuotation, emptyLine } from "./quotation";
 import { canOpenJob, hasAccess } from "./permissions";
 import { approvedStatus, cancelledStatus, jobNumber, stageOf, workflow } from "./model";
 import { QuoteDecision } from "./quote-decision";
@@ -11,7 +10,7 @@ import { canAssessCharge, canDecideQuotation, canSet, canManageIntake, invoicedS
 import { IntakeEditor } from "./intake-editor";
 import { JobQueue } from "./job-queue";
 import { CustomerReview } from "./customer-review";
-import { readJob, type RepairJob } from "./store";
+import { jobQuotation, readJob, type RepairJob } from "./store";
 import { Icon } from "../shell";
 import "./workspace.css";
 
@@ -68,15 +67,10 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const waiting = job.status.startsWith("รอเริ่มขั้นตอน");
     const tone = closed ? "done" : waiting ? "waiting" : "active";
     const latest = entries[0];
-    const estimate = entries.find(entry => entry.amount_satang !== null);
-    const quotation = detail.quotation ?? {version:0, quote:newQuotation(job.customer,"QT-"+jobNumber(id),
-      new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok"}).format(new Date()))};
-    if (!detail.quotation && estimate && estimate.amount_satang !== null) {
-      quotation.quote.lines.push({...emptyLine(), description:estimate.note, price:(estimate.amount_satang / 100).toFixed(2), vatEnabled:true});
-    }
+    const quotation = jobQuotation(detail);
 
-    const decision = canAssessCharge(actor, job.status) ? <QuoteDecision step="assess" job={id} latest={latest.id} />
-      : canDecideQuotation(actor, job.status) ? <QuoteDecision step="customer" job={id} latest={latest.id} /> : undefined;
+    const decision = canDecideQuotation(actor, job.status) ? <QuoteDecision step="customer" job={id} latest={latest.id} allowApprove={hasAccess(actor,"handoff")} />
+      : canAssessCharge(actor, job.status) ? <QuoteDecision step="assess" job={id} latest={latest.id} /> : undefined;
 
     return <QuotationProvider key={id} initial={quotation}><section className="repair-work">
       {quotationMenu ? <PageHead title="ออกใบเสนอราคา" lead={`เลข Job ${jobNumber(id)}`} back={false}>
