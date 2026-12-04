@@ -114,7 +114,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         <QuotationPanel job={id} actor={actor} intakeNote={first.note} decision={decision} />
         {actor.owner && history}
       </> : <>
-      {!customerReview && canManageIntake(actor) && <IntakeEditor key={job.id} job={job}
+      {!customerReview && (hasAccess(actor,"editIntake") || hasAccess(actor,"deleteJob")) && <IntakeEditor key={job.id} job={job}
         open={editIntake} editable={hasAccess(actor,"editIntake")} deletable={hasAccess(actor,"deleteJob")} note={first.note} reference={first.reference ?? ""} />}
 
       {hasAccess(actor,"review") && <nav className="job-views" aria-label="ข้อมูลใบงาน">
