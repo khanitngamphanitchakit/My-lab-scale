@@ -2,7 +2,7 @@ import "server-only";
 import { database } from "../../../lib/admin-db.mjs";
 import { allowedChange, canManageIntake, canRecordEstimate, correctionTargets, handoffAfter, waitingStatus, type Operator } from "./permissions";
 import { billingStage, cancelledStatus, jobNumber, workflow } from "./model";
-import { calculateQuote, newQuotation, type Quotation, type QuoteVersion } from "./quotation";
+import { calculateQuote, isNoCharge, newQuotation, type Quotation, type QuoteVersion } from "./quotation";
 import { canEditQuotation } from "./permissions";
 import type { Transaction } from "@libsql/client";
 
@@ -265,12 +265,23 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     for (const image of input.photos) {
       await tx.execute({sql: "INSERT INTO repair_photos(update_id,image) VALUES (?,?)", args: [Number(entry.lastInsertRowid),image]});
     }
+    // Free and warranty jobs have nothing to bill, so delivery hands straight over to closing.
+    let target = nextStage;
+    if (handoff && !cancelled && nextStage === billingStage) {
+      let quote = input.quotation?.quote;
+      if (!quote) {
+        const saved = await tx.execute({sql:"SELECT contents FROM repair_quotations WHERE job_id=?", args:[jobId]});
+        if (saved.rows.length) quote = JSON.parse(String(saved.rows[0].contents)) as Quotation;
+      }
+      if (quote && isNoCharge(quote)) target = billingStage + 1;
+    }
     if (handoff || cancelled || nextStage === 1) {
-      const handoffNote = nextStage === 1 ? "ส่งงานให้ช่างเทคนิคตรวจอาการ"
-        : cancelled ? "ลูกค้ายกเลิกการซ่อม ส่งให้ " + workflow[nextStage].role + " ออกบิลค่าตรวจเช็ค"
-        : "ส่งงานให้ " + workflow[nextStage].role;
+      const handoffNote = target === 1 ? "ส่งงานให้ช่างเทคนิคตรวจอาการ"
+        : cancelled ? "ลูกค้ายกเลิกการซ่อม ส่งให้ " + workflow[target].role + " ออกบิลค่าตรวจเช็ค"
+        : target !== nextStage ? "งานไม่มีค่าใช้จ่าย ไม่ต้องออกบิล ส่งให้ " + workflow[target].role + " ปิดงาน"
+        : "ส่งงานให้ " + workflow[target].role;
       const next = await tx.execute({sql:"INSERT INTO repair_updates(job_id,request_key,status,note) VALUES (?,?,?,?)",
-        args:[jobId,input.key + ":next",waitingStatus(nextStage),handoffNote]});
+        args:[jobId,input.key + ":next",waitingStatus(target),handoffNote]});
       await tx.execute({sql:auditSql,args:[Number(next.lastInsertRowid),actor.username,roles]});
     }
     await tx.commit();
