@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { recordQuoteDecision } from "./actions";
 import { useQuoteDraft } from "./quotation-panel";
 import { awaitingQuoteDecision } from "./permissions";
-import { money } from "./quotation";
 import type { RepairJob } from "./store";
 
 export function QuoteDecision({job}: {job: RepairJob}) {
