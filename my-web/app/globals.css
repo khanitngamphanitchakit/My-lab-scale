@@ -65,10 +65,18 @@ a { color: inherit; }
 .button:hover { background: #ff9242; }
 .hero .button:focus-visible { outline-color: white; }
 
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .hero .button { transition: transform 180ms ease; }
-  .hero .button:hover { transform: translateY(-3px); }
-  .hero .button:active { transform: translateY(0); }
+.hero .button:hover {
+  box-shadow: 0 8px 16px #081a3680;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero .button {
+    transition: transform 180ms ease, box-shadow 180ms ease;
+  }
+
+  .hero .button:hover:not(:active) {
+    transform: translateY(-8px);
+  }
 }
 
 .print {
