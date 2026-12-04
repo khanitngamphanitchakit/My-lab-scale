@@ -7,7 +7,7 @@ import { newQuotation, emptyLine } from "./quotation";
 import { canOpenJob, hasAccess } from "./permissions";
 import { approvedStatus, cancelledStatus, jobNumber, stageOf, workflow } from "./model";
 import { QuoteDecision } from "./quote-decision";
-import { canAssessCharge, canDecideQuotation, correctionTargets, canSet, canManageIntake, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
+import { canAssessCharge, canDecideQuotation, canSet, canManageIntake, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
 import { IntakeEditor } from "./intake-editor";
 import { JobQueue } from "./job-queue";
 import { CustomerReview } from "./customer-review";
@@ -133,29 +133,11 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
           internalStatus={job.status} revisions={actor.owner ? revisions : revisions.filter(r => r.state === "approved")} photos={photos.map((photo, i) => ({
             id: photo.id, label: `รูปที่ ${i + 1} · ${entries.find(entry => entry.id === photo.update_id)?.status ?? ""}`,
           }))} />
-      </div> : <div className={actor.owner ? "job-layout job-layout-side" : "job-layout"}>
+      </div> : <div className="job-layout">
         <QuotationPanel job={id} actor={actor} intakeNote={first.note} decision={decision} />
         <div className="job-main">
           {history}
         </div>
-        {/* Status tools are for the administrator only; staff work through the quotation and billing menus. */}
-        {actor.owner && <aside className="job-side">
-          <section className="surface update-card">
-            <h2>อัปเดตสถานะ</h2>
-            <p className="surface-lead">เลือกสถานะของขั้นตอนนี้แล้วบันทึกผลการดำเนินงาน</p>
-            <RepairForm actor={actor} key={latest.id} job={id} latest={latest.id} status={job.status} />
-          </section>
-          {correctionTargets(job.status).length > 0 && <section className="surface">
-            <h2>ย้อนสถานะกรณีพิเศษ</h2>
-            <RepairForm key={latest.id} correction actor={actor} job={id} latest={latest.id} status={job.status} />
-          </section>}
-          <section className="surface latest-card">
-            <h2><Icon d={icons.history} size={18} />การอัปเดตล่าสุด</h2>
-            <p><strong>เปลี่ยนสถานะเป็น “{latest.status}”</strong></p>
-            <small>{latest.username ?? "ระบบ"} • {stamp(latest.created_at)}</small>
-            <a className="text-link" href="#history">ดูประวัติทั้งหมด</a>
-          </section>
-        </aside>}
 
       </div>}
       </>}
