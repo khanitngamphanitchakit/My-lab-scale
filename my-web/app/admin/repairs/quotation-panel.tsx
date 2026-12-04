@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { recordQuotation } from "./actions";
-import { additionalFields, bahtWords, calculateQuote, contactFields, documentFields, emptyLine, isFlatFee, lineFields, lineHasVat, money, parseQuotation, showsQuoteField, type Quotation, type QuoteLine, type QuoteTextField, type QuoteVersion } from "./quotation";
+import { additionalFields, bahtWords, calculateQuote, contactFields, documentFields, emptyLine, isFlatFee, lineFields, lineHasVat, money, parseQuotation, quotationColumns, quotationCompany, quotationCondition, showsQuoteField, type Quotation, type QuoteLine, type QuoteTextField, type QuoteVersion } from "./quotation";
 import "./quotation.css";
 
 type Draft = {
@@ -42,7 +42,7 @@ function QuoteTable({quote}: {quote: Quotation}) {
   ] as const;
   return <table className="quote-items" aria-label="รายการและยอดรวมใบเสนอราคา">
     <colgroup>{[5,36,7,7,12,8,11,14].map((width,i) => <col key={i} style={{width:width+"%"}} />)}</colgroup>
-    <thead><tr>{["ลำดับ","รายการ","จำนวน","หน่วย","ราคา/หน่วย","ส่วนลด %","ส่วนลดบาท","ราคาสุทธิ"].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
+    <thead><tr>{quotationColumns.map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
     <tbody className="quote-item-rows">{quote.lines.map((line,i) => <tr key={i}>
       <td>{i+1}</td><td>{line.description}<small>{lineHasVat(line,quote) ? "คิด VAT 7%" : "ไม่คิด VAT"}</small></td>
       <td>{isFlatFee(line) ? "" : line.quantity}</td><td>{isFlatFee(line) ? "" : line.unit}</td>
@@ -73,16 +73,14 @@ function QuotePaper({quote}: {quote: Quotation}) {
     <div key={key}><dt>{label}:</dt><dd>{key === "date" ? date : quote[key as keyof Fields]}</dd></div>)}</dl>;
   return <article className="quotation-paper" aria-label="เอกสารใบเสนอราคา">
     <header className="quote-letterhead"><Image src="/logo.png" alt="My Lab Scale" width={115} height={45} unoptimized loading="eager" />
-      <div><strong>บริษัท มาย แล็บ สเกล จำกัด</strong>
-        <p>999/71 หมู่ 1 ตำบลสุรนารี อำเภอเมืองนครราชสีมา จังหวัดนครราชสีมา 30000</p>
-        <p>โทร. 0863243620, 0882553287 · ko0878718915@gmail.com · salesmylabscale@gmail.com</p>
-        <p>เว็บไซต์: www.mylabscale.com · ไลน์: @mylab · เฟซบุ๊ก: มาย แล็บ สเกล · ยูทูป: MLS Official</p>
+      <div><strong>{quotationCompany.name}</strong>
+        {quotationCompany.details.map(text => <p key={text}>{text}</p>)}
       </div></header>
     <h1>ใบเสนอราคา</h1>
     <div className="quote-facts">{facts(contactFields)}{facts(documentFields)}</div>
     <p className="quote-intro">บริษัท มาย แล็บ สเกล จำกัด มีความยินดีเสนอราคาดังรายการต่อไปนี้</p>
     <QuoteTable quote={quote}/>
-    <p className="quote-condition">บริษัทขอสงวนสิทธิ์ในการเปลี่ยนแปลงราคาอันเนื่องมาจากราคาต้นทุนของสินค้าเปลี่ยนโดยไม่จำเป็นต้องแจ้งให้ทราบล่วงหน้า</p>
+    <p className="quote-condition">{quotationCondition}</p>
     <footer className="quote-signatures">
       <div>
         <b>ลูกค้า</b>
@@ -120,12 +118,23 @@ export function QuotationPanel({job, editable}: {job:number; editable:boolean}) 
     change({...quote,lines:quote.lines.map((line,i) => i === index ? {...line,[key]:value} : line)});
   async function save() {
     const raw = JSON.stringify({quote,version});
-    if (!parseQuotation(raw)) {setMessage("กรุณาตรวจชื่อบริษัท เลขที่ วันที่ รายการ จำนวน ราคา และส่วนลด");return;}
+    const snapshot = parseQuotation(raw);
+    if (!snapshot) {setMessage("กรุณาตรวจชื่อบริษัท เลขที่ วันที่ รายการ จำนวน ราคา และส่วนลด");return;}
     setBusy(true);
     try {
-      const error = await recordQuotation(job,raw);
-      if (!error) saved(quote,version+1);
-      setMessage(error || "บันทึกใบเสนอราคาแล้ว");
+      if (dirty || version === 0) {
+        const error = await recordQuotation(job,raw);
+        if (error) { setMessage(error); return; }
+        saved(quote,version+1);
+      }
+      setMessage("กำลังสร้างไฟล์ Excel…");
+      try {
+        const {downloadQuotation} = await import("./quotation-excel");
+        await downloadQuotation(snapshot.quote);
+        setMessage("เริ่มดาวน์โหลดไฟล์ Excel แล้ว");
+      } catch {
+        setMessage("บันทึกใบเสนอราคาแล้ว แต่ดาวน์โหลด Excel ไม่สำเร็จ กรุณากดดาวน์โหลดอีกครั้ง");
+      }
     } catch { setMessage("บันทึกไม่ได้ กรุณาลองอีกครั้ง"); }
     finally { setBusy(false); }
   }
@@ -169,9 +178,11 @@ export function QuotationPanel({job, editable}: {job:number; editable:boolean}) 
       </div>
     </div>
     <div className="page-actions quote-actions">
-      {editable && <button className="button" type="button" disabled={!dirty || busy} onClick={save}>บันทึกใบเสนอราคา</button>}
+      {editable && <button className="button" type="button" disabled={busy} onClick={save}>
+        {dirty || version === 0 ? "บันทึกใบเสนอราคาและดาวน์โหลด Excel" : "ดาวน์โหลดใบเสนอราคา Excel"}
+      </button>}
       <button className="ghost-button" type="button" onClick={() => window.print()}>พิมพ์ใบเสนอราคา</button>
-      {editable && <span role="status">{dirty && (!message || message === "บันทึกใบเสนอราคาแล้ว") ? "มีข้อมูลรอบันทึก" : message}</span>}
+      {editable && <span role="status">{dirty && (!message || message === "เริ่มดาวน์โหลดไฟล์ Excel แล้ว") ? "มีข้อมูลรอบันทึก" : message}</span>}
     </div>
   </section>;
 }

@@ -56,7 +56,7 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   if (queue === "quotation" && !canEditQuotation(actor)) redirect("/admin");
   const jobs = await listJobs();
   const selected = typeof job === "string" ? job : undefined;
-  const filter = queue === "mine" || queue === "waiting" || queue === "closed" || queue === "billing" || queue === "quotation"
+  const filter = queue === "mine" || queue === "closed" || queue === "billing" || queue === "quotation"
     ? queue : queue === "all" || actor.owner ? "all" : "mine";
   const section = selected && filter !== "billing" && filter !== "quotation" ? "job" : filter;
   return <AdminShell actor={actor} jobs={jobs} section={overview ? "overview" : view === "accounts" || view === "profile" ? view : section}>

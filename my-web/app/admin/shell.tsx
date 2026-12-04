@@ -9,7 +9,6 @@ import "./shell.css";
 const queues: { id: QueueFilter; label: string }[] = [
   { id: "mine", label: "หน้าที่ของฉัน" },
   { id: "all", label: "งานทั้งหมด" },
-  { id: "waiting", label: "รอลูกค้าตอบ" },
   { id: "billing", label: "ออกบิล" },
   { id: "closed", label: "ปิดแล้ว" },
 ];

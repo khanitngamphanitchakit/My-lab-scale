@@ -76,12 +76,11 @@ export function canViewBilling(actor: Operator) {
   return actor.roles.includes("technician") || canSet(actor, invoicedStatus);
 }
 
-export type QueueFilter = "mine" | "all" | "waiting" | "quotation" | "billing" | "closed";
+export type QueueFilter = "mine" | "all" | "quotation" | "billing" | "closed";
 
 export function matchesQueue(actor: Operator, status: string, filter: QueueFilter) {
   switch (filter) {
     case "mine": return status !== "ปิดงานแล้ว" && canWork(actor, status);
-    case "waiting": return status === "รออนุมัติราคา";
     case "quotation": return canEditQuotation(actor);
     case "billing": return status === waitingStatus(6) && canViewBilling(actor);
     case "closed": return status === "ปิดงานแล้ว";

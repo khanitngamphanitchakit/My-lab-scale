@@ -1,3 +1,13 @@
+export const quotationCompany = {
+  name: "บริษัท มาย แล็บ สเกล จำกัด",
+  details: [
+    "999/71 หมู่ 1 ตำบลสุรนารี อำเภอเมืองนครราชสีมา จังหวัดนครราชสีมา 30000",
+    "โทร. 0863243620, 0882553287 · ko0878718915@gmail.com · salesmylabscale@gmail.com",
+    "เว็บไซต์: www.mylabscale.com · ไลน์: @mylab · เฟซบุ๊ก: มาย แล็บ สเกล · ยูทูป: MLS Official",
+  ],
+};
+export const quotationColumns = ["ลำดับ","รายการ","จำนวน","หน่วย","ราคา/หน่วย","ส่วนลด %","ส่วนลดบาท","ราคาสุทธิ"];
+export const quotationCondition = "บริษัทขอสงวนสิทธิ์ในการเปลี่ยนแปลงราคาอันเนื่องมาจากราคาต้นทุนของสินค้าเปลี่ยนโดยไม่จำเป็นต้องแจ้งให้ทราบล่วงหน้า";
 export const contactFields = {
   recipient: "เรียน", department: "แผนก", company: "บริษัท / หน่วยงาน", address: "ที่อยู่", phone: "โทรศัพท์", email: "อีเมล / ช่องทางติดต่อ",
 };
