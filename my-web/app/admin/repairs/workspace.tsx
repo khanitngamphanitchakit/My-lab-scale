@@ -3,9 +3,11 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import { RepairForm } from "./form";
 import { QuotationPanel, QuotationProvider } from "./quotation-panel";
-import { newQuotation, emptyLine } from "./quotation";
+import { newQuotation, emptyLine, money } from "./quotation";
+import { QuoteDecision } from "./quote-decision";
+import { InspectionBill } from "./inspection-bill";
 import { canEditQuotation } from "./permissions";
-import { jobNumber, stageOf, workflow } from "./model";
+import { inspectionPending, jobNumber, stageOf, workflow } from "./model";
 import { canWork, canSet, canManageIntake, correctionTargets, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
 import { IntakeEditor } from "./intake-editor";
 import { JobQueue } from "./job-queue";
@@ -49,13 +51,19 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const detail = Number.isSafeInteger(id) && id > 0 ? await readJob(id) : null;
     if (!detail) return <section className="repair-work"><PageHead title="ไม่พบใบงานนี้" lead="ใบงานอาจถูกลบหรือเลขใบงานไม่ถูกต้อง" /></section>;
     const { job, entries, photos, revisions } = detail;
-    if (filter === "billing" && canSet(actor, invoicedStatus)) return <section className="repair-work">
+    const fee = job.inspection_satang;
+    const inspection = fee != null;
+    const bill = inspection ? entries.find(entry => entry.kind === "ใบแจ้งหนี้ค่าตรวจเช็ค") : undefined;
+    if (filter === "billing" && (canSet(actor, invoicedStatus) || bill)) return <section className="repair-work">
       <PageHead title={`ออกบิล · ${jobNumber(id)}`} lead={`${job.customer} · ${job.equipment}`} back={false}>
         <Link className="ghost-button" href="/admin?queue=billing">กลับไปคิวออกบิล</Link>
       </PageHead>
-      <div className="surface form-card">{matchesQueue(actor, job.status, "billing")
-        ? <RepairForm key={entries[0].id} billing actor={actor} job={id} latest={entries[0].id} status={job.status} />
-        : <p>ใบงานนี้อยู่นอกคิวออกบิล สถานะปัจจุบันคือ {job.status}</p>}</div>
+      {bill && fee != null ? <InspectionBill number={bill.reference!} jobNumber={jobNumber(id)}
+        company={detail.quotation?.quote.company || job.customer} equipment={job.equipment} date={bill.created_at} fee={fee} />
+        : <div className="surface form-card">{inspection && <h2>ค่าตรวจเช็ค · {money(fee)} บาท</h2>}
+          {matchesQueue(actor, job.status, "billing")
+            ? <RepairForm key={entries[0].id} billing inspection={inspection} actor={actor} job={id} latest={entries[0].id} status={job.status} />
+            : <p>ใบงานนี้อยู่นอกคิวออกบิล สถานะปัจจุบันคือ {job.status}</p>}</div>}
     </section>;
     const oldestFirst = [...entries].reverse();
     const first = oldestFirst[0];
@@ -72,6 +80,9 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     if (!detail.quotation && estimate && estimate.amount_satang !== null) {
       quotation.quote.lines.push({...emptyLine(), description:estimate.note, price:(estimate.amount_satang / 100).toFixed(2), vatEnabled:true});
     }
+    const panel = <QuotationPanel job={id} editable={canEditQuotation(actor)} locked={inspection}>
+      {canEditQuotation(actor) && <QuoteDecision job={job} />}
+    </QuotationPanel>;
 
     return <QuotationProvider key={id} initial={quotation}><section className="repair-work">
       {quotationMenu ? <PageHead title="ออกใบเสนอราคา" lead={`เลข Job ${jobNumber(id)}`} back={false}>
@@ -94,8 +105,12 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
           <div><dt>วันที่รับแจ้ง</dt><dd><time dateTime={first.created_at}>{stamp(first.created_at)}</time></dd></div>
         </dl>
       </article>
+      {inspection && <div className="info-note">ยกเลิกซ่อม · ค่าตรวจเช็ค {money(fee)} บาท{" "}
+        {((bill && canViewBilling(actor)) || (job.status === inspectionPending && canSet(actor,invoicedStatus))) &&
+          <Link className="repair-link" href={`/admin?queue=billing&job=${id}`}>{bill ? "ดูบิลค่าตรวจเช็ค" : "ออกบิลค่าตรวจเช็ค"}</Link>}
+      </div>}
 
-      {quotationMenu ? <QuotationPanel job={id} editable={canEditQuotation(actor)} /> : <>
+      {quotationMenu ? panel : <>
       {!customerReview && canManageIntake(actor) && <IntakeEditor key={job.id} job={job}
         open={editIntake} note={first.note} reference={first.reference ?? ""} />}
 
@@ -110,9 +125,9 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
             id: photo.id, label: `รูปที่ ${i + 1} · ${entries.find(entry => entry.id === photo.update_id)?.status ?? ""}`,
           }))} />
       </div> : <div className="job-layout">
-        <QuotationPanel job={id} editable={canEditQuotation(actor)} />
+        {panel}
         <div className="job-main">
-          <section className="surface">
+          {!inspection && <section className="surface">
             <div className="surface-head">
               <div><h2>ความคืบหน้างานซ่อม</h2><p>ติดตามสถานะตั้งแต่รับแจ้งจนถึงปิดงาน</p></div>
               <span className="count-pill">เสร็จแล้ว {doneCount} / {workflow.length} ขั้นตอน</span>
@@ -136,7 +151,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
                 </li>;
               })}
             </ol>
-          </section>
+          </section>}
 
           <section className="surface" id="history">
             <div className="surface-head"><div><h2>ประวัติงานซ่อม</h2><p>บันทึกทั้งหมด {entries.length} รายการ เรียงจากล่าสุด</p></div></div>
@@ -158,11 +173,13 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
           <section className="surface update-card">
             <h2>อัปเดตสถานะ</h2>
             <p className="surface-lead">เลือกสถานะของขั้นตอนนี้แล้วบันทึกผลการดำเนินงาน</p>
-            {canWork(actor, job.status)
-              ? <RepairForm actor={actor} key={latest.id} job={id} latest={latest.id} status={job.status} />
+            {inspection && job.status === inspectionPending && canSet(actor,invoicedStatus)
+              ? <Link className="button" href={`/admin?queue=billing&job=${id}`}>ออกบิลค่าตรวจเช็ค</Link>
+              : canWork(actor, job.status) && !(inspection && closed)
+              ? <RepairForm inspection={inspection} actor={actor} key={latest.id} job={id} latest={latest.id} status={job.status} />
               : <p className="info-note">ใบงานอยู่ในสถานะ “{job.status}” ผู้รับผิดชอบขั้นตอนนี้จะเป็นผู้บันทึกสถานะถัดไป</p>}
           </section>
-          {actor.roles.includes("manager") && correctionTargets(job.status).length > 0 && <section className="surface">
+          {!inspection && actor.roles.includes("manager") && correctionTargets(job.status).length > 0 && <section className="surface">
             <h2>ย้อนสถานะกรณีพิเศษ</h2>
             <RepairForm key={latest.id} correction actor={actor} job={id} latest={latest.id} status={job.status} />
           </section>}
