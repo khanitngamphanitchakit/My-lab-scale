@@ -35,6 +35,7 @@
 .quote-items small { display: block; font-size: .8em; }
 .quote-items .quote-terms td { padding-top: 1em; }
 .quote-items .quote-sums { break-inside: avoid; }
+.quote-items .quote-delivery { text-align: left; vertical-align: top; white-space: pre-line; }
 .quote-items .quote-sums th { font-weight: normal; }
 .quote-items .quote-sums tr:last-child > * { font-weight: bold; background: #edf3e8; }
 

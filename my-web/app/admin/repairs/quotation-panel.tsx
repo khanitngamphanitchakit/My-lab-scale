@@ -132,11 +132,13 @@ export function QuotationPanel({job, editable}: {job:number; editable:boolean}) 
       </fieldset>)}
       <button type="button" className="ghost-button" onClick={()=>change({...quote,lines:[...quote.lines,emptyLine()]})}>+ เพิ่มรายการซ่อม</button>
       <label>ส่วนลดท้ายเอกสาร (บาท)<input type="number" min="0" step="0.01" value={quote.discount} onChange={e=>change({...quote,discount:e.target.value})} /></label>
-      <details><summary>การส่งมอบ โปรโมชั่น และการรับประกัน</summary>
-        {fields({delivery:additionalFields.delivery, promotion:additionalFields.promotion, warranty:additionalFields.warranty})}
-      </details>
-      <label>หมายเหตุ<textarea name="quotationNotes" rows={3} maxLength={3000} value={quote.notes}
+      <label>กำหนดส่งสินค้า<input name="quotationDelivery" type="text" maxLength={3000} value={quote.delivery}
+        placeholder="เช่น ภายใน 7 วันหลังยืนยันคำสั่งซื้อ" onChange={event=>change({...quote,delivery:event.target.value})} /></label>
+      <label>{additionalFields.notes}<textarea name="quotationNotes" rows={3} maxLength={3000} value={quote.notes}
         onChange={event=>change({...quote,notes:event.target.value})} /></label>
+      <details><summary>โปรโมชั่นและการรับประกัน</summary>
+        {fields({promotion:additionalFields.promotion, warranty:additionalFields.warranty})}
+      </details>
     </fieldset> : null}
       <div className="quote-preview">
         {editable && !totals && <p role="status">กรอกจำนวนและราคาให้ครบ โดยส่วนลดต้องไม่เกินมูลค่ารายการ</p>}
