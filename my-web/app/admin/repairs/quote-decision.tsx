@@ -104,20 +104,20 @@ export function QuoteDecision({ step, job, latest, compact = false }: { step: "a
       {!compact && <div>
         <strong>1. ประเมินค่าใช้จ่าย</strong>
         <p>ไม่มีค่าใช้จ่าย / อยู่ในประกัน: ไป{parts.title}เลย · มีค่าใช้จ่าย: ออกใบเสนอราคาให้ลูกค้ายืนยัน</p>
-      </div>
+      </div>}
       <div className="page-actions">
         <button type="button" className="ghost-button" onClick={() => open("free")}>ไม่มีค่าใช้จ่าย</button>
         <button type="button" className="ghost-button" onClick={() => open("warranty")}>อยู่ในประกัน</button>
         <button type="button" className="button" onClick={() => open("charged")}>มีค่าใช้จ่าย</button>
       </div>
     </> : <>
-      <div>
+      {!compact && <div>
         <strong>2. ลูกค้ายืนยันใบเสนอราคา?</strong>
         <p>ยืนยัน: ส่งต่อขั้น {parts.title} · ยกเลิก: ส่งฝ่ายบัญชีออกบิล</p>
-      </div>
+      </div>}
       <div className="page-actions">
-        <button type="button" className="button" onClick={() => open("approve")}>ยืนยันใบเสนอราคา</button>
-        <button type="button" className="ghost-button quote-cancel" onClick={() => open("cancel")}>ยกเลิกซ่อม</button>
+        <button type="button" className="button" onClick={() => open("approve")}>{compact ? "ยืนยัน" : "ยืนยันใบเสนอราคา"}</button>
+        <button type="button" className="ghost-button quote-cancel" onClick={() => open("cancel")}>{compact ? "ยกเลิก" : "ยกเลิกซ่อม"}</button>
       </div>
     </>}
     <dialog ref={dialog} className="repair-camera review-dialog" aria-label={titles[choice]}>

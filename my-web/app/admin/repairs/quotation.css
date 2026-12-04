@@ -9,7 +9,8 @@
 .quote-decision p { margin: .2rem 0 0; font-size: .88rem; }
 .quote-decision .quote-cancel { color: #b42318; border-color: currentColor; }
 .quote-decision dialog p { margin: .5rem 0; }
-.quote-decision .quote-checkbox { display: flex; align-items: center; gap: .5rem; cursor: pointer; }
+.quote-decision-inline .page-actions { flex-wrap: nowrap; }
+:is(.quote-decision, .quote-decision-inline) .quote-checkbox { display: flex; align-items: center; gap: .5rem; cursor: pointer; }
 @media print { .quote-decision { display: none !important; } }
 .quote-editor, .quote-line { min-width: 0; display: grid; gap: .85rem; border: 0; padding: 0; }
 .quote-editor details { padding: .7rem; border: 1px solid var(--rule); border-radius: .5rem; }

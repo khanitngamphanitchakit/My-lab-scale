@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { canSet, hasAccess, matchesQueue, type Operator, type QueueFilter, type Role } from "./permissions";
+import { canAssessCharge, canDecideQuotation, canSet, hasAccess, matchesQueue, type Operator, type QueueFilter, type Role } from "./permissions";
 import { jobNumber, stageOf, workflow } from "./model";
 import type { RepairJob } from "./store";
 import { DeleteJobForm } from "./intake-editor";
+import { QuoteDecision } from "./quote-decision";
 
 const date = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium" });
 
@@ -59,11 +60,15 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
         <input type="search" aria-label="ค้นหาใบงาน" placeholder="ค้นหาเลขงาน ลูกค้า รุ่น หรือ S/N" value={query} onChange={event => setQuery(event.target.value)} />
       </div>
       {visible.length ? <div className="queue-table"><table>
-        <thead><tr><th>ใบงาน / เครื่องมือ</th><th>ลูกค้า</th><th>สถานะล่าสุด</th><th>อัปเดต</th>{manage && <th>จัดการ</th>}</tr></thead>
+        <thead><tr><th>ใบงาน / เครื่องมือ</th><th>ลูกค้า</th><th>สถานะล่าสุด</th><th>อัปเดต</th>{(manage || filter === "quotation") && <th>จัดการ</th>}</tr></thead>
         <tbody>{visible.map(job => <tr key={job.id}>
           <td><Link href={`/admin?job=${job.id}${documentQueue ? "&queue=" + filter : ""}`}><span className="job-number">{jobNumber(job.id)}</span><strong>{job.equipment}</strong></Link></td>
           <td>{job.customer}</td><td><span className="repair-status">{job.status}</span></td>
           <td><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>
+          {filter === "quotation" && <td>{canDecideQuotation(actor, job.status)
+            ? <QuoteDecision compact step="customer" job={job.id} latest={job.latest} />
+            : canAssessCharge(actor, job.status) ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=quotation`}>ประเมินค่าใช้จ่าย</Link>
+            : <span className="queue-muted">—</span>}</td>}
           {manage && <td><div className="page-actions">
             {hasAccess(actor,"editIntake") && <Link className="ghost-button" aria-label={`แก้ไขใบงาน ${jobNumber(job.id)}`} href={`/admin?job=${job.id}&view=editJob#intake-editor`}>แก้ไข</Link>}
             {hasAccess(actor,"deleteJob") && <DeleteJobForm job={job} />}

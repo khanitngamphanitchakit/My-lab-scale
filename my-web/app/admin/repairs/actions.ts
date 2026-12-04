@@ -5,8 +5,21 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { currentOperator, isAdmin } from "../session";
 import { maxPhotoBytes, maxPhotos, stageOf, workflow } from "./model";
-import { changeIntake, saveRepair, saveCustomerReview, saveQuotation } from "./store";
-import { parseQuotation } from "./quotation";
+import { changeIntake, jobQuotation, readJob, saveRepair, saveCustomerReview, saveQuotation } from "./store";
+import { calculateQuote, parseQuotation } from "./quotation";
+import { canDecideQuotation, hasAccess } from "./permissions";
+
+export async function previewQueueDecision(job: number, latest: number) {
+  const actor = await currentOperator();
+  if (!actor) redirect("/admin");
+  if (!hasAccess(actor,"quotation") || !Number.isSafeInteger(job) || job < 1) return {error:"ไม่มีสิทธิ์เปิดใบเสนอราคานี้"};
+  const detail = await readJob(job);
+  if (!detail || detail.job.latest !== latest || !canDecideQuotation(actor,detail.job.status)) {
+    return {error:"สถานะหรือสิทธิ์เปลี่ยนแล้ว กรุณาโหลดรายการใหม่"};
+  }
+  const {quote,version} = jobQuotation(detail);
+  return {number:quote.number, total:calculateQuote(quote)?.total ?? null, version};
+}
 
 export async function recordQuotation(job: number, raw: string) {
   const actor = await currentOperator();
@@ -75,6 +88,8 @@ export async function recordRepair(form: FormData) {
   const note = field("note");
   const key = field("key");
   const rawQuote = field("quotation");
+  const decisionVersion = form.has("decisionVersion") ? Number(field("decisionVersion")) : undefined;
+  if (decisionVersion !== undefined && (!Number.isSafeInteger(decisionVersion) || decisionVersion < 0)) return {error:"กรุณาเปิดใบเสนอราคาอีกครั้ง"};
   const quotation = rawQuote ? parseQuotation(rawQuote) : null;
   if (rawQuote && !quotation) return {error:"กรุณาตรวจข้อมูลในใบเสนอราคาก่อนบันทึก"};
   const contact = {recipient:field("recipient"),department:field("department"),address:field("address"),phone:field("phone"),email:field("email")};
@@ -112,7 +127,7 @@ export async function recordRepair(form: FormData) {
       return { error: "อ่านรูปภาพไม่ได้ กรุณาเลือกรูปอีกครั้ง" };
     }
   }
-  const id = await saveRepair({ job, latest, customer, equipment, serial, status, note, key, photos, kind, reference, estimateSatang, quotation, contact },actor,field("handoff") === "on",field("correction") === "1");
+  const id = await saveRepair({ job, latest, customer, equipment, serial, status, note, key, photos, kind, reference, estimateSatang, quotation, decisionVersion, contact },actor,field("handoff") === "on",field("correction") === "1");
   if (id === "forbidden") return {error:"บัญชีนี้ไม่มีสิทธิ์บันทึกสถานะหรือส่งต่อใบงานในขั้นตอนนี้"};
   if (!id) return { error: "ใบงานนี้มีการอัปเดตจากอีกหน้าต่าง กรุณาโหลดข้อมูลล่าสุดก่อนบันทึก" };
   revalidatePath("/admin");

@@ -62,11 +62,11 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
     if (hasAccess(actor,"profile")) redirect("/admin?view=profile");
     if (hasAccess(actor,"accounts")) redirect("/admin?view=accounts");
   }
-  const jobs = await listJobs();
   const selected = typeof job === "string" ? job : undefined;
   const filter = queue === "mine" || queue === "closed" || queue === "billing" || queue === "quotation" || queue === "all"
     ? queue : selected ? "all" : firstQueue ?? "mine";
   const section = selected && filter !== "billing" && filter !== "quotation" ? "job" : filter;
+  const jobs = await listJobs(filter === "quotation" && !selected);
   return <AdminShell actor={actor} jobs={jobs} section={overview ? "overview" : view === "accounts" || view === "profile" ? view : section}>
     {overview ? <ManagerOverview jobs={jobs} showAll={hasAccess(actor,"all")} /> : view === "accounts" ? <AccountsPanel editable={actor.owner} result={typeof result === "string" ? result : undefined} edit={typeof edit === "string" ? edit : undefined} />
       : view === "profile" ? <section className="accounts-page">
