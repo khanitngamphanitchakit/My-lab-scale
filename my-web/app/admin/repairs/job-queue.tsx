@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { canAssessCharge, canDecideQuotation, canSet, hasAccess, matchesQueue, type Operator, type QueueFilter, type Role } from "./permissions";
-import { approvedStatus, cancelledStatus, jobNumber, noChargeStatus, stageOf, workflow } from "./model";
+import { approvedStatus, cancelledStatus, chargedStatus, legacyChargedStatus, jobNumber, noChargeStatus, stageOf, workflow } from "./model";
 import type { RepairJob } from "./store";
 import { DeleteJobForm } from "./intake-editor";
 import { QuoteDecision } from "./quote-decision";
@@ -25,6 +25,7 @@ const duties: { role: Role; stage: number; label: string }[] = [
 function quoteState(status: string) {
   const stage = stageOf(status);
   const index = stage ? workflow.indexOf(stage) : -1;
+  if (status === chargedStatus || status === legacyChargedStatus) return "รอลูกค้ายืนยันหรือยกเลิก";
   if (status === cancelledStatus) return "ลูกค้ายกเลิกแล้ว";
   if (status === noChargeStatus) return "ไม่มีค่าใช้จ่าย";
   if (status === approvedStatus) return "ลูกค้ายืนยันแล้ว";
