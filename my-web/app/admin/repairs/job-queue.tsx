@@ -27,6 +27,9 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
   const personal = filter === "mine" && !actor.owner;
   const documentQueue = filter === "billing" || filter === "quotation";
   const billing = filter === "billing";
+  // Edit and delete appear on every job list for accounts allowed to manage intake records.
+  const editable = hasAccess(actor,"editIntake"), deletable = hasAccess(actor,"deleteJob");
+  const actions = manage || editable || deletable || filter === "quotation";
   const canOpen = canSet(actor, "รับเครื่องแล้ว");
   const menu = personal ? [
     ...(canOpen ? [{ stage: 0, label: "รับแจ้งและตรวจรับเครื่อง", role: undefined }] : []),
@@ -60,18 +63,17 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
         <input type="search" aria-label="ค้นหาใบงาน" placeholder="ค้นหาเลขงาน ลูกค้า รุ่น หรือ S/N" value={query} onChange={event => setQuery(event.target.value)} />
       </div>
       {visible.length ? <div className="queue-table"><table>
-        <thead><tr><th>ใบงาน / เครื่องมือ</th><th>ลูกค้า</th><th>สถานะล่าสุด</th><th>อัปเดต</th>{(manage || filter === "quotation") && <th>จัดการ</th>}</tr></thead>
+        <thead><tr><th>ใบงาน / เครื่องมือ</th><th>ลูกค้า</th><th>สถานะล่าสุด</th><th>อัปเดต</th>{actions && <th>จัดการ</th>}</tr></thead>
         <tbody>{visible.map(job => <tr key={job.id}>
           <td><Link href={`/admin?job=${job.id}${documentQueue ? "&queue=" + filter : ""}`}><span className="job-number">{jobNumber(job.id)}</span><strong>{job.equipment}</strong></Link></td>
           <td>{job.customer}</td><td><span className="repair-status">{job.status}</span></td>
           <td><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>
-          {filter === "quotation" && <td>{canDecideQuotation(actor, job.status)
-            ? <QuoteDecision compact step="customer" job={job.id} latest={job.latest} allowApprove={hasAccess(actor,"handoff")} />
-            : canAssessCharge(actor, job.status) ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=quotation`}>ประเมินค่าใช้จ่าย</Link>
-            : <span className="queue-muted">—</span>}</td>}
-          {manage && <td><div className="page-actions">
-            {hasAccess(actor,"editIntake") && <Link className="ghost-button" aria-label={`แก้ไขใบงาน ${jobNumber(job.id)}`} href={`/admin?job=${job.id}&view=editJob#intake-editor`}>แก้ไข</Link>}
-            {hasAccess(actor,"deleteJob") && <DeleteJobForm job={job} />}
+          {actions && <td><div className="page-actions queue-actions">
+            {filter === "quotation" && (canDecideQuotation(actor, job.status)
+              ? <QuoteDecision compact step="customer" job={job.id} latest={job.latest} allowApprove={hasAccess(actor,"handoff")} />
+              : canAssessCharge(actor, job.status) && <Link className="ghost-button" href={`/admin?job=${job.id}&queue=quotation`}>ประเมินค่าใช้จ่าย</Link>)}
+            {editable && <Link className="ghost-button" aria-label={`แก้ไขใบงาน ${jobNumber(job.id)}`} href={`/admin?job=${job.id}&view=editJob#intake-editor`}>แก้ไข</Link>}
+            {deletable && <DeleteJobForm job={job} />}
           </div></td>}
         </tr>)}</tbody>
       </table></div> : <div className="queue-empty">
