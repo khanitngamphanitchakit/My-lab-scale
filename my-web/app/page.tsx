@@ -18,8 +18,7 @@ export default function Home() {
             />
           </div>
           <div className="caption">
-            <b>Mylabscale Studio</b>
-            <span>MYLABSCALE CO.,LTD</span>
+            <b>MYLABSCALE CO.,LTD</b>
           </div>
         </div>
       </section>
