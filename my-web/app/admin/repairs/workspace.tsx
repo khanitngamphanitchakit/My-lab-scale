@@ -7,7 +7,7 @@ import { newQuotation, emptyLine } from "./quotation";
 import { canOpenJob, hasAccess } from "./permissions";
 import { approvedStatus, cancelledStatus, jobNumber, stageOf, workflow } from "./model";
 import { QuoteDecision } from "./quote-decision";
-import { canAssessCharge, canDecideQuotation, canWork, canSet, canManageIntake, correctionTargets, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
+import { canAssessCharge, canDecideQuotation, canSet, canManageIntake, correctionTargets, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
 import { IntakeEditor } from "./intake-editor";
 import { JobQueue } from "./job-queue";
 import { CustomerReview } from "./customer-review";
