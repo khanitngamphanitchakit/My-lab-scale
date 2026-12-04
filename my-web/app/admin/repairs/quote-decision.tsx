@@ -16,7 +16,8 @@ const titles: Record<Choice, string> = {
 };
 
 // `compact` renders only the buttons, for use in a job list row where no quotation draft is loaded.
-export function QuoteDecision({ step, job, latest, compact = false }: { step: "assess" | "customer"; job: number; latest: number; compact?: boolean }) {
+// `allowApprove` hides the confirm button for accounts that may not hand jobs on to the next stage.
+export function QuoteDecision({ step, job, latest, compact = false, allowApprove = true }: { step: "assess" | "customer"; job: number; latest: number; compact?: boolean; allowApprove?: boolean }) {
   const router = useRouter();
   const draft = useQuoteDraft();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -116,7 +117,7 @@ export function QuoteDecision({ step, job, latest, compact = false }: { step: "a
         <p>ยืนยัน: ส่งต่อขั้น {parts.title} · ยกเลิก: ส่งฝ่ายบัญชีออกบิล</p>
       </div>}
       <div className="page-actions">
-        <button type="button" className="button" onClick={() => open("approve")}>{compact ? "ยืนยัน" : "ยืนยันใบเสนอราคา"}</button>
+        {allowApprove && <button type="button" className="button" onClick={() => open("approve")}>{compact ? "ยืนยัน" : "ยืนยันใบเสนอราคา"}</button>}
         <button type="button" className="ghost-button quote-cancel" onClick={() => open("cancel")}>{compact ? "ยกเลิก" : "ยกเลิกซ่อม"}</button>
       </div>
     </>}

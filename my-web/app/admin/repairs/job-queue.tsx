@@ -66,7 +66,7 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
           <td>{job.customer}</td><td><span className="repair-status">{job.status}</span></td>
           <td><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>
           {filter === "quotation" && <td>{canDecideQuotation(actor, job.status)
-            ? <QuoteDecision compact step="customer" job={job.id} latest={job.latest} />
+            ? <QuoteDecision compact step="customer" job={job.id} latest={job.latest} allowApprove={hasAccess(actor,"handoff")} />
             : canAssessCharge(actor, job.status) ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=quotation`}>ประเมินค่าใช้จ่าย</Link>
             : <span className="queue-muted">—</span>}</td>}
           {manage && <td><div className="page-actions">

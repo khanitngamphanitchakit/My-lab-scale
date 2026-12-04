@@ -69,7 +69,7 @@ export async function listJobs(forQuotation = false) {
   const query = forQuotation ? {sql:`SELECT jobs.*, (SELECT status FROM repair_updates WHERE job_id=jobs.id
     AND status IN (?,?,?) ORDER BY id DESC LIMIT 1) AS lastDecision FROM (${summary}) jobs ORDER BY latest DESC`,
     args:[approvedStatus,cancelledStatus,noChargeStatus]} : summary + " ORDER BY u.id DESC";
-  return (await db.execute(query)).rows.map(row => ({...row})) as RepairJob[];
+  return (await db.execute(query)).rows.map(row => ({...row})) as unknown as RepairJob[];
 }
 
 export async function readJob(id: number) {
