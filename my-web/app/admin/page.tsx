@@ -9,7 +9,7 @@ import { AccountsPanel } from "./accounts/panel";
 import { AdminShell } from "./shell";
 import { listJobs } from "./repairs/store";
 import { ManagerOverview } from "./repairs/manager-overview";
-import { canViewOverview, roleNames } from "./repairs/permissions";
+import { canSet, canViewOverview, invoicedStatus, roleNames } from "./repairs/permissions";
 
 export const metadata: Metadata = {
   title: "ระบบติดตามงานซ่อม | My Lab Scale",
@@ -55,11 +55,12 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   if (!actor.owner && (view === "accounts" || view === "review")) redirect("/admin");
   const overview = view === "overview" || (!view && !queue && !job && actor.roles.includes("manager"));
   if (overview && !canViewOverview(actor)) redirect("/admin");
+  if (queue === "billing" && !canSet(actor, invoicedStatus)) redirect("/admin");
   const jobs = await listJobs();
   const selected = typeof job === "string" ? job : undefined;
-  const filter = queue === "mine" || queue === "waiting" || queue === "closed"
+  const filter = queue === "mine" || queue === "waiting" || queue === "closed" || queue === "billing"
     ? queue : queue === "all" || actor.owner ? "all" : "mine";
-  return <AdminShell actor={actor} jobs={jobs} section={overview ? "overview" : view === "accounts" || view === "profile" ? view : selected ? "job" : filter}>
+  return <AdminShell actor={actor} jobs={jobs} section={overview ? "overview" : view === "accounts" || view === "profile" ? view : selected && filter !== "billing" ? "job" : filter}>
     {overview ? <ManagerOverview jobs={jobs} /> : view === "accounts" ? <AccountsPanel result={typeof result === "string" ? result : undefined} edit={typeof edit === "string" ? edit : undefined} />
       : view === "profile" ? <section className="accounts-page">
         <header className="accounts-head"><h1>บัญชีของฉัน</h1></header>

@@ -48,6 +48,14 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const detail = Number.isSafeInteger(id) && id > 0 ? await readJob(id) : null;
     if (!detail) return <section className="repair-work"><PageHead title="ไม่พบใบงานนี้" lead="ใบงานอาจถูกลบหรือเลขใบงานไม่ถูกต้อง" /></section>;
     const { job, entries, photos, revisions } = detail;
+    if (filter === "billing") return <section className="repair-work">
+      <PageHead title={`ออกบิล · ${jobNumber(id)}`} lead={`${job.customer} · ${job.equipment}`} back={false}>
+        <Link className="ghost-button" href="/admin?queue=billing">กลับไปคิวออกบิล</Link>
+      </PageHead>
+      <div className="surface form-card">{matchesQueue(actor, job.status, "billing")
+        ? <RepairForm key={entries[0].id} billing actor={actor} job={id} latest={entries[0].id} status={job.status} />
+        : <p>ใบงานนี้อยู่นอกคิวออกบิล สถานะปัจจุบันคือ {job.status}</p>}</div>
+    </section>;
     const oldestFirst = [...entries].reverse();
     const first = oldestFirst[0];
     const current = stageOf(job.status) ?? workflow[0];
@@ -166,10 +174,11 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
   }
 
   const manage = filter === "all" && canManageIntake(actor);
+  const billing = filter === "billing";
   return <section className="repair-work">
-    <PageHead title={manage ? "จัดการใบงานทั้งหมด" : "รายการงานซ่อม"} lead={manage ? "ค้นหาใบงานเพื่อแก้ไขข้อมูลรับเครื่องหรือลบออกจากคิว" : "เลือกใบงานเพื่อดูรายละเอียดและอัปเดตสถานะ"} back={false}>
-      {canOpen && <Link className="button" href="/admin?job=new">+ เปิดใบงานซ่อม</Link>}
+    <PageHead title={billing ? "ออกบิล" : manage ? "จัดการใบงานทั้งหมด" : "รายการงานซ่อม"} lead={billing ? "เลือกใบงานเพื่อบันทึกการออกใบแจ้งหนี้" : manage ? "ค้นหาใบงานเพื่อแก้ไขข้อมูลรับเครื่องหรือลบออกจากคิว" : "เลือกใบงานเพื่อดูรายละเอียดและอัปเดตสถานะ"} back={false}>
+      {!billing && canOpen && <Link className="button" href="/admin?job=new">+ เปิดใบงานซ่อม</Link>}
     </PageHead>
-    <JobQueue key={filter} jobs={jobs.filter(job => matchesQueue(actor, job.status, filter))} actor={actor} mine={filter === "mine"} manage={manage} />
+    <JobQueue key={filter} jobs={jobs.filter(job => matchesQueue(actor, job.status, filter))} actor={actor} mine={filter === "mine"} manage={manage} billing={billing} />
   </section>;
 }

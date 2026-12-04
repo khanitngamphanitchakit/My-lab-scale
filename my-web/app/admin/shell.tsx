@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { logout } from "./actions";
-import { canSet, canManageIntake, canViewOverview, matchesQueue, roleNames, type Operator, type QueueFilter } from "./repairs/permissions";
+import { canSet, canManageIntake, canViewOverview, invoicedStatus, matchesQueue, roleNames, type Operator, type QueueFilter } from "./repairs/permissions";
 import type { RepairJob } from "./repairs/store";
 import "./shell.css";
 
@@ -10,6 +10,7 @@ const queues: { id: QueueFilter; label: string }[] = [
   { id: "mine", label: "หน้าที่ของฉัน" },
   { id: "all", label: "งานทั้งหมด" },
   { id: "waiting", label: "รอลูกค้าตอบ" },
+  { id: "billing", label: "ออกบิล" },
   { id: "closed", label: "ปิดแล้ว" },
 ];
 
@@ -31,7 +32,10 @@ export function AdminShell({ actor, jobs, section, children }: {
       {canSet(actor, "รับเครื่องแล้ว") && <Link href="/admin?job=new" className="shell-create">+ รับเครื่องใหม่</Link>}
       <nav className="shell-queues" aria-label="คิวงานซ่อม">
         {canViewOverview(actor) && <Link href="/admin?view=overview" aria-current={section === "overview" ? "page" : undefined}>ภาพรวมงานซ่อม</Link>}
-        {queues.filter(({ id }) => id !== "mine" || actor.owner || actor.roles.some(role => role !== "manager")).map(({ id, label }) => <Link key={id} href={`/admin?queue=${id}`} aria-current={id === section ? "page" : undefined}>
+        {queues.filter(({ id }) => {
+          if (id === "billing") return canSet(actor, invoicedStatus);
+          return id !== "mine" || actor.owner || actor.roles.some(role => role !== "manager");
+        }).map(({ id, label }) => <Link key={id} href={`/admin?queue=${id}`} aria-current={id === section ? "page" : undefined}>
           <span>{id === "all" && canManageIntake(actor) ? "จัดการใบงานทั้งหมด" : label}</span><span>{jobs.filter(job => matchesQueue(actor, job.status, id)).length}</span>
         </Link>)}
       </nav>

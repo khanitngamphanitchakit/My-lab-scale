@@ -4,13 +4,13 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "r
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
 import { maxPhotos, stageOf, workflow } from "./model";
-import { availableStatuses, canRecordEstimate, correctionTargets, handoffAfter, type Operator } from "./permissions";
+import { availableStatuses, canRecordEstimate, correctionTargets, handoffAfter, invoicedStatus, type Operator } from "./permissions";
 import { preparePhoto } from "./photo";
 import { RepairCamera } from "./camera";
 import { IntakeContactFields, useQuoteDraft } from "./quotation-panel";
 
 
-export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].options[0], correction = false }: { correction?: boolean; actor: Operator; job?: number; latest?: number; status?: string }) {
+export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].options[0], correction = false, billing = false }: { correction?: boolean; billing?: boolean; actor: Operator; job?: number; latest?: number; status?: string }) {
   const router = useRouter();
   const draft = useQuoteDraft();
   const [stageTitle, setStageTitle] = useState((stageOf(status) ?? workflow[0]).title);
@@ -77,12 +77,23 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
       const result = await recordRepair(data);
       if (result.error) { setError(result.error); return; }
       if (quoteToSave && draft) draft.saved(quoteToSave,draft.version+1);
-      router.replace("/admin?job=" + result.id);
+      router.replace(billing ? "/admin?queue=billing" : "/admin?job=" + result.id);
       router.refresh();
     } catch {
       setError("บันทึกไม่ได้ กรุณาตรวจการเชื่อมต่อแล้วลองอีกครั้ง");
     } finally { setBusy(""); }
   }
+
+  if (billing) return <form onSubmit={submit} className="repair-form">
+    <fieldset disabled={Boolean(busy)}>
+      <input type="hidden" name="status" value={invoicedStatus} />
+      <input type="hidden" name="kind" value="ใบแจ้งหนี้" />
+      <label>เลขที่ใบแจ้งหนี้<input name="reference" maxLength={200} /></label>
+      <label>รายละเอียด<textarea name="note" rows={2} required maxLength={3000} defaultValue={invoicedStatus} /></label>
+      {error && <p className="repair-error" role="alert">{error}</p>}
+      <button className="button" type="submit">{busy || "บันทึกการออกบิล"}</button>
+    </fieldset>
+  </form>;
 
   if (correction) return <form onSubmit={submit} className="repair-form">
     <fieldset disabled={Boolean(busy)}>
