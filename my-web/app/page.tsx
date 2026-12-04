@@ -6,7 +6,7 @@ export default function Home() {
       <section className="hero">
         <div className="hero-copy">
           <h1>MYLAB<span>SCALE</span></h1>
-          <p>เครื่องชั่งในห้องแล็บ อุปกรณ์ภายในห้องแล็บ <br />มาย แล็บ สเกล</p>
+          <p>มาย แล็บ สเกล จำหน่ายอุปกรณ์ในห้องแล็บ<br />ที่เดียวครบ จบทุกความต้องการ</p>
           <a className="button" href="#palettes">สำรวจคู่สี</a>
         </div>
         <div className="print" role="img" aria-label="ภาพพิมพ์พระอาทิตย์สีส้มเหนือเนินเขาสีน้ำเงินบนท้องฟ้าสีเทอร์ควอยซ์">
