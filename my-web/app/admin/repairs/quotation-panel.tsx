@@ -101,13 +101,9 @@ function QuotePaper({quote}: {quote: Quotation}) {
   </article>;
 }
 
-<<<<<<< HEAD
-export function QuotationPanel({job, editable, intakeNote, decision}: {job:number; editable:boolean; intakeNote?: string; decision?: ReactNode}) {
-=======
-export function QuotationPanel({job, actor}: {job:number; actor:Operator}) {
+export function QuotationPanel({job, actor, intakeNote, decision}: {job:number; actor:Operator; intakeNote?: string; decision?: ReactNode}) {
   const editable = canEditQuotation(actor);
   const exportable = hasAccess(actor,"exportQuote");
->>>>>>> 017ea35f0922e0d89d9fbd3d407ac61616ed0ff2
   const {quote, change, dirty, saved, version} = useQuoteDraft()!;
   const [message,setMessage] = useState("");
   const [busy,setBusy] = useState(false);

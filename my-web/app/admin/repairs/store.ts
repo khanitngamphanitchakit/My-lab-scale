@@ -1,12 +1,7 @@
 import "server-only";
 import { database } from "../../../lib/admin-db.mjs";
-<<<<<<< HEAD
-import { allowedChange, canManageIntake, canRecordEstimate, correctionTargets, handoffAfter, waitingStatus, type Operator } from "./permissions";
-import { billingStage, cancelledStatus, closedStatus, jobNumber, noChargeStatus, workflow } from "./model";
-=======
 import { allowedChange, canRecordEstimate, correctionTargets, handoffAfter, waitingStatus, type Operator } from "./permissions";
-import { jobNumber, workflow } from "./model";
->>>>>>> 017ea35f0922e0d89d9fbd3d407ac61616ed0ff2
+import { billingStage, cancelledStatus, closedStatus, jobNumber, noChargeStatus, workflow } from "./model";
 import { calculateQuote, newQuotation, type Quotation, type QuoteVersion } from "./quotation";
 import { canEditQuotation, canOpenJob, hasAccess } from "./permissions";
 import { refreshOperator } from "../accounts/staff";
@@ -219,21 +214,14 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
       if (result.rows[0]?.id !== input.latest) return null;
       current = String(result.rows[0].status);
     }
-<<<<<<< HEAD
-    if (!actor.owner) {
-      const account = await tx.execute({sql:"SELECT roles FROM staff_accounts WHERE username=? AND active=1",args:[actor.username]});
-      if (!account.rows.length) return "forbidden";
-      actor = {...actor,roles:JSON.parse(String(account.rows[0].roles))};
-    }
+    if (current && !canOpenJob(actor,current)) return "forbidden";
+    if (handoff && !hasAccess(actor,"handoff") || input.photos.length && !hasAccess(actor,"photos")) return "forbidden";
+    // The billing form records either an invoice or a no-charge close.
+    const billingEntry = input.status === "ออกใบแจ้งหนี้แล้ว" || input.status === noChargeStatus;
+    if (current && !correction && !billingEntry && !hasAccess(actor,"updateJob")) return "forbidden";
     const cancelled = !correction && input.status === cancelledStatus;
     const noCharge = !correction && input.status === noChargeStatus;
     const nextStage = cancelled ? billingStage : handoffAfter.indexOf(input.status) + 1;
-=======
-    if (current && !canOpenJob(actor,current)) return "forbidden";
-    if (handoff && !hasAccess(actor,"handoff") || input.photos.length && !hasAccess(actor,"photos")) return "forbidden";
-    if (current && !correction && input.status !== "ออกใบแจ้งหนี้แล้ว" && !hasAccess(actor,"updateJob")) return "forbidden";
-    const nextStage = handoffAfter.indexOf(input.status) + 1;
->>>>>>> 017ea35f0922e0d89d9fbd3d407ac61616ed0ff2
     if (input.estimateSatang != null && (correction || !current || !canRecordEstimate(actor,current,input.status))) return "forbidden";
     if (correction) {
       if (!hasAccess(actor,"rollback") || !current || handoff || !input.note.trim() ||

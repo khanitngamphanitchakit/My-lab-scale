@@ -3,13 +3,8 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
-<<<<<<< HEAD
 import { billingStage, cancelledStatus, maxPhotos, noChargeStatus, stageOf, workflow } from "./model";
-import { availableStatuses, canRecordEstimate, correctionTargets, handoffAfter, invoicedStatus, type Operator } from "./permissions";
-=======
-import { maxPhotos, stageOf, workflow } from "./model";
 import { availableStatuses, canEditQuotation, canRecordEstimate, correctionTargets, handoffAfter, hasAccess, invoicedStatus, type Operator } from "./permissions";
->>>>>>> 017ea35f0922e0d89d9fbd3d407ac61616ed0ff2
 import { preparePhoto } from "./photo";
 import { RepairCamera } from "./camera";
 import { IntakeContactFields, useQuoteDraft } from "./quotation-panel";
@@ -167,13 +162,9 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
           setPhotos(photos.filter(p => p.url !== url)); urls.current.delete(url); URL.revokeObjectURL(url);
         }} aria-label={`เอารูปที่ ${i + 1} ออก`}>เอาออก</button>
       </div>)}</div>}
-<<<<<<< HEAD
       {selectedStatus === noChargeStatus && <p className="info-note">ระบบจะปิดงานให้ทันทีโดยไม่ต้องออกบิล</p>}
       {selectedStatus === cancelledStatus && <p className="info-note">ระบบจะส่งใบงานไปขั้น {workflow[billingStage].title} เพื่อออกบิลค่าตรวจเช็คอัตโนมัติ</p>}
-      {next > 1 && <label className="handoff-option" key={selectedStatus}><input type="checkbox" name="handoff" /> ส่งต่อไปขั้น {workflow[next].title} · {workflow[next].role}</label>}
-=======
       {next > 1 && hasAccess(actor,"handoff") && <label className="handoff-option" key={selectedStatus}><input type="checkbox" name="handoff" /> ส่งต่อไปขั้น {workflow[next].title} · {workflow[next].role}</label>}
->>>>>>> 017ea35f0922e0d89d9fbd3d407ac61616ed0ff2
       {error && <p className="repair-error" role="alert">{error}</p>}
       <button className="button" type="submit">{busy || (job ? "บันทึกภายใน" : "รับเครื่องและออกเลข Job")}</button>
     </fieldset>
