@@ -1,6 +1,6 @@
 import { Workbook, type CellValue } from "exceljs";
 import {
-  bahtWords, calculateQuote, contactFields, documentFields, isFlatFee, lineHasVat,
+  bahtWords, calculateQuote, chargeTypes, isNoCharge, contactFields, documentFields, isFlatFee, lineHasVat,
   quotationColumns, quotationCompany, quotationCondition, showsQuoteField, type Quotation,
 } from "./quotation";
 
@@ -76,6 +76,7 @@ export async function downloadQuotation(quote: Quotation) {
   });
 
   const terms = [
+    isNoCharge(quote) && chargeTypes[quote.chargeType!],
     quote.promotion && "โปรโมชั่น: " + quote.promotion,
     quote.warranty && "การรับประกัน: " + quote.warranty,
     showsQuoteField(quote, "delivery") && "กำหนดส่งสินค้า: " + quote.delivery,
