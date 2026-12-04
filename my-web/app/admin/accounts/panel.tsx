@@ -45,7 +45,7 @@ export async function AccountsPanel({ result, edit, editable }: { result?: strin
         {staff.map(account => <tr key={account.username}>
           <th scope="row">{account.displayName || account.username}</th>
           <td>{account.username}</td>
-          <td><div className="staff-departments">{account.roles.map(role => <span className="staff-chip" key={role}>{roleNames[role]}</span>)}</div></td>
+          <td><div className="staff-departments">{account.roles.length ? account.roles.map(role => <span className="staff-chip" key={role}>{roleNames[role]}</span>) : "ยังไม่ระบุแผนก"}</div></td>
           <td>{Object.keys(account.access).length ? "กำหนดรายบุคคล" : "ตามแผนก"}</td>
           <td><span className={account.active ? "staff-chip" : "staff-chip inactive"}>{account.active ? "ใช้งานอยู่" : "ปิดใช้งาน"}</span></td>
           <td>{editable && <Link className="staff-edit-link" aria-label={`แก้ไขบัญชี ${account.displayName || account.username}`}

@@ -2,7 +2,7 @@ import { approvedStatus, cancelledStatus, stageOf, workflow } from "./model";
 
 export const roleNames = {
   cs: "บริการลูกค้า", technician: "ช่างเทคนิค", sales: "ฝ่ายขาย", purchasing: "จัดซื้อ",
-  warehouse: "คลังสินค้า", qc: "ควบคุมคุณภาพ (QC)", delivery: "จัดส่ง / รับมอบ", finance: "บัญชีและการเงิน",
+  delivery: "จัดส่ง / รับมอบ", finance: "บัญชีและการเงิน",
   manager: "ผู้จัดการ",
 };
 export type Role = keyof typeof roleNames;
@@ -40,7 +40,7 @@ export function hasAccess(actor: Operator, key: AccessKey): boolean {
 
 // Earlier releases used the eight department names as shared account IDs.
 export function legacyStaffId(username: string) {
-  return username !== "manager" && Object.hasOwn(roleNames, username);
+  return username === "warehouse" || username === "qc" || (username !== "manager" && Object.hasOwn(roleNames, username));
 }
 
 export function canViewOverview(actor: Operator) {
@@ -55,10 +55,17 @@ export function correctionTargets(current: string) {
 
 const rights: Record<string, Role[]> = {
   "รับเครื่องแล้ว": ["cs", "technician"],
+<<<<<<< HEAD
   "กำลังตรวจอาการ": ["technician"], "วิเคราะห์อาการแล้ว": ["technician"], "รออนุมัติราคา": ["sales"], "อนุมัติราคาแล้ว": ["sales"], "ลูกค้ายกเลิกซ่อม": ["sales"],
   "ตรวจสต็อก": ["warehouse"], "ขอจัดซื้ออะไหล่": ["warehouse"], "รออะไหล่": ["purchasing"], "ได้รับอะไหล่แล้ว": ["purchasing"], "เบิกอะไหล่แล้ว": ["warehouse"],
   "กำลังซ่อม": ["technician"], "กำลังสอบเทียบ": ["technician"], "ทดสอบหลังซ่อม": ["technician","qc"],
   "ผ่าน QC": ["qc"], "ส่งกลับแก้ไข": ["qc"], "พร้อมส่งคืน": ["cs"], "นัดส่งมอบแล้ว": ["cs"],
+=======
+  "กำลังตรวจอาการ": ["technician"], "วิเคราะห์อาการแล้ว": ["technician"], "รออนุมัติราคา": ["sales"], "อนุมัติราคาแล้ว": ["sales"],
+  "ตรวจสต็อก": ["purchasing"], "ขอจัดซื้ออะไหล่": ["purchasing"], "รออะไหล่": ["purchasing"], "ได้รับอะไหล่แล้ว": ["purchasing"], "เบิกอะไหล่แล้ว": ["purchasing"],
+  "กำลังซ่อม": ["technician"], "กำลังสอบเทียบ": ["technician"], "ทดสอบหลังซ่อม": ["technician"],
+  "ผ่าน QC": ["technician"], "ส่งกลับแก้ไข": ["technician"], "พร้อมส่งคืน": ["cs"], "นัดส่งมอบแล้ว": ["cs"],
+>>>>>>> 876afb3aa69b04afdbea2887bd27417e61d1ddcc
   "นัดรับเอง": ["delivery"], "จัดส่งทางขนส่ง": ["delivery"], "ส่งมอบแล้ว": ["delivery"],
   "ออกใบแจ้งหนี้แล้ว": ["finance"], "รอชำระเงิน": ["finance"], "รับชำระแล้ว": ["finance"], "ไม่มีค่าใช้จ่าย": ["finance"], "ปิดงานแล้ว": ["finance"],
 };
@@ -89,13 +96,25 @@ export function availableStatuses(actor: Operator, current: string) {
   if (actor.owner) return stage.options;
   let turn: Role[] = actor.roles;
   if (stage === workflow[1]) {
+<<<<<<< HEAD
     turn = ["วิเคราะห์อาการแล้ว","รออนุมัติราคา","อนุมัติราคาแล้ว","ลูกค้ายกเลิกซ่อม"].includes(current) ? ["sales"] : ["technician"];
   } else if (stage === workflow[2]) {
     turn = ["ขอจัดซื้ออะไหล่","รออะไหล่"].includes(current) ? ["purchasing"] : ["warehouse"];
   } else if (stage === workflow[3]) {
     turn = ["ทดสอบหลังซ่อม","ผ่าน QC"].includes(current) ? ["qc"] : ["technician"];
+=======
+    turn = ["วิเคราะห์อาการแล้ว","รออนุมัติราคา","อนุมัติราคาแล้ว"].includes(current) ? ["sales"] : ["technician"];
+>>>>>>> 876afb3aa69b04afdbea2887bd27417e61d1ddcc
   }
-  return stage.options.filter(status => {
+  let options = stage.options;
+  if (stage === workflow[2]) {
+    const ordering = ["ขอจัดซื้ออะไหล่","รออะไหล่"].includes(current);
+    options = options.filter(status => ["รออะไหล่","ได้รับอะไหล่แล้ว"].includes(status) === ordering);
+  } else if (stage === workflow[3]) {
+    const inspecting = ["ทดสอบหลังซ่อม","ผ่าน QC"].includes(current);
+    options = options.filter(status => status === "ทดสอบหลังซ่อม" || ["ผ่าน QC","ส่งกลับแก้ไข"].includes(status) === inspecting);
+  }
+  return options.filter(status => {
     if (status === invoicedStatus || status === "รับเครื่องแล้ว") return canSet(actor,status);
     return rights[status]?.some(role => actor.roles.includes(role) && turn.includes(role));
   });
@@ -105,7 +124,8 @@ export function canWork(actor: Operator, current: string) {
 }
 
 export function canRecordEstimate(actor: Operator, current: string, target: string) {
-  if (stageOf(target) === workflow[0] || !rights[target]?.includes("technician")) return false;
+  if (stageOf(target) === workflow[0] || ["ผ่าน QC","ส่งกลับแก้ไข"].includes(target) || !rights[target]?.includes("technician")) return false;
+  if (!actor.owner && ["ทดสอบหลังซ่อม","ผ่าน QC"].includes(current)) return false;
   if (actor.owner) return true;
   return actor.roles.includes("technician") &&
     availableStatuses({ ...actor, roles: ["technician"] }, current).includes(target);

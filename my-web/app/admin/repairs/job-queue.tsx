@@ -12,10 +12,8 @@ const date = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateSt
 const duties: { role: Role; stage: number; label: string }[] = [
   { role: "technician", stage: 1, label: "ตรวจและวิเคราะห์อาการ" },
   { role: "sales", stage: 1, label: "เสนอราคาและติดตามการอนุมัติ" },
-  { role: "warehouse", stage: 2, label: "ตรวจสต็อกและเบิกอะไหล่" },
-  { role: "purchasing", stage: 2, label: "จัดซื้อและติดตามอะไหล่" },
-  { role: "technician", stage: 3, label: "ซ่อมและสอบเทียบ" },
-  { role: "qc", stage: 3, label: "ตรวจ QC และส่งกลับแก้ไข" },
+  { role: "purchasing", stage: 2, label: "ตรวจสต็อก จัดซื้อและเบิกอะไหล่" },
+  { role: "technician", stage: 3, label: "ซ่อม สอบเทียบและตรวจคุณภาพ" },
   { role: "cs", stage: 4, label: "แจ้งผลและนัดส่งมอบ" },
   { role: "delivery", stage: 5, label: "จัดส่งและยืนยันการรับมอบ" },
   { role: "finance", stage: 6, label: "วางบิลและรับชำระเงิน" },
