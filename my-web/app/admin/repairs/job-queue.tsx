@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { canSet, canWork, type Operator, type Role } from "./permissions";
+import { canSet, canWork, type Operator, type QueueFilter, type Role } from "./permissions";
 import { jobNumber, stageOf, workflow } from "./model";
 import type { RepairJob } from "./store";
 import { DeleteJobForm } from "./intake-editor";
@@ -22,10 +22,12 @@ const duties: { role: Role; stage: number; label: string }[] = [
   { role: "finance", stage: 7, label: "ปิดใบงาน" },
 ];
 
-export function JobQueue({ jobs, actor, mine, manage, billing }: { jobs: RepairJob[]; actor: Operator; mine: boolean; manage: boolean; billing: boolean }) {
+export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; actor: Operator; filter: QueueFilter; manage: boolean }) {
   const [selected, setSelected] = useState<number | null>(null);
   const [query, setQuery] = useState("");
-  const personal = mine && !actor.owner;
+  const personal = filter === "mine" && !actor.owner;
+  const documentQueue = filter === "billing" || filter === "quotation";
+  const billing = filter === "billing";
   const canOpen = canSet(actor, "รับเครื่องแล้ว");
   const menu = personal ? [
     ...(canOpen ? [{ stage: 0, label: "รับแจ้งและตรวจรับเครื่อง", role: undefined }] : []),
@@ -40,8 +42,8 @@ export function JobQueue({ jobs, actor, mine, manage, billing }: { jobs: RepairJ
   const queue = jobs;
   const visible = queue.filter(job => (!item || forItem(job, item)) &&
     [jobNumber(job.id), job.customer, job.equipment, job.serial].some(value => value.toLowerCase().includes(term)));
-  return <div className={billing ? undefined : "workflow-dashboard"}>
-    {!billing && <nav className="workflow-rail" aria-label="กรองใบงานตามขั้นตอน">
+  return <div className={documentQueue ? undefined : "workflow-dashboard"}>
+    {!documentQueue && <nav className="workflow-rail" aria-label="กรองใบงานตามขั้นตอน">
       <h2>{personal ? "หน้าที่ของฉัน" : "ขั้นตอนงานซ่อม"}</h2>
       <button type="button" aria-pressed={selected === null} onClick={() => setSelected(null)}>
         <span>ใบงานทั้งหมด</span><b>{queue.length}</b>
@@ -61,7 +63,7 @@ export function JobQueue({ jobs, actor, mine, manage, billing }: { jobs: RepairJ
       {visible.length ? <div className="queue-table"><table>
         <thead><tr><th>ใบงาน / เครื่องมือ</th><th>ลูกค้า</th><th>สถานะล่าสุด</th><th>อัปเดต</th>{manage && <th>จัดการ</th>}</tr></thead>
         <tbody>{visible.map(job => <tr key={job.id}>
-          <td><Link href={`/admin?job=${job.id}${billing ? "&queue=billing" : ""}`}><span className="job-number">{jobNumber(job.id)}</span><strong>{job.equipment}</strong></Link></td>
+          <td><Link href={`/admin?job=${job.id}${documentQueue ? "&queue=" + filter : ""}`}><span className="job-number">{jobNumber(job.id)}</span><strong>{job.equipment}</strong></Link></td>
           <td>{job.customer}</td><td><span className="repair-status">{job.status}</span></td>
           <td><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>
           {manage && <td><div className="page-actions">
@@ -72,7 +74,7 @@ export function JobQueue({ jobs, actor, mine, manage, billing }: { jobs: RepairJ
       </table></div> : <div className="queue-empty">
         <h3>{term ? "ไม่พบใบงานที่ค้นหา" : billing ? "ไม่มีใบงานรอออกบิล" : stage ? "ยังไม่มีใบงานในขั้นตอนนี้" : "ยังไม่มีใบงานซ่อม"}</h3>
         {term ? <button className="repair-link" onClick={() => setQuery("")}>ล้างคำค้นหา</button>
-          : !billing && canOpen && (!stage || stage === workflow[0]) && <Link className="repair-link" href="/admin?job=new">เปิดใบงานซ่อมใหม่</Link>}
+          : !documentQueue && canOpen && (!stage || stage === workflow[0]) && <Link className="repair-link" href="/admin?job=new">เปิดใบงานซ่อมใหม่</Link>}
       </div>}
     </section>
   </div>;

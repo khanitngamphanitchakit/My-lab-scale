@@ -37,6 +37,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
   actor: Operator; jobs: RepairJob[]; filter: QueueFilter; selected?: string; customerReview: boolean; editIntake: boolean;
 }) {
   const canOpen = canSet(actor, "รับเครื่องแล้ว");
+  const quotationMenu = filter === "quotation";
   if (selected === "new" && !canOpen) return <section className="repair-work"><PageHead title="บัญชีนี้เปิดใบงานไม่ได้" lead="ติดต่อผู้ดูแลระบบเพื่อขอสิทธิ์ฝ่ายบริการลูกค้า" /></section>;
   if (selected === "new") return <section className="repair-work">
     <PageHead title="รับเครื่องเข้าซ่อม" lead="กรอกข้อมูลลูกค้า เครื่อง และอาการที่แจ้ง ระบบจะออกเลข Job อัตโนมัติเมื่อบันทึกสำเร็จ" />
@@ -73,8 +74,10 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     }
 
     return <QuotationProvider key={id} initial={quotation}><section className="repair-work">
-      <PageHead title={`เลข Job ${jobNumber(job.id)}`} lead={job.status === waitingStatus(1)
-        ? "รับเครื่องแล้ว ส่งเข้าคิวช่างเทคนิคเพื่อตรวจอาการแล้ว" : "ติดตามความคืบหน้าและบันทึกสถานะงานซ่อม"} />
+      {quotationMenu ? <PageHead title="ออกใบเสนอราคา" lead={`เลข Job ${jobNumber(id)}`} back={false}>
+        <Link className="ghost-button" href="/admin?queue=quotation">กลับไปเลือกใบงาน</Link>
+      </PageHead> : <PageHead title={`เลข Job ${jobNumber(job.id)}`} lead={job.status === waitingStatus(1)
+        ? "รับเครื่องแล้ว ส่งเข้าคิวช่างเทคนิคเพื่อตรวจอาการแล้ว" : "ติดตามความคืบหน้าและบันทึกสถานะงานซ่อม"} />}
 
       <article className="job-summary">
         <div className="job-summary-head">
@@ -92,6 +95,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         </dl>
       </article>
 
+      {quotationMenu ? <QuotationPanel job={id} editable={canEditQuotation(actor)} /> : <>
       {!customerReview && canManageIntake(actor) && <IntakeEditor key={job.id} job={job}
         open={editIntake} note={first.note} reference={first.reference ?? ""} />}
 
@@ -170,15 +174,22 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
           </section>
         </aside>
       </div>}
+      </>}
     </section></QuotationProvider>;
   }
 
   const manage = filter === "all" && canManageIntake(actor);
-  const billing = filter === "billing";
+  const headings = {
+    quotation: ["ออกใบเสนอราคา", "เลือกใบงานเพื่อจัดทำหรือพิมพ์ใบเสนอราคา"],
+    billing: ["ออกบิล", "เลือกใบงานที่รอออกใบแจ้งหนี้เพื่อดูรายละเอียด"],
+  };
+  const [title, lead] = filter === "billing" || filter === "quotation" ? headings[filter]
+    : manage ? ["จัดการใบงานทั้งหมด", "ค้นหาใบงานเพื่อแก้ไขข้อมูลรับเครื่องหรือลบออกจากคิว"]
+    : ["รายการงานซ่อม", "เลือกใบงานเพื่อดูรายละเอียดและอัปเดตสถานะ"];
   return <section className="repair-work">
-    <PageHead title={billing ? "ออกบิล" : manage ? "จัดการใบงานทั้งหมด" : "รายการงานซ่อม"} lead={billing ? "เลือกใบงานที่รอออกใบแจ้งหนี้เพื่อดูรายละเอียด" : manage ? "ค้นหาใบงานเพื่อแก้ไขข้อมูลรับเครื่องหรือลบออกจากคิว" : "เลือกใบงานเพื่อดูรายละเอียดและอัปเดตสถานะ"} back={false}>
-      {!billing && canOpen && <Link className="button" href="/admin?job=new">+ เปิดใบงานซ่อม</Link>}
+    <PageHead title={title} lead={lead} back={false}>
+      {filter !== "billing" && !quotationMenu && canOpen && <Link className="button" href="/admin?job=new">+ เปิดใบงานซ่อม</Link>}
     </PageHead>
-    <JobQueue key={filter} jobs={jobs.filter(job => matchesQueue(actor, job.status, filter))} actor={actor} mine={filter === "mine"} manage={manage} billing={billing} />
+    <JobQueue key={filter} jobs={jobs.filter(job => matchesQueue(actor, job.status, filter))} actor={actor} filter={filter} manage={manage} />
   </section>;
 }
