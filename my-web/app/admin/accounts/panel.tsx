@@ -3,6 +3,7 @@ import { listStaff } from "./staff";
 import { manageStaff } from "./actions";
 import { legacyStaffId, roleNames } from "../repairs/permissions";
 import { AccessFields } from "./access-fields";
+import { DeleteAccount } from "./delete-account";
 import "../repairs/workspace.css";
 
 type Account = Awaited<ReturnType<typeof listStaff>>[number];
@@ -33,7 +34,7 @@ export async function AccountsPanel({ result, edit, editable }: { result?: strin
       <div><h1>{editable ? "จัดการพนักงาน" : "รายชื่อพนักงาน"}</h1>{editable && <p>เพิ่มบัญชี กำหนดแผนก และเลือกสิทธิ์เมนูและปุ่มของแต่ละคน</p>}</div>
       {editable && <Link className="button" href="/admin?view=accounts&edit=%2B#staff-editor">+ เพิ่มพนักงาน</Link>}
     </header>
-    {result && <p className="account-feedback" role="status">{result === "saved" ? "บันทึกบัญชีแล้ว" : result === "conflict"
+    {result && <p className="account-feedback" role="status">{result === "deleted" ? "ลบบัญชีพนักงานแล้ว" : result === "missing" ? "ไม่พบบัญชีพนักงานนี้ในระบบ" : result === "invalidDelete" ? "ไม่สามารถลบบัญชีนี้ได้" : result === "saved" ? "บันทึกบัญชีแล้ว" : result === "conflict"
       ? "อีเมลหรือชื่อผู้ใช้ซ้ำ หรือบัญชีนี้ต้องตั้งรหัสผ่านใหม่"
       : "ตรวจสอบชื่อ อีเมลหรือชื่อผู้ใช้ แผนก และรหัสผ่านอย่างน้อย 8 ตัวอักษร"}</p>}
     <div className="staff-table"><table>
@@ -48,8 +49,9 @@ export async function AccountsPanel({ result, edit, editable }: { result?: strin
           <td><div className="staff-departments">{account.roles.length ? account.roles.map(role => <span className="staff-chip" key={role}>{roleNames[role]}</span>) : "ยังไม่ระบุแผนก"}</div></td>
           <td>{Object.keys(account.access).length ? "กำหนดรายบุคคล" : "ตามแผนก"}</td>
           <td><span className={account.active ? "staff-chip" : "staff-chip inactive"}>{account.active ? "ใช้งานอยู่" : "ปิดใช้งาน"}</span></td>
-          <td>{editable && <Link className="staff-edit-link" aria-label={`แก้ไขบัญชี ${account.displayName || account.username}`}
-            href={`/admin?view=accounts&edit=${encodeURIComponent(account.username)}#staff-editor`}>แก้ไข</Link>}</td>
+          <td>{editable && <div className="job-actions"><Link className="staff-edit-link" aria-label={`แก้ไขบัญชี ${account.displayName || account.username}`}
+            href={`/admin?view=accounts&edit=${encodeURIComponent(account.username)}#staff-editor`}>แก้ไข</Link>
+            <DeleteAccount username={account.username} /></div>}</td>
         </tr>)}
       </tbody>
     </table></div>
