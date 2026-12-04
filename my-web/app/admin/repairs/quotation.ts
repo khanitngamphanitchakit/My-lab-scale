@@ -7,9 +7,14 @@ export const documentFields = {
 export const additionalFields = { delivery: "กำหนดส่งสินค้า / ส่งมอบ", promotion: "โปรโมชั่น", warranty: "การรับประกัน", notes: "หมายเหตุ" };
 export const lineFields = { description: "รายการซ่อม / รายละเอียด", quantity: "จำนวน", unit: "หน่วย", price: "ราคา/หน่วย", percent: "ส่วนลด %", discount: "ส่วนลดบาท" };
 export type QuoteLine = Record<keyof typeof lineFields, string> & { vatEnabled?: boolean };
-export type Quotation = Record<keyof typeof contactFields | keyof typeof documentFields | keyof typeof additionalFields | "discount", string> & { lines: QuoteLine[]; vatEnabled?: boolean };
+export type QuoteTextField = keyof typeof contactFields | keyof typeof documentFields | keyof typeof additionalFields | "discount";
+export type Quotation = Record<QuoteTextField, string> & { lines: QuoteLine[]; vatEnabled?: boolean; showDelivery?: boolean; showNotes?: boolean };
 export type QuoteVersion = { version: number; quote: Quotation };
 export const emptyLine = (): QuoteLine => ({description:"", quantity:"1", unit:"งาน", price:"", percent:"", discount:"", vatEnabled:false});
+export function showsQuoteField(quote: Quotation, field: "delivery" | "notes") {
+  const selected = field === "delivery" ? quote.showDelivery : quote.showNotes;
+  return selected ?? Boolean(quote[field].trim());
+}
 export function lineHasVat(line: QuoteLine, quote: Quotation) {
   // Older documents recorded VAT once for the whole quotation (originally always on).
   return line.vatEnabled ?? quote.vatEnabled ?? true;
@@ -25,10 +30,15 @@ export function parseQuotation(raw: string): QuoteVersion | null {
     if (!Number.isSafeInteger(version) || version < 0 || !quote || !Array.isArray(quote.lines)) return null;
     const base = newQuotation("", "", "");
     if (quote.vatEnabled !== undefined && typeof quote.vatEnabled !== "boolean") return null;
-    for (const key of Object.keys(base) as (keyof Quotation)[]) {
-      if (key === "lines" || key === "vatEnabled") continue;
+    const textKeys = [...Object.keys(contactFields), ...Object.keys(documentFields), ...Object.keys(additionalFields), "discount"] as QuoteTextField[];
+    for (const key of textKeys) {
       if (typeof quote[key] !== "string" || quote[key].length > 3000) return null;
       base[key] = quote[key].trim();
+    }
+    for (const flag of ["showDelivery", "showNotes"] as const) {
+      if (quote[flag] === undefined) continue;
+      if (typeof quote[flag] !== "boolean") return null;
+      base[flag] = quote[flag];
     }
     for (const row of quote.lines) {
       const line = emptyLine();
