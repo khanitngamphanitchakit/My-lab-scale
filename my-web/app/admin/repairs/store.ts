@@ -1,7 +1,7 @@
 import "server-only";
 import { database } from "../../../lib/admin-db.mjs";
 import { allowedChange, canManageIntake, canRecordEstimate, correctionTargets, handoffAfter, waitingStatus, type Operator } from "./permissions";
-import { jobNumber, workflow } from "./model";
+import { billingStage, cancelledStatus, jobNumber, workflow } from "./model";
 import { calculateQuote, newQuotation, type Quotation, type QuoteVersion } from "./quotation";
 import { canEditQuotation } from "./permissions";
 import type { Transaction } from "@libsql/client";
@@ -218,7 +218,8 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
       if (!account.rows.length) return "forbidden";
       actor = {...actor,roles:JSON.parse(String(account.rows[0].roles))};
     }
-    const nextStage = handoffAfter.indexOf(input.status) + 1;
+    const cancelled = !correction && input.status === cancelledStatus;
+    const nextStage = cancelled ? billingStage : handoffAfter.indexOf(input.status) + 1;
     if (input.estimateSatang != null && (correction || !current || !canRecordEstimate(actor,current,input.status))) return "forbidden";
     if (correction) {
       if (!actor.roles.includes("manager") || !current || handoff || !input.note.trim() ||
@@ -264,9 +265,12 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     for (const image of input.photos) {
       await tx.execute({sql: "INSERT INTO repair_photos(update_id,image) VALUES (?,?)", args: [Number(entry.lastInsertRowid),image]});
     }
-    if (handoff || nextStage === 1) {
+    if (handoff || cancelled || nextStage === 1) {
+      const handoffNote = nextStage === 1 ? "ส่งงานให้ช่างเทคนิคตรวจอาการ"
+        : cancelled ? "ลูกค้ายกเลิกการซ่อม ส่งให้ " + workflow[nextStage].role + " ออกบิลค่าตรวจเช็ค"
+        : "ส่งงานให้ " + workflow[nextStage].role;
       const next = await tx.execute({sql:"INSERT INTO repair_updates(job_id,request_key,status,note) VALUES (?,?,?,?)",
-        args:[jobId,input.key + ":next",waitingStatus(nextStage),nextStage === 1 ? "ส่งงานให้ช่างเทคนิคตรวจอาการ" : "ส่งงานให้ " + workflow[nextStage].role]});
+        args:[jobId,input.key + ":next",waitingStatus(nextStage),handoffNote]});
       await tx.execute({sql:auditSql,args:[Number(next.lastInsertRowid),actor.username,roles]});
     }
     await tx.commit();

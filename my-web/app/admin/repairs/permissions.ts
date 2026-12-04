@@ -1,4 +1,4 @@
-import { stageOf, workflow } from "./model";
+import { approvedStatus, cancelledStatus, stageOf, workflow } from "./model";
 
 export const roleNames = {
   cs: "บริการลูกค้า", technician: "ช่างเทคนิค", sales: "ฝ่ายขาย", purchasing: "จัดซื้อ",
@@ -25,7 +25,7 @@ export function correctionTargets(current: string) {
 
 const rights: Record<string, Role[]> = {
   "รับเครื่องแล้ว": ["cs", "technician"],
-  "กำลังตรวจอาการ": ["technician"], "วิเคราะห์อาการแล้ว": ["technician"], "รออนุมัติราคา": ["sales"], "อนุมัติราคาแล้ว": ["sales"],
+  "กำลังตรวจอาการ": ["technician"], "วิเคราะห์อาการแล้ว": ["technician"], "รออนุมัติราคา": ["sales"], "อนุมัติราคาแล้ว": ["sales"], "ลูกค้ายกเลิกซ่อม": ["sales"],
   "ตรวจสต็อก": ["warehouse"], "ขอจัดซื้ออะไหล่": ["warehouse"], "รออะไหล่": ["purchasing"], "ได้รับอะไหล่แล้ว": ["purchasing"], "เบิกอะไหล่แล้ว": ["warehouse"],
   "กำลังซ่อม": ["technician"], "กำลังสอบเทียบ": ["technician"], "ทดสอบหลังซ่อม": ["technician","qc"],
   "ผ่าน QC": ["qc"], "ส่งกลับแก้ไข": ["qc"], "พร้อมส่งคืน": ["cs"], "นัดส่งมอบแล้ว": ["cs"],
@@ -46,13 +46,18 @@ export function canManageIntake(actor: Operator) {
 export function canEditQuotation(actor: Operator) {
   return actor.owner || actor.roles.some(role => ["cs", "technician", "sales"].includes(role));
 }
+export function canDecideQuotation(actor: Operator, current: string) {
+  const statuses = availableStatuses(actor, current);
+  return current !== approvedStatus && current !== cancelledStatus &&
+    statuses.includes(approvedStatus) && statuses.includes(cancelledStatus);
+}
 export function availableStatuses(actor: Operator, current: string) {
   const stage = stageOf(current);
   if (!stage || (!actor.owner && current === "ปิดงานแล้ว")) return [];
   if (actor.owner) return stage.options;
   let turn: Role[] = actor.roles;
   if (stage === workflow[1]) {
-    turn = ["วิเคราะห์อาการแล้ว","รออนุมัติราคา","อนุมัติราคาแล้ว"].includes(current) ? ["sales"] : ["technician"];
+    turn = ["วิเคราะห์อาการแล้ว","รออนุมัติราคา","อนุมัติราคาแล้ว","ลูกค้ายกเลิกซ่อม"].includes(current) ? ["sales"] : ["technician"];
   } else if (stage === workflow[2]) {
     turn = ["ขอจัดซื้ออะไหล่","รออะไหล่"].includes(current) ? ["purchasing"] : ["warehouse"];
   } else if (stage === workflow[3]) {
