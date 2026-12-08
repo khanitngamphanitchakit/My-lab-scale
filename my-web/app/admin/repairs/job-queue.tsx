@@ -92,7 +92,7 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
             {partsQueue && <Link className="ghost-button" href={`/admin?job=${job.id}#part-request`}>ขอเบิกอะไหล่</Link>}
             {!partsQueue && showQuoteActions && !awaitingResponse && isNewIntake(job) && canEditQuotation(actor)
               ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}#quotation`}>ออกใบเสนอราคา</Link>
-              : showQuoteActions && (canDecideQuotation(actor, job.status)
+              : !partsQueue && showQuoteActions && (canDecideQuotation(actor, job.status)
               ? <QuoteDecision compact step="customer" job={job.id} latest={job.latest} allowApprove={hasAccess(actor,"handoff")} />
               : !awaitingResponse && canEditQuotation(actor) && hasAccess(actor, "updateJob") && canAssessCharge({...actor, roles: menuRoles}, job.status)
                 ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}`}>ออกใบเสนอราคา</Link>
