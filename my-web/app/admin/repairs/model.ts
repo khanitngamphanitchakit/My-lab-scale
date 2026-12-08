@@ -25,6 +25,9 @@ export const chargedStatus = "รออนุมัติราคา";
 export const legacyChargedStatus = "วิเคราะห์อาการแล้ว";
 export const noChargeStatus = "ประเมินเสร็จ ไม่มีค่าใช้จ่าย";
 export const partsStage = 2;
+// Days a job may stay in each stage (by workflow index) before the dashboard counts it as late.
+// A job with one day or less left is "near the limit". The closing stage has no limit.
+export const stageLimitDays = [1, 3, 5, 5, 1, 2, 30];
 export const maxPhotos = 4;
 export const maxPhotoBytes = 700_000;
 

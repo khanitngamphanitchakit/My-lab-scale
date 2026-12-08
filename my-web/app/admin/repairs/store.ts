@@ -75,12 +75,13 @@ export async function listJobs(forQuotation = false) {
 
 export type Activity = { id: number; job_id: number; status: string; created_at: string; username: string | null; equipment: string; customer: string };
 export type JobDates = { job_id: number; opened: string; decision: string | null; decided: string | null; closed: string | null };
-export type DashboardData = { now: number; recent: Activity[]; dates: JobDates[]; quotes: { job_id: number; contents: string }[] };
+export type HistoryEntry = { job_id: number; status: string; created_at: string };
+export type DashboardData = { now: number; history: HistoryEntry[]; recent: Activity[]; dates: JobDates[]; quotes: { job_id: number; contents: string }[] };
 
 // Everything the dashboard reads, in one read transaction. Plain SQL works on SQLite and Postgres.
 export async function readDashboard(): Promise<DashboardData> {
   const db = await repairDatabase();
-  const [recent, dates, quotes] = await db.batch([
+  const [recent, dates, quotes, history] = await db.batch([
     {sql: `SELECT u.id,u.job_id,u.status,u.created_at,a.username,j.equipment,j.customer FROM repair_updates u
            JOIN active_repair_jobs j ON j.id=u.job_id LEFT JOIN repair_actors a ON a.update_id=u.id
            WHERE u.status NOT LIKE ? ORDER BY u.id DESC LIMIT 8`, args: ["รอเริ่มขั้นตอน%"]},
@@ -92,9 +93,11 @@ export async function readDashboard(): Promise<DashboardData> {
            FROM active_repair_jobs j`,
       args: [approvedStatus, cancelledStatus, approvedStatus, cancelledStatus, "ปิดงานแล้ว"]},
     {sql: "SELECT q.job_id,q.contents FROM repair_quotations q JOIN active_repair_jobs j ON j.id=q.job_id", args: []},
+    {sql: `SELECT u.job_id,u.status,u.created_at FROM repair_updates u JOIN active_repair_jobs j ON j.id=u.job_id
+           ORDER BY u.job_id,u.id`, args: []},
   ], "read");
   const plain = <T,>(rows: unknown[]) => rows.map(row => ({...(row as object)})) as T[];
-  return { now: Date.now(), recent: plain<Activity>(recent.rows), dates: plain<JobDates>(dates.rows), quotes: plain<{ job_id: number; contents: string }>(quotes.rows) };
+  return { now: Date.now(), history: plain<HistoryEntry>(history.rows), recent: plain<Activity>(recent.rows), dates: plain<JobDates>(dates.rows), quotes: plain<{ job_id: number; contents: string }>(quotes.rows) };
 }
 
 export async function readJob(id: number) {
