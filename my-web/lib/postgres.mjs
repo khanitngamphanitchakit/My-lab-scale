@@ -1,4 +1,5 @@
 import pg from "pg";
+import { supabaseRootCA } from "./supabase-ca.mjs";
 
 // Application queries use positional ? parameters shared with SQLite.
 async function execute(connection, statement) {
@@ -10,11 +11,19 @@ async function execute(connection, statement) {
   return {rows: result.rows, rowsAffected: result.rowCount ?? 0};
 }
 
-export function createPostgresDatabase(connectionString) {
+// Supabase hosts: require TLS and verify the certificate chain and host name against Supabase's root CA.
+// sslmode in the URL is dropped there, because pg would let it replace this ssl setting.
+// Other hosts (a local test database) keep whatever the URL asks for.
+function connectionOptions(connectionString) {
   const url = new URL(connectionString);
-  url.searchParams.set("sslmode", "verify-full");
+  if (!/\.supabase\.(co|com)$/i.test(url.hostname)) return {connectionString};
+  url.searchParams.delete("sslmode");
+  return {connectionString: url.toString(), ssl: {ca: supabaseRootCA, rejectUnauthorized: true}};
+}
+
+export function createPostgresDatabase(connectionString) {
   const pool = new pg.Pool({
-    connectionString: url.toString(), max: 2, idleTimeoutMillis: 10000, connectionTimeoutMillis: 10000,
+    ...connectionOptions(connectionString), max: 2, idleTimeoutMillis: 10000, connectionTimeoutMillis: 10000,
     allowExitOnIdle: true,
     types: {getTypeParser(oid, format) {
       if (oid === 1184) return value => new Date(value).toISOString();
