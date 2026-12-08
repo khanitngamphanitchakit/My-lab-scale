@@ -31,6 +31,19 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 ## Deploy on Vercel
 
+### ระบบพนักงานและฐานข้อมูล Supabase
+
+ตั้ง Root Directory ของโปรเจกต์ Vercel เป็น `my-web` แล้วเพิ่มค่าต่อไปนี้ใน **Settings → Environment Variables** ของ Production
+
+| ชื่อ | ค่า |
+| --- | --- |
+| `SUPABASE_DB_URL` | URI จาก **Supabase → Connect → Transaction pooler** (พอร์ต 6543) ใส่รหัสผ่านฐานข้อมูลจริง และใช้ URL encoding สำหรับอักขระพิเศษในรหัสผ่าน หากเชื่อมผ่าน Vercel Integration ใช้ `POSTGRES_URL` ได้ |
+| `SESSION_SECRET` | ค่าสุ่มลับอย่างน้อย 32 ตัวอักษร ใช้ค่าเดิมตลอดการ deploy เพื่อให้เซสชันเดิมยังใช้งานได้ |
+
+หลังบันทึกค่า ให้ deploy ใหม่แล้วเข้า `/admin` ด้วยชื่อผู้ใช้และรหัสผ่านพนักงานเดิม ทั้งสองค่าเป็นความลับฝั่งเซิร์ฟเวอร์ โปรเจกต์ใช้ตารางบัญชีใน schema `mls_private` และใช้คุกกี้เซสชันเดิมของแอป
+
+การแก้ไข schema สำหรับ Supabase อยู่ใน `supabase/migrations` หากใช้ฐานใหม่ ให้รัน migration ก่อนใช้งาน แล้วตั้งบัญชีแอดมินด้วย `npm run admin:password` โดยกำหนด URI ของฐานนั้นใน `.env.local` ก่อน สำหรับการพัฒนาในเครื่องที่ไม่ได้กำหนด URI แอปจะใช้ฐาน SQLite เดิม
+
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
