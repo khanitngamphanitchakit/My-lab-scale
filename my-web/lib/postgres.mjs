@@ -11,8 +11,10 @@ async function execute(connection, statement) {
 }
 
 export function createPostgresDatabase(connectionString) {
+  const url = new URL(connectionString);
+  url.searchParams.set("sslmode", "verify-full");
   const pool = new pg.Pool({
-    connectionString, max: 2, idleTimeoutMillis: 10000, connectionTimeoutMillis: 10000,
+    connectionString: url.toString(), max: 2, idleTimeoutMillis: 10000, connectionTimeoutMillis: 10000,
     allowExitOnIdle: true,
     types: {getTypeParser(oid, format) {
       if (oid === 1184) return value => new Date(value).toISOString();
