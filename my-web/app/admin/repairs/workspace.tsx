@@ -111,7 +111,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
       </> : partsMenu ? <>
         {parts && (requestAllowed || parts.requests.length > 0) &&
           <PartsPanel key={job.id} job={job.id} data={parts} canRequest={requestAllowed} />}
-        <QuotationPanel job={id} actor={actor} intakeNote={first.note} />
+        <QuotationPanel job={id} actor={actor} readOnly />
       </> : <>
       {parts && (requestAllowed || parts.requests.length > 0) &&
         <PartsPanel key={job.id} job={job.id} data={parts} canRequest={requestAllowed} />}

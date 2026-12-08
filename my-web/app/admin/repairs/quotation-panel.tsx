@@ -105,7 +105,19 @@ function QuotePaper({quote}: {quote: Quotation}) {
   </article>;
 }
 
-export function QuotationPanel({job, actor, intakeNote, decision}: {job:number; actor:Operator; intakeNote?: string; decision?: ReactNode}) {
+export function QuotationPanel({job, actor, intakeNote, decision, readOnly}: {job:number; actor:Operator; intakeNote?: string; decision?: ReactNode; readOnly?: boolean}) {
+  const {quote: sent} = useQuoteDraft()!;
+  // Parts requests only need the quotation the customer received, not the editor.
+  if (readOnly) return <section id="quotation" className="surface quote-panel">
+    <div className="surface-head"><div><h2>ใบเสนอราคาที่ส่งให้ลูกค้า</h2><p>ใช้ตรวจรายการอะไหล่ก่อนขอเบิก</p></div></div>
+    <div className="quote-preview"><div className="quote-table-preview"><QuotePaper quote={sent}/></div></div>
+    {hasAccess(actor,"printQuote") && <div className="page-actions quote-actions">
+      <button className="ghost-button" type="button" onClick={() => window.print()}>พิมพ์ใบเสนอราคา</button></div>}
+  </section>;
+  return <EditableQuotation job={job} actor={actor} intakeNote={intakeNote} decision={decision} />;
+}
+
+function EditableQuotation({job, actor, intakeNote, decision}: {job:number; actor:Operator; intakeNote?: string; decision?: ReactNode}) {
   const editable = canEditQuotation(actor);
   const exportable = hasAccess(actor,"exportQuote");
   const {quote, change, dirty, saved, version} = useQuoteDraft()!;
