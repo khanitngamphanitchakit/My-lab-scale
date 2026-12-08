@@ -73,6 +73,30 @@ export async function listJobs(forQuotation = false) {
   return (await db.execute(query)).rows.map(row => ({...row})) as unknown as RepairJob[];
 }
 
+export type Activity = { id: number; job_id: number; status: string; created_at: string; username: string | null; equipment: string; customer: string };
+export type JobDates = { job_id: number; opened: string; decision: string | null; decided: string | null; closed: string | null };
+export type DashboardData = { recent: Activity[]; dates: JobDates[]; quotes: { job_id: number; contents: string }[] };
+
+// Everything the dashboard reads, in one read transaction. Plain SQL works on SQLite and Postgres.
+export async function readDashboard(): Promise<DashboardData> {
+  const db = await repairDatabase();
+  const [recent, dates, quotes] = await db.batch([
+    {sql: `SELECT u.id,u.job_id,u.status,u.created_at,a.username,j.equipment,j.customer FROM repair_updates u
+           JOIN active_repair_jobs j ON j.id=u.job_id LEFT JOIN repair_actors a ON a.update_id=u.id
+           WHERE u.status NOT LIKE ? ORDER BY u.id DESC LIMIT 8`, args: ["รอเริ่มขั้นตอน%"]},
+    {sql: `SELECT j.id AS job_id,
+             (SELECT MIN(created_at) FROM repair_updates WHERE job_id=j.id) AS opened,
+             (SELECT status FROM repair_updates WHERE job_id=j.id AND status IN (?,?) ORDER BY id DESC LIMIT 1) AS decision,
+             (SELECT created_at FROM repair_updates WHERE job_id=j.id AND status IN (?,?) ORDER BY id DESC LIMIT 1) AS decided,
+             (SELECT MAX(created_at) FROM repair_updates WHERE job_id=j.id AND status=?) AS closed
+           FROM active_repair_jobs j`,
+      args: [approvedStatus, cancelledStatus, approvedStatus, cancelledStatus, "ปิดงานแล้ว"]},
+    {sql: "SELECT q.job_id,q.contents FROM repair_quotations q JOIN active_repair_jobs j ON j.id=q.job_id", args: []},
+  ], "read");
+  const plain = <T,>(rows: unknown[]) => rows.map(row => ({...(row as object)})) as T[];
+  return { recent: plain<Activity>(recent.rows), dates: plain<JobDates>(dates.rows), quotes: plain<{ job_id: number; contents: string }>(quotes.rows) };
+}
+
 export async function readJob(id: number) {
   const db = await repairDatabase();
   const [jobs, entries, photos, customerUpdates, quotations, pictures] = await db.batch([

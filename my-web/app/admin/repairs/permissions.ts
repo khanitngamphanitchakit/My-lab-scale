@@ -7,7 +7,7 @@ export const roleNames = {
 };
 export type Role = keyof typeof roleNames;
 export const menuLabels = {
-  mine: "หน้าที่ของฉัน", all: "งานทั้งหมด", closed: "ปิดแล้ว", overview: "ภาพรวมงานซ่อม",
+  dashboard: "แดชบอร์ด", mine: "หน้าที่ของฉัน", all: "งานทั้งหมด", closed: "ปิดแล้ว", overview: "ภาพรวมงานซ่อม",
   quotation: "ออกใบเสนอราคา", billing: "รอตอบรับ", profile: "บัญชีของฉัน", accounts: "ดูรายชื่อพนักงาน",
   review: "ข้อมูลสำหรับลูกค้าในใบงาน",
 };
@@ -40,6 +40,7 @@ export function hasAccess(actor: Operator, key: AccessKey): boolean {
   switch (key) {
     case "mine": return roles.some(role => role !== "manager");
     case "overview": case "rollback": return roles.includes("manager");
+    case "dashboard": return roles.includes("cs") || roles.includes("purchasing") || roles.includes("finance");
     case "editIntake": case "deleteJob":
     case "intake": case "exportQuote": return roles.includes("cs") || roles.includes("technician");
     case "quotation": case "editQuote": return roles.includes("technician");
