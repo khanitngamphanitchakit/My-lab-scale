@@ -14,14 +14,18 @@ type Draft = {
 const QuoteContext = createContext<Draft | null>(null);
 export const useQuoteDraft = () => useContext(QuoteContext);
 
-export function QuotationProvider({initial, children}: {initial: QuoteVersion; children: ReactNode}) {
-  const [quote, change] = useState(initial.quote);
+export function QuotationProvider({initial, defaultAuthor, children}: {initial: QuoteVersion; defaultAuthor: string; children: ReactNode}) {
+  const [edits, change] = useState<Quotation | null>(null);
   const [baseline, setBaseline] = useState(initial);
-  const saved = (snapshot: Quotation, version: number) => setBaseline({version, quote:snapshot});
-  if (initial.version > baseline.version && quote === baseline.quote) {
-    change(initial.quote);
+  const saved = (snapshot: Quotation, version: number) => {
+    setBaseline({version, quote:snapshot});
+    change(current => current === snapshot ? null : current);
+  };
+  if (initial.version > baseline.version && !edits) {
     setBaseline(initial);
   }
+  const source = edits ?? baseline.quote;
+  const quote = defaultAuthor && !source.author?.trim() ? {...source, author:defaultAuthor} : source;
   return <QuoteContext.Provider value={{quote, change, dirty:quote !== baseline.quote, version:baseline.version, saved}}>
     {children}
   </QuoteContext.Provider>;
@@ -113,7 +117,7 @@ export function QuotationPanel({job, actor, intakeNote, decision}: {job:number; 
   function fields(group: Fields) {
     return <div className="quote-fields">{Object.entries(group).map(([name,label]) => {
       const key = name as keyof Fields;
-      return <label key={key}>{label}<input type={key === "date" ? "date" : "text"} value={quote[key]} maxLength={3000}
+      return <label key={key}>{label}<input type={key === "date" ? "date" : "text"} value={quote[key]} maxLength={3000} readOnly={key === "author"}
         onChange={event => change({...quote,[key]:event.target.value})} /></label>;
     })}</div>;
   }

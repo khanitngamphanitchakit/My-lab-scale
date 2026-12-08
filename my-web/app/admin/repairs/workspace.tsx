@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import { RepairForm } from "./form";
 import { QuotationPanel, QuotationProvider } from "./quotation-panel";
-import { canOpenJob, hasAccess } from "./permissions";
+import { canEditQuotation, canOpenJob, hasAccess, operatorName } from "./permissions";
 import { approvedStatus, billingStage, cancelledStatus, jobNumber, stageOf, workflow } from "./model";
 import { QuoteDecision } from "./quote-decision";
 import { canAssessCharge, canDecideQuotation, canSet, canManageIntake, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
@@ -78,7 +78,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const decision = canDecideQuotation(actor, job.status) ? <QuoteDecision step="customer" job={id} latest={latest.id} allowApprove={hasAccess(actor,"handoff")} />
       : canAssessCharge(actor, job.status) ? <QuoteDecision step="assess" job={id} latest={latest.id} /> : undefined;
 
-    return <QuotationProvider key={id} initial={quotation}><section className="repair-work">
+    return <QuotationProvider key={id} initial={quotation} defaultAuthor={canEditQuotation(actor) ? operatorName(actor) : ""}><section className="repair-work">
       {quotationMenu || awaitingResponse ? <PageHead title={awaitingResponse ? "รอตอบรับ" : "ออกใบเสนอราคา"} lead={`เลข Job ${jobNumber(id)}`} back={false}>
         <Link className="ghost-button" href={`/admin?queue=${filter}`}>กลับไปเลือกใบงาน</Link>
       </PageHead> : <PageHead title={`เลข Job ${jobNumber(job.id)}`} lead={job.status === waitingStatus(1)

@@ -21,6 +21,10 @@ export type AccessKey = keyof typeof menuLabels | keyof typeof actionLabels;
 export type AccessOverrides = Partial<Record<AccessKey, boolean>>;
 export type Operator = { username: string; displayName?: string; owner: boolean; roles: Role[]; access?: AccessOverrides };
 
+export function operatorName(actor: Operator) {
+  return actor.displayName?.trim() || actor.username;
+}
+
 export function hasAccess(actor: Operator, key: AccessKey): boolean {
   if (actor.owner) return true;
   const override = actor.access?.[key];

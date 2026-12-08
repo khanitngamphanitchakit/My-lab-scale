@@ -3,7 +3,7 @@ import { database } from "../../../lib/admin-db.mjs";
 import { allowedChange, canRecordEstimate, correctionTargets, handoffAfter, waitingStatus, type Operator } from "./permissions";
 import { approvedStatus, billingStage, cancelledStatus, jobNumber, noChargeStatus, partsStage, workflow } from "./model";
 import { calculateQuote, emptyLine, newQuotation, type Quotation, type QuoteVersion } from "./quotation";
-import { canDecideQuotation, canEditQuotation, canOpenJob, hasAccess } from "./permissions";
+import { canDecideQuotation, canEditQuotation, canOpenJob, hasAccess, operatorName } from "./permissions";
 import { refreshOperator } from "../accounts/staff";
 import type { Transaction } from "@libsql/client";
 
@@ -154,13 +154,14 @@ type RepairInput = { job: number; latest: number; customer: string; equipment: s
   status: string; note: string; key: string; photos: Buffer[]; kind: string; reference: string; estimateSatang?: number | null;
   quotation?: QuoteVersion | null; decisionVersion?: number; contact?: Pick<Quotation,"recipient"|"department"|"address"|"phone"|"email"> };
 
-async function writeQuote(tx: Transaction, job: number, {version, quote}: QuoteVersion) {
-  const args = [JSON.stringify(quote), job, version];
+async function writeQuote(tx: Transaction, job: number, {version, quote}: QuoteVersion, author: string) {
+  const contents = JSON.stringify({...quote, author});
   const result = version === 0
     ? await tx.execute({sql:`INSERT INTO repair_quotations(contents,job_id,version)
-        SELECT ?,id,1 FROM active_repair_jobs WHERE id=? ON CONFLICT(job_id) DO NOTHING`,args:args.slice(0,2)})
-    : await tx.execute({sql:`UPDATE repair_quotations SET contents=?,version=version+1
-        WHERE job_id=? AND version=? AND job_id IN (SELECT id FROM active_repair_jobs)`,args});
+        SELECT ?,id,1 FROM active_repair_jobs WHERE id=? ON CONFLICT(job_id) DO NOTHING`,args:[contents,job]})
+    : await tx.execute({sql:`UPDATE repair_quotations SET
+        contents=json_set(?, '$.author', COALESCE(NULLIF(trim(json_extract(contents,'$.author')),''), ?)), version=version+1
+        WHERE job_id=? AND version=? AND job_id IN (SELECT id FROM active_repair_jobs)`,args:[contents,author,job,version]});
   return result.rowsAffected === 1;
 }
 
@@ -170,7 +171,7 @@ export async function saveQuotation(actor: Operator, job: number, data: QuoteVer
     const active = await refreshOperator(tx,actor);
     const current = await tx.execute({sql:"SELECT status FROM repair_updates WHERE job_id=? ORDER BY id DESC LIMIT 1",args:[job]});
     if (!active || !canEditQuotation(active) || !canOpenJob(active,String(current.rows[0]?.status))) return "บัญชีนี้ไม่มีสิทธิ์แก้ไขใบเสนอราคา";
-    if (!await writeQuote(tx,job,data)) return "ใบเสนอราคามีการเปลี่ยนแปลง กรุณาโหลดข้อมูลล่าสุด";
+    if (!await writeQuote(tx,job,data,operatorName(active))) return "ใบเสนอราคามีการเปลี่ยนแปลง กรุณาโหลดข้อมูลล่าสุด";
     await tx.commit();
     return null;
   } finally { tx.close(); }
@@ -251,12 +252,12 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
       if (input.contact && Object.values(input.contact).some(Boolean)) {
         const date = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok"}).format(new Date());
         const quote = {...newQuotation(input.customer,"QT-"+jobNumber(jobId),date), ...input.contact};
-        await writeQuote(tx,jobId,{version:0,quote});
+        await writeQuote(tx,jobId,{version:0,quote},"");
       }
     }
     if (input.quotation) {
       if (!current || correction || !canEditQuotation(actor)) return "forbidden";
-      if (!await writeQuote(tx,jobId,input.quotation)) return null;
+      if (!await writeQuote(tx,jobId,input.quotation,operatorName(actor))) return null;
     }
     const entry = await tx.execute({sql: "INSERT INTO repair_updates(job_id,request_key,status,note) VALUES (?,?,?,?)",
       args: [jobId, input.key, input.status, input.note]});
