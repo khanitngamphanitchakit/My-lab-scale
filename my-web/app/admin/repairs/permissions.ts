@@ -25,9 +25,9 @@ export function operatorName(actor: Operator) {
   return actor.displayName?.trim() || actor.username;
 }
 
-export function canRequestParts(actor: Operator, status: string) {
-  return (actor.owner || actor.roles.includes("technician")) && hasAccess(actor, "updateJob") &&
-    canOpenJob(actor, status) && status !== cancelledStatus && status !== "ปิดงานแล้ว";
+export function canRequestParts(actor: Operator, status: string, quotationStatus: string | null) {
+  return quotationStatus === approvedStatus && status !== "ปิดงานแล้ว" &&
+    (actor.owner || actor.roles.includes("technician")) && hasAccess(actor, "updateJob") && canOpenJob(actor, status);
 }
 
 

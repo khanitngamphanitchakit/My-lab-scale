@@ -77,7 +77,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const latest = entries[0];
     const quotation = jobQuotation(detail);
     const parts = !customerReview && !quotationMenu && !awaitingResponse ? await readJobParts(actor, id, job.status) : null;
-    const requestAllowed = canRequestParts(actor, job.status);
+    const requestAllowed = canRequestParts(actor, job.status, job.quotationStatus);
 
     const decision = canDecideQuotation(actor, job.status) ? <QuoteDecision step="customer" job={id} latest={latest.id} allowApprove={hasAccess(actor,"handoff")} />
       : canAssessCharge(actor, job.status) ? <QuoteDecision step="assess" job={id} latest={latest.id} /> : undefined;

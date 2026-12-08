@@ -1,7 +1,7 @@
 import "server-only";
 import { refreshOperator } from "../accounts/staff";
 import { canOpenJob, canRequestParts, type Operator } from "./permissions";
-import { repairDatabase } from "./store";
+import { jobSummaryQuery, repairDatabase } from "./store";
 
 export async function readJobParts(actor: Operator, job: number, status: string) {
   if (!canOpenJob(actor, status) || !(actor.owner || actor.roles.some(r => r === "technician" || r === "purchasing"))) return null;
@@ -26,9 +26,10 @@ export async function requestPart(actor: Operator, job: number, code: string, qu
   const tx = await (await repairDatabase()).transaction("write");
   try {
     const active = await refreshOperator(tx, actor);
-    const latest = await tx.execute({sql:`SELECT u.status FROM active_repair_jobs j JOIN repair_updates u ON u.job_id=j.id
-      WHERE j.id=? ORDER BY u.id DESC LIMIT 1`, args:[job]});
-    if (!active || !latest.rows.length || !canRequestParts(active, String(latest.rows[0].status))) return "ไม่มีสิทธิ์ขอเบิกอะไหล่สำหรับใบงานนี้";
+    const current = (await tx.execute(jobSummaryQuery(job))).rows[0];
+    if (!active || !current || !canRequestParts(active, String(current.status), typeof current.quotationStatus === "string" ? current.quotationStatus : null)) {
+      return "ขอเบิกได้เฉพาะใบงานที่ลูกค้ายืนยันใบเสนอราคาแล้วและบัญชีมีสิทธิ์เบิก";
+    }
     const previous = (await tx.execute({sql:"SELECT job_id,part_code,quantity,requested_by FROM part_requests WHERE request_key=?", args:[key]})).rows[0];
     if (previous) {
       return previous.job_id === job && previous.part_code === code && previous.quantity === quantity && previous.requested_by === active.username

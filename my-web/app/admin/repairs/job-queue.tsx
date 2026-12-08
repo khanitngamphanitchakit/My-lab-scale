@@ -87,7 +87,7 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
           <td>{job.customer}</td><td><span className="repair-status">{job.status}</span></td>
           <td><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>
           {actions && <td><div className="page-actions queue-actions">
-            {!documentQueue && canRequestParts(actor, job.status) &&
+            {!documentQueue && canRequestParts(actor, job.status, job.quotationStatus) &&
               <Link className="ghost-button" href={`/admin?job=${job.id}#part-request`}>ขอเบิกอะไหล่</Link>}
             {showQuoteActions && !awaitingResponse && isNewIntake(job) && canEditQuotation(actor)
               ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}#quotation`}>ออกใบเสนอราคา</Link>

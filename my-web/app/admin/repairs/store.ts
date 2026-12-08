@@ -65,7 +65,7 @@ export async function repairDatabase() {
   return db;
 }
 
-export type RepairJob = { id: number; customer: string; equipment: string; serial: string; status: string; updated: string; latest: number; version: number; lastDecision?: string | null };
+export type RepairJob = { id: number; customer: string; equipment: string; serial: string; status: string; updated: string; latest: number; version: number; quotationStatus: string | null };
 type Entry = { id: number; is_override: number; status: string; note: string; created_at: string; kind: string | null; reference: string | null; username: string | null; amount_satang: number | null };
 type Photo = { id: number; update_id: number };
 export type CustomerUpdate = {
@@ -73,15 +73,23 @@ export type CustomerUpdate = {
   next_step: string; next_date: string; admin_id: number; recorded_at: string; photoIds: number[];
 };
 
-const summary = `SELECT j.*, u.status, u.id AS latest, u.created_at AS updated FROM active_repair_jobs j
-  JOIN repair_updates u ON u.id = (SELECT MAX(id) FROM repair_updates WHERE job_id = j.id)`;
+// Returning to intake or assessment starts a new approval cycle for the same job.
+const quotationCycleStatuses = [
+  ...workflow[0].options, ...workflow[1].options, waitingStatus(0), waitingStatus(1),
+  "ตรวจสภาพภายนอกแล้ว", "กำลังตรวจอาการ",
+];
+export function jobSummaryQuery(id?: number) {
+  const sql = `SELECT j.*, u.status, u.id AS latest, u.created_at AS updated,
+    (SELECT q.status FROM repair_updates q WHERE q.job_id=j.id AND q.status IN (${quotationCycleStatuses.map(() => "?").join(",")})
+     ORDER BY q.id DESC LIMIT 1) AS "quotationStatus"
+    FROM active_repair_jobs j JOIN repair_updates u ON u.id=(SELECT MAX(id) FROM repair_updates WHERE job_id=j.id)`;
+  return id === undefined ? {sql: sql + " ORDER BY u.id DESC", args: quotationCycleStatuses}
+    : {sql: sql + " WHERE j.id=?", args: [...quotationCycleStatuses, id]};
+}
 
-export async function listJobs(forQuotation = false) {
+export async function listJobs() {
   const db = await repairDatabase();
-  const query = forQuotation ? {sql:`SELECT jobs.*, (SELECT status FROM repair_updates WHERE job_id=jobs.id
-    AND status IN (?,?,?) ORDER BY id DESC LIMIT 1) AS "lastDecision" FROM (${summary}) jobs ORDER BY latest DESC`,
-    args:[approvedStatus,cancelledStatus,noChargeStatus]} : summary + " ORDER BY u.id DESC";
-  return (await db.execute(query)).rows.map(row => ({...row})) as unknown as RepairJob[];
+  return (await db.execute(jobSummaryQuery())).rows.map(row => ({...row})) as unknown as RepairJob[];
 }
 
 export type Activity = { id: number; job_id: number; status: string; created_at: string; username: string | null; equipment: string; customer: string };
@@ -114,7 +122,7 @@ export async function readDashboard(): Promise<DashboardData> {
 export async function readJob(id: number) {
   const db = await repairDatabase();
   const [jobs, entries, photos, customerUpdates, quotations, pictures] = await db.batch([
-    {sql: summary + " WHERE j.id = ?", args: [id]},
+    jobSummaryQuery(id),
     {sql: `SELECT u.id,u.status,u.note,u.created_at,r.kind,r.reference,a.username,e.amount_satang,
            EXISTS (SELECT 1 FROM repair_overrides o WHERE o.update_id=u.id) AS is_override FROM repair_updates u
            LEFT JOIN repair_actors a ON a.update_id=u.id
