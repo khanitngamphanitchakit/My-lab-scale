@@ -40,7 +40,8 @@ export function PartsPanel({ job, data, canRequest }: { job: number; data: JobPa
           <option value="">เลือกรหัสหรือชื่ออะไหล่</option>
           {data.stock.map(item => <option key={item.code} value={item.code}>{item.code} · {item.name}</option>)}
         </select></label>
-        {part && <p className="info-note" role="status"><strong>คงเหลือ {part.on_hand.toLocaleString("th-TH")} ชิ้น</strong> · ข้อมูล ณ {timestamp.format(new Date(part.updated_at))}</p>}
+        {part && <p className="info-note" role="status"><strong>คงเหลือ {part.on_hand.toLocaleString("th-TH")} ชิ้น</strong>
+          {part.updated_at && <> · ข้อมูล ณ {timestamp.format(new Date(part.updated_at))}</>}</p>}
         <label>จำนวนที่ขอ (ชิ้น)<input type="number" min="1" max="2147483647" step="1" required value={quantity}
           onChange={e => {setQuantity(e.target.value); setMessage(""); key.current = "";}} /></label>
         {part && Number(quantity) > part.on_hand && <p>จำนวนที่ขอมากกว่ายอดคงเหลือในสต๊อก</p>}

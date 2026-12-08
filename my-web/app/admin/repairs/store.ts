@@ -5,7 +5,27 @@ import { approvedStatus, billingStage, cancelledStatus, jobNumber, noChargeStatu
 import { calculateQuote, emptyLine, newQuotation, type Quotation, type QuoteVersion } from "./quotation";
 import { canDecideQuotation, canEditQuotation, canOpenJob, hasAccess, operatorName } from "./permissions";
 import { refreshOperator } from "../accounts/staff";
-import type { AppTransaction } from "../../../lib/postgres.mjs";
+import type { AppDatabase, AppTransaction } from "../../../lib/postgres.mjs";
+
+async function upgradeSqliteParts(db: AppDatabase) {
+  const tx = await db.transaction("write");
+  try {
+    const stock = await tx.execute("PRAGMA table_info(part_stock)");
+    if (!stock.rows.some(row => row.name === "updated_at")) {
+      await tx.execute("ALTER TABLE part_stock ADD COLUMN updated_at TEXT");
+    }
+    const requests = await tx.execute("PRAGMA table_info(part_requests)");
+    if (!requests.rows.some(row => row.name === "part_name")) {
+      await tx.execute("ALTER TABLE part_requests ADD COLUMN part_name TEXT");
+      await tx.execute(`UPDATE part_requests SET part_name=COALESCE(
+        (SELECT name FROM part_stock WHERE code=part_requests.part_code), part_code)`);
+    }
+    if (!requests.rows.some(row => row.name === "stock_at_request")) {
+      await tx.execute("ALTER TABLE part_requests ADD COLUMN stock_at_request INTEGER CHECK (stock_at_request >= 0)");
+    }
+    await tx.commit();
+  } finally { await tx.close(); }
+}
 
 let initialization: Promise<unknown> | undefined;
 export async function repairDatabase() {
@@ -60,7 +80,7 @@ export async function repairDatabase() {
       stock_at_request integer not null check (stock_at_request >= 0), requested_by text not null, requested_at text not null
     )`,
     `create index if not exists part_requests_job on part_requests(job_id, requested_at)`,
-  ], "write").catch(error => { initialization = undefined; throw error; });
+  ], "write").then(() => upgradeSqliteParts(db)).catch(error => { initialization = undefined; throw error; });
   await initialization;
   return db;
 }

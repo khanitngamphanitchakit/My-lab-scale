@@ -12,7 +12,7 @@ export async function readJobParts(actor: Operator, job: number, status: string)
       WHERE job_id=? ORDER BY requested_at DESC,request_key`, args:[job]},
   ], "read");
   return {
-    stock: stock.rows.map(row => ({code:String(row.code), name:String(row.name), on_hand:Number(row.on_hand), updated_at:String(row.updated_at)})),
+    stock: stock.rows.map(row => ({code:String(row.code), name:String(row.name), on_hand:Number(row.on_hand), updated_at:row.updated_at == null ? null : String(row.updated_at)})),
     requests: requests.rows.map(row => ({
       request_key:String(row.request_key), part_code:String(row.part_code), part_name:String(row.part_name),
       quantity:Number(row.quantity), requested_by:String(row.requested_by), requested_at:String(row.requested_at),
