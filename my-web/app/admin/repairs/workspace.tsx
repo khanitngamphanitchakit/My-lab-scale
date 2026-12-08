@@ -140,7 +140,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
 
   const manage = filter === "all" && canManageIntake(actor);
   const headings = {
-    quotation: ["ออกใบเสนอราคา", "เลือกใบงานเพื่อจัดทำหรือพิมพ์ใบเสนอราคา"],
+    quotation: ["ออกใบเสนอราคา", "เครื่องที่รับเข้ามาใหม่อยู่ด้านบนของรายการ เลือกเครื่องเพื่อจัดทำใบเสนอราคา"],
     billing: ["ออกบิล", "เลือกใบงานที่รอออกใบแจ้งหนี้เพื่อดูรายละเอียด"],
   };
   const [title, lead] = filter === "billing" || filter === "quotation" ? headings[filter]

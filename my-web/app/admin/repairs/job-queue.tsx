@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { canAssessCharge, canDecideQuotation, canSet, hasAccess, matchesQueue, type Operator, type QueueFilter, type Role } from "./permissions";
+import { canAssessCharge, canDecideQuotation, canEditQuotation, canSet, hasAccess, matchesQueue, waitingStatus, type Operator, type QueueFilter, type Role } from "./permissions";
 import { approvedStatus, cancelledStatus, chargedStatus, legacyChargedStatus, jobNumber, noChargeStatus, stageOf, workflow } from "./model";
 import type { RepairJob } from "./store";
 import { DeleteJobForm } from "./intake-editor";
@@ -21,7 +21,10 @@ const duties: { role: Role; stage: number; label: string }[] = [
   { role: "finance", stage: 7, label: "ปิดใบงาน" },
 ];
 
-// Explains why a quotation row has no confirm/cancel buttons.
+function isNewIntake(job: RepairJob) {
+  return stageOf(job.status) === workflow[0] || job.status === waitingStatus(1) || job.status === "กำลังตรวจอาการ";
+}
+
 function quoteState(status: string) {
   const stage = stageOf(status);
   const index = stage ? workflow.indexOf(stage) : -1;
@@ -55,7 +58,9 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
   const forItem = (job: RepairJob, duty: typeof menu[number]) => stageOf(job.status) === workflow[duty.stage] &&
     (!duty.role || matchesQueue({ ...actor, roles: [duty.role] }, job.status, "mine"));
   const term = query.trim().toLowerCase();
-  const queue = jobs;
+  const queue = filter === "quotation"
+    ? [...jobs.filter(isNewIntake), ...jobs.filter(job => !isNewIntake(job))]
+    : jobs;
   const visible = queue.filter(job => (!item || forItem(job, item)) &&
     [jobNumber(job.id), job.customer, job.equipment, job.serial].some(value => value.toLowerCase().includes(term)));
   return <div className={documentQueue ? undefined : "workflow-dashboard"}>
@@ -83,7 +88,9 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
           <td>{job.customer}</td><td><span className="repair-status">{job.status}</span></td>
           <td><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>
           {actions && <td><div className="page-actions queue-actions">
-            {showQuoteActions && (canDecideQuotation(actor, job.status)
+            {filter === "quotation" && isNewIntake(job) && canEditQuotation(actor)
+              ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=quotation#quotation`}>ออกใบเสนอราคา</Link>
+              : showQuoteActions && (canDecideQuotation(actor, job.status)
               ? <QuoteDecision compact step="customer" job={job.id} latest={job.latest} allowApprove={hasAccess(actor,"handoff")} />
               : hasAccess(actor, "updateJob") && canAssessCharge(actor, job.status)
                 ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}`}>ประเมินค่าใช้จ่าย</Link>
