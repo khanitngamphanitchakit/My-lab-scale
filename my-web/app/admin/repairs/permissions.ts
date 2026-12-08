@@ -25,18 +25,26 @@ export function operatorName(actor: Operator) {
   return actor.displayName?.trim() || actor.username;
 }
 
+// Sales uses the technician's job menus. Status changes still use the assigned department.
+export function jobMenuRoles(actor: Operator): Role[] {
+  return actor.roles.includes("sales")
+    ? actor.roles.map(role => role === "sales" ? "technician" : role)
+    : actor.roles;
+}
+
 export function hasAccess(actor: Operator, key: AccessKey): boolean {
   if (actor.owner) return true;
   const override = actor.access?.[key];
   if (override !== undefined) return override;
+  const roles = jobMenuRoles(actor);
   switch (key) {
-    case "mine": return actor.roles.some(role => role !== "manager");
-    case "overview": case "rollback": return actor.roles.includes("manager");
+    case "mine": return roles.some(role => role !== "manager");
+    case "overview": case "rollback": return roles.includes("manager");
     case "editIntake": case "deleteJob":
-    case "intake": return actor.roles.some(role => role === "cs" || role === "technician");
-    case "quotation": case "editQuote": case "exportQuote": return actor.roles.some(role => ["cs","technician","sales"].includes(role));
-    case "billing": return actor.roles.some(role => role === "technician" || role === "sales" || role === "finance");
-    case "invoice": return actor.roles.includes("finance");
+    case "intake":
+    case "quotation": case "editQuote": case "exportQuote": return roles.includes("cs") || roles.includes("technician");
+    case "billing": return roles.includes("technician") || roles.includes("finance");
+    case "invoice": return roles.includes("finance");
     case "accounts": case "review": return false;
     default: return true;
   }
@@ -133,7 +141,7 @@ export type QueueFilter = "mine" | "all" | "quotation" | "billing" | "closed";
 
 export function matchesQueue(actor: Operator, status: string, filter: QueueFilter) {
   switch (filter) {
-    case "mine": return status !== "ปิดงานแล้ว" && (actor.owner || availableStatuses(actor,status).length > 0);
+    case "mine": return status !== "ปิดงานแล้ว" && (actor.owner || availableStatuses({...actor, roles: jobMenuRoles(actor)},status).length > 0);
     case "quotation": return hasAccess(actor, "quotation");
     case "billing": return hasAccess(actor, "billing") && awaitsQuotationResponse(status);
     case "closed": return status === "ปิดงานแล้ว";

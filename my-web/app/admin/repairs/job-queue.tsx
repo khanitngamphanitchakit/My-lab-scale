@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { awaitsQuotationResponse, canAssessCharge, canDecideQuotation, canEditQuotation, canSet, hasAccess, matchesQueue, waitingStatus, type Operator, type QueueFilter, type Role } from "./permissions";
+import { awaitsQuotationResponse, canAssessCharge, canDecideQuotation, canEditQuotation, canSet, hasAccess, jobMenuRoles, matchesQueue, waitingStatus, type Operator, type QueueFilter, type Role } from "./permissions";
 import { approvedStatus, cancelledStatus, jobNumber, noChargeStatus, stageOf, workflow } from "./model";
 import type { RepairJob } from "./store";
 import { DeleteJobForm } from "./intake-editor";
@@ -12,7 +12,6 @@ const date = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateSt
 
 const duties: { role: Role; stage: number; label: string }[] = [
   { role: "technician", stage: 1, label: "ตรวจและวิเคราะห์อาการ" },
-  { role: "sales", stage: 1, label: "เสนอราคาและติดตามการอนุมัติ" },
   { role: "purchasing", stage: 2, label: "ตรวจสต็อก จัดซื้อและเบิกอะไหล่" },
   { role: "technician", stage: 3, label: "ซ่อม สอบเทียบและตรวจคุณภาพ" },
   { role: "cs", stage: 4, label: "แจ้งผลและนัดส่งมอบ" },
@@ -42,14 +41,15 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
   const personal = filter === "mine" && !actor.owner;
   const awaitingResponse = filter === "billing";
   const documentQueue = awaitingResponse || filter === "quotation";
+  const menuRoles = jobMenuRoles(actor);
   const editable = !awaitingResponse && hasAccess(actor,"editIntake"), deletable = !awaitingResponse && hasAccess(actor,"deleteJob");
   const showQuoteActions = documentQueue ||
-    (actor.roles.includes("technician") && (filter === "mine" || filter === "all"));
+    (menuRoles.includes("technician") && (filter === "mine" || filter === "all"));
   const actions = manage || editable || deletable || showQuoteActions;
   const canOpen = canSet(actor, "รับเครื่องแล้ว");
   const menu = personal ? [
     ...(canOpen ? [{ stage: 0, label: "รับแจ้งและตรวจรับเครื่อง", role: undefined }] : []),
-    ...duties.filter(duty => actor.roles.includes(duty.role)),
+    ...duties.filter(duty => menuRoles.includes(duty.role)),
   ]
     : workflow.map((item, stage) => ({ stage, label: item.title, role: undefined }));
   const item = selected === null ? undefined : menu[selected];
@@ -87,11 +87,11 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
           <td>{job.customer}</td><td><span className="repair-status">{job.status}</span></td>
           <td><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>
           {actions && <td><div className="page-actions queue-actions">
-            {filter === "quotation" && isNewIntake(job) && canEditQuotation(actor)
-              ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=quotation#quotation`}>ออกใบเสนอราคา</Link>
+            {showQuoteActions && !awaitingResponse && isNewIntake(job) && canEditQuotation(actor)
+              ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}#quotation`}>ออกใบเสนอราคา</Link>
               : showQuoteActions && (canDecideQuotation(actor, job.status)
               ? <QuoteDecision compact step="customer" job={job.id} latest={job.latest} allowApprove={hasAccess(actor,"handoff")} />
-              : !awaitingResponse && hasAccess(actor, "updateJob") && canAssessCharge(actor, job.status)
+              : !awaitingResponse && hasAccess(actor, "updateJob") && canAssessCharge({...actor, roles: menuRoles}, job.status)
                 ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}`}>ออกใบเสนอราคา</Link>
               : <span className="queue-note">{quoteState(job.status)}</span>)}
             {editable && <Link className="ghost-button queue-icon-button" title="แก้ไขใบงาน" aria-label={`แก้ไขใบงาน ${jobNumber(job.id)}`} href={`/admin?job=${job.id}&view=editJob#intake-editor`}>
