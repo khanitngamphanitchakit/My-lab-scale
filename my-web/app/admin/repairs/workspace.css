@@ -175,6 +175,14 @@
 .repair-work > .surface { margin-top: 1.25rem; }
 
 .queue-actions { flex-wrap: nowrap; }
+.queue-actions .queue-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+}
 .job-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: start; margin-top: 1.25rem; }
 .job-main, .job-side { display: grid; gap: 1.25rem; min-width: 0; }
 
