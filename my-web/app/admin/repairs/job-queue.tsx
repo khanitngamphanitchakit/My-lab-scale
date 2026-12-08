@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { awaitsQuotationResponse, canAssessCharge, canDecideQuotation, canEditQuotation, canSet, hasAccess, jobMenuRoles, matchesQueue, waitingStatus, type Operator, type QueueFilter, type Role } from "./permissions";
+import { awaitsQuotationResponse, canAssessCharge, canDecideQuotation, canEditQuotation, canRequestParts, canSet, hasAccess, jobMenuRoles, matchesQueue, waitingStatus, type Operator, type QueueFilter, type Role } from "./permissions";
 import { approvedStatus, cancelledStatus, jobNumber, noChargeStatus, stageOf, workflow } from "./model";
 import type { RepairJob } from "./store";
 import { DeleteJobForm } from "./intake-editor";
@@ -45,7 +45,7 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
   const editable = !awaitingResponse && hasAccess(actor,"editIntake"), deletable = !awaitingResponse && hasAccess(actor,"deleteJob");
   const showQuoteActions = documentQueue ||
     (menuRoles.includes("technician") && (filter === "mine" || filter === "all"));
-  const actions = manage || editable || deletable || showQuoteActions;
+  const actions = manage || editable || deletable || showQuoteActions || (actor.owner && !documentQueue);
   const canOpen = canSet(actor, "รับเครื่องแล้ว");
   const menu = personal ? [
     ...(canOpen ? [{ stage: 0, label: "รับแจ้งและตรวจรับเครื่อง", role: undefined }] : []),

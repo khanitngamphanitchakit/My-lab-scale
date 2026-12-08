@@ -25,6 +25,15 @@ export function operatorName(actor: Operator) {
   return actor.displayName?.trim() || actor.username;
 }
 
+export function canRequestParts(actor: Operator, status: string) {
+  return (actor.owner || actor.roles.includes("technician")) && hasAccess(actor, "updateJob") &&
+    canOpenJob(actor, status) && status !== cancelledStatus && status !== "ปิดงานแล้ว";
+}
+
+export function canManagePartStock(actor: Operator) {
+  return (actor.owner || actor.roles.includes("purchasing")) && hasAccess(actor, "updateJob");
+}
+
 // Sales uses the technician's job menus. Status changes still use the assigned department.
 export function jobMenuRoles(actor: Operator): Role[] {
   return actor.roles.includes("sales")
