@@ -3,9 +3,6 @@ import { refreshOperator } from "../accounts/staff";
 import { canOpenJob, canRequestParts, type Operator } from "./permissions";
 import { repairDatabase } from "./store";
 
-export type StockPart = { code: string; name: string; on_hand: number; updated_at: string };
-type PartRequest = { request_key: string; part_code: string; part_name: string; quantity: number; requested_by: string; requested_at: string };
-
 export async function readJobParts(actor: Operator, job: number, status: string) {
   if (!canOpenJob(actor, status) || !(actor.owner || actor.roles.some(r => r === "technician" || r === "purchasing"))) return null;
   const db = await repairDatabase();
@@ -15,8 +12,11 @@ export async function readJobParts(actor: Operator, job: number, status: string)
       WHERE job_id=? ORDER BY requested_at DESC,request_key`, args:[job]},
   ], "read");
   return {
-    stock: stock.rows.map(row => ({...row})) as StockPart[],
-    requests: requests.rows.map(row => ({...row})) as PartRequest[],
+    stock: stock.rows.map(row => ({code:String(row.code), name:String(row.name), on_hand:Number(row.on_hand), updated_at:String(row.updated_at)})),
+    requests: requests.rows.map(row => ({
+      request_key:String(row.request_key), part_code:String(row.part_code), part_name:String(row.part_name),
+      quantity:Number(row.quantity), requested_by:String(row.requested_by), requested_at:String(row.requested_at),
+    })),
   };
 }
 
