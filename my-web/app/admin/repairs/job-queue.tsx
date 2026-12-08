@@ -106,7 +106,7 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
           </div></td>}
         </tr>)}</tbody>
       </table></div> : <div className="queue-empty">
-        <h3>{term ? "ไม่พบใบงานที่ค้นหา" : awaitingResponse ? "ไม่มีใบเสนอราคารอตอบรับ" : stage ? "ยังไม่มีใบงานในขั้นตอนนี้" : "ยังไม่มีใบงานซ่อม"}</h3>
+        <h3>{term ? "ไม่พบใบงานที่ค้นหา" : awaitingResponse ? "ไม่มีใบเสนอราคารอตอบรับ" : partsQueue ? "ยังไม่มีใบงานที่รอขอเบิกอะไหล่" : stage ? "ยังไม่มีใบงานในขั้นตอนนี้" : "ยังไม่มีใบงานซ่อม"}</h3>
         {term ? <button className="repair-link" onClick={() => setQuery("")}>ล้างคำค้นหา</button>
           : !documentQueue && canOpen && (!stage || stage === workflow[0]) && <Link className="repair-link" href="/admin?job=new">เปิดใบงานซ่อมใหม่</Link>}
       </div>}
