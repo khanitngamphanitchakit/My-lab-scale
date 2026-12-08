@@ -3,7 +3,9 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import { RepairForm } from "./form";
 import { QuotationPanel, QuotationProvider } from "./quotation-panel";
-import { canEditQuotation, canOpenJob, hasAccess, operatorName } from "./permissions";
+import { canEditQuotation, canOpenJob, canRequestParts, hasAccess, operatorName } from "./permissions";
+import { readJobParts } from "./parts-store";
+import { PartsPanel } from "./parts-panel";
 import { approvedStatus, billingStage, cancelledStatus, jobNumber, partsStage, stageOf, workflow } from "./model";
 import { QuoteDecision } from "./quote-decision";
 import { canAssessCharge, canDecideQuotation, canSet, canManageIntake, canWork, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
@@ -74,6 +76,8 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const tone = closed ? "done" : waiting ? "waiting" : "active";
     const latest = entries[0];
     const quotation = jobQuotation(detail);
+    const parts = !customerReview && !quotationMenu && !awaitingResponse ? await readJobParts(actor, id, job.status) : null;
+    const requestAllowed = canRequestParts(actor, job.status);
 
     const decision = canDecideQuotation(actor, job.status) ? <QuoteDecision step="customer" job={id} latest={latest.id} allowApprove={hasAccess(actor,"handoff")} />
       : canAssessCharge(actor, job.status) ? <QuoteDecision step="assess" job={id} latest={latest.id} /> : undefined;
@@ -104,6 +108,8 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         <QuotationPanel job={id} actor={actor} intakeNote={first.note} decision={decision} />
         {actor.owner && history}
       </> : <>
+      {parts && (requestAllowed || parts.requests.length > 0) &&
+        <PartsPanel key={job.id} job={job.id} data={parts} canRequest={requestAllowed} />}
       {!customerReview && (hasAccess(actor,"editIntake") || hasAccess(actor,"deleteJob")) && <IntakeEditor key={job.id} job={job}
         open={editIntake} editable={hasAccess(actor,"editIntake")} deletable={hasAccess(actor,"deleteJob")} note={first.note} reference={first.reference ?? ""} />}
 
