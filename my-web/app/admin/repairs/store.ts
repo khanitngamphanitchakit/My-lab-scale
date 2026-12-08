@@ -8,7 +8,7 @@ import { refreshOperator } from "../accounts/staff";
 import type { AppTransaction } from "../../../lib/postgres.mjs";
 
 let initialization: Promise<unknown> | undefined;
-async function repairDatabase() {
+export async function repairDatabase() {
   const db = database();
   if (postgresUrl()) return db;
   if (usesPostgres()) return db;
@@ -50,6 +50,22 @@ async function repairDatabase() {
     `CREATE TABLE IF NOT EXISTS repair_customer_pictures (
       revision INTEGER NOT NULL REFERENCES repair_customer_updates(id),
       photo_id INTEGER NOT NULL REFERENCES repair_photos(id), PRIMARY KEY(revision,photo_id))`,
+    `create table if not exists part_stock (
+  code text primary key,
+  name text not null,
+  on_hand integer not null check (on_hand >= 0)
+)`,
+    `create table if not exists part_requests (
+  request_key text primary key,
+  job_id integer not null references repair_jobs(id),
+  part_code text not null references part_stock(code),
+  quantity integer not null check (quantity > 0),
+  requested_by text not null,
+  requested_at text not null,
+  state text not null default 'pending' check (state in ('pending','issued','declined'))
+)`,
+    `create index if not exists part_requests_job on part_requests(job_id, requested_at)`,
+    `create index if not exists part_requests_stock on part_requests(part_code, state)`,
   ], "write").catch(error => { initialization = undefined; throw error; });
   await initialization;
   return db;
