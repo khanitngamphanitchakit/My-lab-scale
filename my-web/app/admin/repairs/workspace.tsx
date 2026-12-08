@@ -4,7 +4,7 @@ import Image from "next/image";
 import { RepairForm } from "./form";
 import { QuotationPanel, QuotationProvider } from "./quotation-panel";
 import { canOpenJob, hasAccess } from "./permissions";
-import { approvedStatus, cancelledStatus, jobNumber, stageOf, workflow } from "./model";
+import { approvedStatus, billingStage, cancelledStatus, jobNumber, stageOf, workflow } from "./model";
 import { QuoteDecision } from "./quote-decision";
 import { canAssessCharge, canDecideQuotation, canSet, canManageIntake, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
 import { IntakeEditor } from "./intake-editor";
@@ -37,6 +37,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
 }) {
   const canOpen = canSet(actor, "รับเครื่องแล้ว");
   const quotationMenu = filter === "quotation";
+  const awaitingResponse = filter === "billing";
   if (selected === "new" && !canOpen) return <section className="repair-work"><PageHead title="บัญชีนี้เปิดใบงานไม่ได้" lead="ติดต่อผู้ดูแลระบบเพื่อขอสิทธิ์ฝ่ายบริการลูกค้า" /></section>;
   if (selected === "new") return <section className="repair-work">
     <PageHead title="รับเครื่องเข้าซ่อม" lead="กรอกข้อมูลลูกค้า เครื่อง และรายละเอียดงานที่ต้องเปลี่ยน ระบบจะออกเลข Job อัตโนมัติเมื่อบันทึกสำเร็จ" />
@@ -51,7 +52,6 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     if (!canOpenJob(actor,job.status)) return <section className="repair-work"><PageHead title="ไม่มีสิทธิ์เปิดใบงานนี้" lead="เลือกใบงานจากเมนูที่ได้รับอนุญาต" /></section>;
     const decided = entries.find(entry => entry.status === approvedStatus || entry.status === cancelledStatus);
     const inspectionOnly = decided?.status === cancelledStatus ? decided : undefined;
-    // Admins see the full repair history on every job view, including the quotation and billing menus.
     const history = <section className="surface" id="history">
         <div className="surface-head"><div><h2>ประวัติงานซ่อม</h2><p>บันทึกทั้งหมด {entries.length} รายการ เรียงจากล่าสุด</p></div></div>
         <ol className="repair-timeline">{entries.map(entry => <li key={entry.id}>
@@ -66,16 +66,6 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
             </a>)}</div>
         </li>)}</ol>
       </section>;
-    if (filter === "billing" && canSet(actor, invoicedStatus)) return <section className="repair-work">
-      <PageHead title={`${inspectionOnly ? "ออกบิลค่าตรวจเช็ค" : "ออกบิล"} · ${jobNumber(id)}`} lead={`${job.customer} · ${job.equipment}`} back={false}>
-        <Link className="ghost-button" href="/admin?queue=billing">กลับไปคิวออกบิล</Link>
-      </PageHead>
-      <div className="surface form-card">{inspectionOnly && <p className="info-note">ลูกค้ายกเลิกการซ่อม ออกบิลเฉพาะค่าตรวจเช็ค · {inspectionOnly.note}</p>}
-        {matchesQueue(actor, job.status, "billing")
-        ? <RepairForm key={entries[0].id} billing inspectionFee={Boolean(inspectionOnly)} actor={actor} job={id} latest={entries[0].id} status={job.status} />
-        : <p>ใบงานนี้อยู่นอกคิวออกบิล สถานะปัจจุบันคือ {job.status}</p>}</div>
-      {actor.owner && history}
-    </section>;
     const oldestFirst = [...entries].reverse();
     const first = oldestFirst[0];
     const current = stageOf(job.status) ?? workflow[0];
@@ -89,8 +79,8 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
       : canAssessCharge(actor, job.status) ? <QuoteDecision step="assess" job={id} latest={latest.id} /> : undefined;
 
     return <QuotationProvider key={id} initial={quotation}><section className="repair-work">
-      {quotationMenu ? <PageHead title="ออกใบเสนอราคา" lead={`เลข Job ${jobNumber(id)}`} back={false}>
-        <Link className="ghost-button" href="/admin?queue=quotation">กลับไปเลือกใบงาน</Link>
+      {quotationMenu || awaitingResponse ? <PageHead title={awaitingResponse ? "รอตอบรับ" : "ออกใบเสนอราคา"} lead={`เลข Job ${jobNumber(id)}`} back={false}>
+        <Link className="ghost-button" href={`/admin?queue=${filter}`}>กลับไปเลือกใบงาน</Link>
       </PageHead> : <PageHead title={`เลข Job ${jobNumber(job.id)}`} lead={job.status === waitingStatus(1)
         ? "รับเครื่องแล้ว ส่งเข้าคิวช่างเทคนิคเพื่อตรวจอาการแล้ว" : "ติดตามความคืบหน้าและบันทึกสถานะงานซ่อม"} />}
 
@@ -110,7 +100,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         </dl>
       </article>
 
-      {quotationMenu ? <>
+      {quotationMenu || awaitingResponse ? <>
         <QuotationPanel job={id} actor={actor} intakeNote={first.note} decision={decision} />
         {actor.owner && history}
       </> : <>
@@ -121,6 +111,13 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         <Link href={`/admin?job=${id}`} aria-current={!customerReview ? "page" : undefined}>บันทึกภายใน</Link>
         <Link href={`/admin?job=${id}&view=review`} aria-current={customerReview ? "page" : undefined}>ข้อมูลสำหรับลูกค้า</Link>
       </nav>}
+
+      {!customerReview && job.status === waitingStatus(billingStage) && canSet(actor, invoicedStatus) &&
+        <section className="surface form-card">
+          <h2>{inspectionOnly ? "ออกบิลค่าตรวจเช็ค" : "ออกบิล"}</h2>
+          {inspectionOnly && <p className="info-note">{inspectionOnly.note}</p>}
+          <RepairForm key={latest.id} billing inspectionFee={Boolean(inspectionOnly)} actor={actor} job={id} latest={latest.id} status={job.status} />
+        </section>}
 
       {customerReview ? <div className="surface">
         <CustomerReview key={`${id}-${revisions[0]?.id ?? 0}`} editable={actor.owner} job={id} source={latest.id}
@@ -141,7 +138,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
   const manage = filter === "all" && canManageIntake(actor);
   const headings = {
     quotation: ["ออกใบเสนอราคา", "เครื่องที่รับเข้ามาใหม่อยู่ด้านบนของรายการ เลือกเครื่องเพื่อจัดทำใบเสนอราคา"],
-    billing: ["ออกบิล", "เลือกใบงานที่รอออกใบแจ้งหนี้เพื่อดูรายละเอียด"],
+    billing: ["รอตอบรับ", "บันทึกผลเมื่อลูกค้ายืนยันใบเสนอราคาหรือยกเลิกการซ่อม"],
   };
   const [title, lead] = filter === "billing" || filter === "quotation" ? headings[filter]
     : manage ? ["จัดการใบงานทั้งหมด", "ค้นหาใบงานเพื่อแก้ไขข้อมูลรับเครื่องหรือลบออกจากคิว"]

@@ -78,7 +78,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
       if (result.error) { setError(result.error); return; }
       if (quoteToSave && draft) draft.saved(quoteToSave,draft.version+1);
       let destination = "/admin?job=" + result.id;
-      if (billing) destination = "/admin?queue=billing";
+      if (billing) destination = "/admin";
       else if (job === 0 && hasAccess(actor, "quotation")) destination = "/admin?queue=quotation";
       router.replace(destination);
       router.refresh();
