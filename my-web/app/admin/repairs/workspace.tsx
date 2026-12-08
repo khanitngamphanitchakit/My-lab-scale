@@ -40,6 +40,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
   const canOpen = canSet(actor, "รับเครื่องแล้ว");
   const quotationMenu = filter === "quotation";
   const awaitingResponse = filter === "billing";
+  const partsMenu = filter === "parts";
   if (selected === "new" && !canOpen) return <section className="repair-work"><PageHead title="บัญชีนี้เปิดใบงานไม่ได้" lead="ติดต่อผู้ดูแลระบบเพื่อขอสิทธิ์ฝ่ายบริการลูกค้า" /></section>;
   if (selected === "new") return <section className="repair-work">
     <PageHead title="รับเครื่องเข้าซ่อม" lead="กรอกข้อมูลลูกค้า เครื่อง และรายละเอียดงานที่ต้องเปลี่ยน ระบบจะออกเลข Job อัตโนมัติเมื่อบันทึกสำเร็จ" />
@@ -83,7 +84,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
       : canAssessCharge(actor, job.status) ? <QuoteDecision step="assess" job={id} latest={latest.id} /> : undefined;
 
     return <QuotationProvider key={id} initial={quotation} defaultAuthor={canEditQuotation(actor) ? operatorName(actor) : ""}><section className="repair-work">
-      {quotationMenu || awaitingResponse ? <PageHead title={awaitingResponse ? "รอตอบรับ" : "ออกใบเสนอราคา"} lead={`เลข Job ${jobNumber(id)}`} back={false}>
+      {quotationMenu || awaitingResponse || partsMenu ? <PageHead title={awaitingResponse ? "รอตอบรับ" : partsMenu ? "ขอเบิกอะไหล่" : "ออกใบเสนอราคา"} lead={`เลข Job ${jobNumber(id)}`} back={false}>
         <Link className="ghost-button" href={`/admin?queue=${filter}`}>กลับไปเลือกใบงาน</Link>
       </PageHead> : <PageHead title={`เลข Job ${jobNumber(job.id)}`} lead={job.status === waitingStatus(1)
         ? "รับเครื่องแล้ว ส่งเข้าคิวช่างเทคนิคเพื่อตรวจอาการแล้ว" : "ติดตามความคืบหน้าและบันทึกสถานะงานซ่อม"} />}
@@ -107,6 +108,10 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
       {quotationMenu || awaitingResponse ? <>
         <QuotationPanel job={id} actor={actor} intakeNote={first.note} decision={decision} />
         {actor.owner && history}
+      </> : partsMenu ? <>
+        {parts && (requestAllowed || parts.requests.length > 0) &&
+          <PartsPanel key={job.id} job={job.id} data={parts} canRequest={requestAllowed} />}
+        <QuotationPanel job={id} actor={actor} intakeNote={first.note} />
       </> : <>
       {parts && (requestAllowed || parts.requests.length > 0) &&
         <PartsPanel key={job.id} job={job.id} data={parts} canRequest={requestAllowed} />}

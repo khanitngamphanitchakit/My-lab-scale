@@ -85,11 +85,11 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
       {visible.length ? <div className="queue-table"><table>
         <thead><tr><th>ใบงาน / เครื่องมือ</th><th>ลูกค้า</th><th>สถานะล่าสุด</th><th>อัปเดต</th>{actions && <th>จัดการ</th>}</tr></thead>
         <tbody>{visible.map(job => <tr key={job.id}>
-          <td><Link href={`/admin?job=${job.id}${partsQueue ? "#part-request" : documentQueue ? "&queue=" + filter : ""}`}><span className="job-number">{jobNumber(job.id)}</span><strong>{job.equipment}</strong></Link></td>
+          <td><Link href={`/admin?job=${job.id}${partsQueue ? "&queue=parts#part-request" : documentQueue ? "&queue=" + filter : ""}`}><span className="job-number">{jobNumber(job.id)}</span><strong>{job.equipment}</strong></Link></td>
           <td>{job.customer}</td><td><span className="repair-status">{job.status}</span></td>
           <td><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>
           {actions && <td><div className="page-actions queue-actions">
-            {partsQueue && <Link className="ghost-button" href={`/admin?job=${job.id}#part-request`}>ขอเบิกอะไหล่</Link>}
+            {partsQueue && <Link className="ghost-button" href={`/admin?job=${job.id}&queue=parts#part-request`}>ขอเบิกอะไหล่</Link>}
             {!partsQueue && showQuoteActions && !awaitingResponse && isNewIntake(job) && canEditQuotation(actor)
               ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}#quotation`}>ออกใบเสนอราคา</Link>
               : !partsQueue && showQuoteActions && (canDecideQuotation(actor, job.status)

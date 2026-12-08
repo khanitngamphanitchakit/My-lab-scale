@@ -68,7 +68,7 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   const selected = typeof job === "string" ? job : undefined;
   const filter = queue === "mine" || queue === "closed" || queue === "billing" || queue === "quotation" || queue === "parts" || queue === "all"
     ? queue : selected ? "all" : firstQueue ?? "mine";
-  const section = selected && filter !== "billing" && filter !== "quotation" ? "job" : filter;
+  const section = selected && filter !== "billing" && filter !== "quotation" && filter !== "parts" ? "job" : filter;
   const jobs = await listJobs();
   const dashboardData = dashboard ? await readDashboard() : null;
   return <AdminShell actor={actor} jobs={jobs} section={overview ? "overview" : dashboardData ? "dashboard" : view === "accounts" || view === "profile" ? view : section}>
