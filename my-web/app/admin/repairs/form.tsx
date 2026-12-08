@@ -66,7 +66,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
     const data = new FormData(event.currentTarget);
     data.set("job", String(job));
     data.set("latest", String(latest));
-    const quoteToSave = !correction && draft?.dirty ? draft.quote : null;
+    const quoteToSave = !billing && !correction && draft?.dirty ? draft.quote : null;
     if (quoteToSave && draft) data.set("quotation", JSON.stringify({version:draft.version,quote:quoteToSave}));
     requestKey.current ||= Array.from(crypto.getRandomValues(new Uint8Array(18)), n => n.toString(16).padStart(2, "0")).join("");
     data.set("key", requestKey.current);
