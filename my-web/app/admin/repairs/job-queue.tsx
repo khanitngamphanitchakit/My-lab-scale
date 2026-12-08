@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { canAssessCharge, canDecideQuotation, canEditQuotation, canSet, hasAccess, matchesQueue, waitingStatus, type Operator, type QueueFilter, type Role } from "./permissions";
-import { approvedStatus, cancelledStatus, chargedStatus, legacyChargedStatus, jobNumber, noChargeStatus, stageOf, workflow } from "./model";
+import { awaitsQuotationResponse, canAssessCharge, canDecideQuotation, canEditQuotation, canSet, hasAccess, matchesQueue, waitingStatus, type Operator, type QueueFilter, type Role } from "./permissions";
+import { approvedStatus, cancelledStatus, jobNumber, noChargeStatus, stageOf, workflow } from "./model";
 import type { RepairJob } from "./store";
 import { DeleteJobForm } from "./intake-editor";
 import { QuoteDecision } from "./quote-decision";
@@ -28,7 +28,7 @@ function isNewIntake(job: RepairJob) {
 function quoteState(status: string) {
   const stage = stageOf(status);
   const index = stage ? workflow.indexOf(stage) : -1;
-  if (status === chargedStatus || status === legacyChargedStatus) return "รอลูกค้ายืนยันหรือยกเลิก";
+  if (awaitsQuotationResponse(status)) return "รอลูกค้ายืนยันหรือยกเลิก";
   if (status === cancelledStatus) return "ลูกค้ายกเลิกแล้ว";
   if (status === noChargeStatus) return "ไม่มีค่าใช้จ่าย";
   if (status === approvedStatus) return "ลูกค้ายืนยันแล้ว";
@@ -40,11 +40,10 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
   const [selected, setSelected] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const personal = filter === "mine" && !actor.owner;
-  const documentQueue = filter === "billing" || filter === "quotation";
-  const billing = filter === "billing";
-  // Edit and delete appear on every job list for accounts allowed to manage intake records.
-  const editable = hasAccess(actor,"editIntake"), deletable = hasAccess(actor,"deleteJob");
-  const showQuoteActions = filter === "quotation" ||
+  const awaitingResponse = filter === "billing";
+  const documentQueue = awaitingResponse || filter === "quotation";
+  const editable = !awaitingResponse && hasAccess(actor,"editIntake"), deletable = !awaitingResponse && hasAccess(actor,"deleteJob");
+  const showQuoteActions = documentQueue ||
     (actor.roles.includes("technician") && (filter === "mine" || filter === "all"));
   const actions = manage || editable || deletable || showQuoteActions;
   const canOpen = canSet(actor, "รับเครื่องแล้ว");
@@ -78,7 +77,7 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
         <div><strong>{stage.role}</strong><p>{stage.activity}</p></div>
         <p><b>เอกสาร / ระบบ</b> {stage.records.join(" · ")}</p>
       </div>}
-      <div className="queue-toolbar"><h2>{billing ? "ใบงานรอออกบิล" : item?.label ?? "ใบงานทั้งหมด"} <small>{visible.length}</small></h2>
+      <div className="queue-toolbar"><h2>{awaitingResponse ? "ใบเสนอราคารอตอบรับ" : item?.label ?? "ใบงานทั้งหมด"} <small>{visible.length}</small></h2>
         <input type="search" aria-label="ค้นหาใบงาน" placeholder="ค้นหาเลขงาน ลูกค้า รุ่น หรือ S/N" value={query} onChange={event => setQuery(event.target.value)} />
       </div>
       {visible.length ? <div className="queue-table"><table>
@@ -92,7 +91,7 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
               ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=quotation#quotation`}>ออกใบเสนอราคา</Link>
               : showQuoteActions && (canDecideQuotation(actor, job.status)
               ? <QuoteDecision compact step="customer" job={job.id} latest={job.latest} allowApprove={hasAccess(actor,"handoff")} />
-              : hasAccess(actor, "updateJob") && canAssessCharge(actor, job.status)
+              : !awaitingResponse && hasAccess(actor, "updateJob") && canAssessCharge(actor, job.status)
                 ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}`}>ประเมินค่าใช้จ่าย</Link>
               : <span className="queue-note">{quoteState(job.status)}</span>)}
             {editable && <Link className="ghost-button" aria-label={`แก้ไขใบงาน ${jobNumber(job.id)}`} href={`/admin?job=${job.id}&view=editJob#intake-editor`}>แก้ไข</Link>}
@@ -100,7 +99,7 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
           </div></td>}
         </tr>)}</tbody>
       </table></div> : <div className="queue-empty">
-        <h3>{term ? "ไม่พบใบงานที่ค้นหา" : billing ? "ไม่มีใบงานรอออกบิล" : stage ? "ยังไม่มีใบงานในขั้นตอนนี้" : "ยังไม่มีใบงานซ่อม"}</h3>
+        <h3>{term ? "ไม่พบใบงานที่ค้นหา" : awaitingResponse ? "ไม่มีใบเสนอราคารอตอบรับ" : stage ? "ยังไม่มีใบงานในขั้นตอนนี้" : "ยังไม่มีใบงานซ่อม"}</h3>
         {term ? <button className="repair-link" onClick={() => setQuery("")}>ล้างคำค้นหา</button>
           : !documentQueue && canOpen && (!stage || stage === workflow[0]) && <Link className="repair-link" href="/admin?job=new">เปิดใบงานซ่อมใหม่</Link>}
       </div>}
