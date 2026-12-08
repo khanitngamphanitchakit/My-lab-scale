@@ -1,16 +1,16 @@
 import Link from "next/link";
-import { approvedStatus, cancelledStatus, jobNumber, stageOf, workflow } from "./model";
+import { approvedStatus, cancelledStatus, jobNumber, stageLimitDays, stageOf, workflow } from "./model";
 import { awaitsQuotationResponse, hasAccess, matchesQueue, type Operator } from "./permissions";
 import { calculateQuote, money, type Quotation } from "./quotation";
-import type { DashboardData, RepairJob } from "./store";
+import type { DashboardData, HistoryEntry, RepairJob } from "./store";
 import "./workspace.css";
 import "./dashboard.css";
 
 const closedStatus = "ปิดงานแล้ว";
 const zone = "Asia/Bangkok";
 const monthKey = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit" }).format(new Date(iso));
+const dayKey = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(new Date(iso));
 const longDate = new Intl.DateTimeFormat("th-TH", { dateStyle: "long", timeZone: zone });
-const monthName = new Intl.DateTimeFormat("th-TH", { month: "long", year: "numeric", timeZone: zone });
 const relative = new Intl.RelativeTimeFormat("th", { numeric: "auto" });
 const day = 24 * 60 * 60 * 1000;
 
@@ -21,24 +21,93 @@ function ago(iso: string, now: number) {
   return relative.format(Math.round(minutes / (24 * 60)), "day");
 }
 
-// Four phases of the repair pipeline, in workflow order. Colors are a validated categorical order (fixed, never cycled).
-const phases = [
-  { name: "รับเครื่องและประเมินราคา", stages: [0, 1], color: "#257de0" },
-  { name: "จัดการอะไหล่", stages: [2], color: "#f47230" },
-  { name: "ซ่อมและตรวจคุณภาพ", stages: [3], color: "#00b894" },
-  { name: "ส่งคืนและวางบิล", stages: [4, 5, 6], color: "#f2a600" },
-];
+// Timeliness against each stage's limit. A validated three-color order; every slice also carries its name and count.
+const timeliness = [
+  { key: "onTime", label: "ตรงเวลา", color: "#3fbcae" },
+  { key: "near", label: "ใกล้กำหนด (เหลือ 1 วัน)", color: "#3366b3" },
+  { key: "late", label: "เกินกำหนด", color: "#b5540c" },
+] as const;
+type Timeliness = (typeof timeliness)[number]["key"];
+
+const stageIndex = (status: string) => Math.max(0, workflow.indexOf(stageOf(status) ?? workflow[0]));
+
+// When the job entered the stage it is in now: the first of its latest run of updates in that stage.
+function stageEntered(entries: HistoryEntry[], stage: number) {
+  let entered: string | undefined;
+  for (let i = entries.length - 1; i >= 0 && stageIndex(entries[i].status) === stage; i--) entered = entries[i].created_at;
+  return entered;
+}
+
+function Donut({ parts, total }: { parts: { label: string; color: string; count: number }[]; total: number }) {
+  const radius = 42, circumference = 2 * Math.PI * radius, gap = parts.filter(p => p.count).length > 1 ? 1.2 : 0;
+  let offset = 0;
+  return <svg className="dash-donut" viewBox="0 0 100 100" role="img"
+    aria-label={parts.map(p => `${p.label} ${p.count} เครื่อง`).join(", ")}>
+    <circle cx="50" cy="50" r={radius} fill="none" stroke="var(--paper)" strokeWidth="13" />
+    {total > 0 && parts.map(part => {
+      if (!part.count) return null;
+      const length = (part.count / total) * circumference;
+      const slice = <circle key={part.label} cx="50" cy="50" r={radius} fill="none" stroke={part.color} strokeWidth="13"
+        strokeDasharray={`${Math.max(length - gap, 0.01)} ${circumference}`} strokeDashoffset={-offset} transform="rotate(-90 50 50)">
+        <title>{`${part.label}: ${part.count} เครื่อง`}</title>
+      </circle>;
+      offset += length;
+      return slice;
+    })}
+  </svg>;
+}
+
+function Goal({ title, remaining, done, unit, doneLabel }: { title: string; remaining: number; done: number; unit: string; doneLabel: string }) {
+  const total = remaining + done;
+  return <div className="dash-goal">
+    <span>{title}</span>
+    <strong>{total ? `เหลือ ${remaining} ${unit}` : "ไม่มีงานวันนี้"}</strong>
+    <span className="dash-goal-meter" role="img" aria-label={`${doneLabel} ${done} จาก ${total}`}>
+      <span style={{ width: total ? `${(done / total) * 100}%` : "0%" }} />
+    </span>
+    <small>{doneLabel} {done} จาก {total}</small>
+  </div>;
+}
 
 export function Dashboard({ actor, jobs, data }: { actor: Operator; jobs: RepairJob[]; data: DashboardData }) {
   const { now } = data;
   const thisMonth = monthKey(new Date(now).toISOString());
-  const stageIndex = (status: string) => Math.max(0, workflow.indexOf(stageOf(status) ?? workflow[0]));
+  const today = dayKey(new Date(now).toISOString());
   const open = jobs.filter(job => job.status !== closedStatus);
   const closed = jobs.length - open.length;
 
   const perStage = workflow.slice(0, -1).map((stage, index) => ({ stage, count: open.filter(job => stageIndex(job.status) === index).length }));
   const widest = Math.max(1, ...perStage.map(row => row.count));
-  const perPhase = phases.map(phase => ({ ...phase, count: perStage.filter((_, index) => phase.stages.includes(index)).reduce((sum, row) => sum + row.count, 0) }));
+
+  const historyOf = new Map<number, HistoryEntry[]>();
+  for (const entry of data.history) {
+    const list = historyOf.get(Number(entry.job_id)) ?? [];
+    list.push(entry);
+    historyOf.set(Number(entry.job_id), list);
+  }
+  const statusOf = new Map<number, Timeliness>();
+  for (const job of open) {
+    const stage = stageIndex(job.status);
+    const entered = stageEntered(historyOf.get(job.id) ?? [], stage) ?? job.updated;
+    const left = new Date(entered).getTime() + (stageLimitDays[stage] ?? 30) * day - now;
+    statusOf.set(job.id, left < 0 ? "late" : left <= day ? "near" : "onTime");
+  }
+  const parts = timeliness.map(t => ({ ...t, count: open.filter(job => statusOf.get(job.id) === t.key).length }));
+  const onTime = parts[0].count;
+
+  // Today's goals: what got done today plus what is still waiting for that step.
+  const doneToday = (statuses: string[]) => new Set(data.history
+    .filter(entry => statuses.includes(entry.status) && dayKey(entry.created_at) === today).map(entry => Number(entry.job_id))).size;
+  const waitingFor = (statuses: string[]) => open.filter(job => statuses.includes(job.status)).length;
+  const goals = [
+    { title: "นัดส่งมอบวันนี้", unit: "เครื่อง", doneLabel: "ส่งแล้ว",
+      done: doneToday(["ส่งมอบแล้ว"]), remaining: open.filter(job => stageIndex(job.status) === 5 && job.status !== "ส่งมอบแล้ว").length },
+    { title: "ตรวจเช็กเครื่องใหม่", unit: "เครื่อง", doneLabel: "เสร็จ",
+      done: doneToday(["รออนุมัติราคา", "ประเมินเสร็จ ไม่มีค่าใช้จ่าย", "วิเคราะห์อาการแล้ว"]),
+      remaining: waitingFor(["รอเริ่มขั้นตอน ประเมินราคา", "กำลังตรวจอาการ"]) },
+    { title: "QC วันนี้", unit: "เครื่อง", doneLabel: "ผ่าน", done: doneToday(["ผ่าน QC"]), remaining: waitingFor(["ทดสอบหลังซ่อม"]) },
+    { title: "รับชำระเงิน", unit: "บิล", doneLabel: "รับแล้ว", done: doneToday(["รับชำระแล้ว"]), remaining: waitingFor(["ออกใบแจ้งหนี้แล้ว", "รอชำระเงิน"]) },
+  ];
 
   const totals = new Map<number, number>();
   for (const { job_id, contents } of data.quotes) {
@@ -47,28 +116,51 @@ export function Dashboard({ actor, jobs, data }: { actor: Operator; jobs: Repair
       if (total) totals.set(Number(job_id), total);
     } catch { /* A quotation that cannot be read is left out of the sums. */ }
   }
-  const openedThisMonth = data.dates.filter(row => row.opened && monthKey(row.opened) === thisMonth).length;
-  const closedThisMonth = data.dates.filter(row => row.closed && monthKey(row.closed) === thisMonth).length;
   const decidedThisMonth = (status: string) => data.dates.filter(row => row.decision === status && row.decided && monthKey(row.decided) === thisMonth);
   const accepted = decidedThisMonth(approvedStatus);
   const declined = decidedThisMonth(cancelledStatus);
   const acceptedSum = accepted.reduce((sum, row) => sum + (totals.get(Number(row.job_id)) ?? 0), 0);
   const waiting = open.filter(job => awaitsQuotationResponse(job.status));
   const waitingSum = waiting.reduce((sum, job) => sum + (totals.get(job.id) ?? 0), 0);
-  const mine = hasAccess(actor, "mine") ? open.filter(job => matchesQueue(actor, job.status, "mine")) : null;
+  const mine = hasAccess(actor, "mine") ? open.filter(job => matchesQueue(actor, job.status, "mine")).length : null;
   const stale = [...open].sort((a, b) => a.updated.localeCompare(b.updated)).slice(0, 4);
   const canList = hasAccess(actor, "all");
 
   return <section className="repair-work dashboard">
     <header className="page-head">
       <div><h1>แดชบอร์ด</h1><p>ภาพรวมงานซ่อม ณ วันที่ {longDate.format(now)}</p></div>
-      {canList && <Link className="ghost-button" href="/admin?queue=all">ดูใบงานทั้งหมด</Link>}
+      <div className="page-actions">
+        {mine !== null && <Link className="ghost-button" href="/admin?queue=mine">งานที่รอฝ่ายคุณ <span className="count-pill">{mine}</span></Link>}
+        {canList && <Link className="ghost-button" href="/admin?queue=all">ดูใบงานทั้งหมด</Link>}
+      </div>
     </header>
+
+    <section className="surface dash-today" aria-labelledby="dash-today-title">
+      <div className="dash-today-status">
+        <h2 id="dash-today-title">สถานะงานวันนี้</h2>
+        <p className="dash-sub">เทียบกับเกณฑ์งานค้างของแต่ละขั้น</p>
+        <div className="dash-donut-row">
+          <Donut parts={parts} total={open.length} />
+          <div className="dash-donut-figure">
+            <strong>{onTime}</strong>
+            <span>เครื่องตรงเวลา</span>
+            <small>จาก {open.length} เครื่องที่เปิดอยู่</small>
+          </div>
+        </div>
+        <ul className="dash-legend">{parts.map(part => <li key={part.key}>
+          <i style={{ background: part.color }} aria-hidden="true" />{part.label}<b>{part.count}</b>
+        </li>)}</ul>
+      </div>
+      <div className="dash-today-goals">
+        <h3>เป้าวันนี้</h3>
+        <div className="dash-goals">{goals.map(goal => <Goal key={goal.title} {...goal} />)}</div>
+      </div>
+    </section>
 
     <div className="dash-grid">
       <section className="surface dash-stages" aria-labelledby="dash-stages-title">
         <div className="dash-total"><h2 id="dash-stages-title">งานเปิดอยู่</h2><strong>{open.length}</strong></div>
-        <ol>{perStage.map(({ stage, count }, index) => <li key={stage.title} title={`${stage.title}: ${count} งาน`}>
+        <ol>{perStage.map(({ stage, count }, index) => <li key={stage.title} title={`${stage.title}: ${count} งาน · เกณฑ์ ${stageLimitDays[index]} วัน`}>
           <span className="dash-stage-name"><small>{index + 1}</small>{stage.title}</span>
           <span className="dash-stage-count">{count}</span>
           <span className="dash-meter" aria-hidden="true"><span style={{ width: `${(count / widest) * 100}%` }} /></span>
@@ -77,36 +169,6 @@ export function Dashboard({ actor, jobs, data }: { actor: Operator; jobs: Repair
       </section>
 
       <div className="dash-main">
-        <section className="surface dash-hero" aria-labelledby="dash-hero-title">
-          <div className="dash-hero-figure">
-            <h2 id="dash-hero-title">งานซ่อม · {monthName.format(now)}</h2>
-            <p className="dash-big">{open.length}<span> งานกำลังดำเนินการ</span></p>
-            <p className="dash-sub">รับเข้าเดือนนี้ {openedThisMonth} งาน · ปิดงานเดือนนี้ {closedThisMonth} งาน</p>
-            {open.length > 0 && <>
-              <div className="dash-split" role="img" aria-label={perPhase.map(p => `${p.name} ${p.count} งาน`).join(", ")}>
-                {perPhase.filter(p => p.count).map(p => <span key={p.name} title={`${p.name}: ${p.count} งาน`}
-                  style={{ flexGrow: p.count, background: p.color }} />)}
-              </div>
-              <ul className="dash-legend">{perPhase.map(p => <li key={p.name}>
-                <i style={{ background: p.color }} aria-hidden="true" />{p.name}<b>{p.count}</b>
-                <small>{Math.round((p.count / open.length) * 100)}%</small>
-              </li>)}</ul>
-            </>}
-          </div>
-          <div className="dash-tiles">
-            <Link className="dash-tile" href={hasAccess(actor, "billing") ? "/admin?queue=billing" : canList ? "/admin?queue=all" : "/admin"}>
-              <span>รอลูกค้ายืนยันใบเสนอราคา</span>
-              <strong>{waiting.length} ใบ</strong>
-              <small>ยอดรวม {money(waitingSum)} บาท</small>
-            </Link>
-            {mine && <Link className="dash-tile dash-tile-accent" href="/admin?queue=mine">
-              <span>งานที่รอฝ่ายคุณ</span>
-              <strong>{mine.length} งาน</strong>
-              <small>เปิดเมนูหน้าที่ของฉัน</small>
-            </Link>}
-          </div>
-        </section>
-
         <div className="dash-row">
           <section className="surface dash-activity" aria-labelledby="dash-activity-title">
             <div className="dash-card-head"><h2 id="dash-activity-title">ความเคลื่อนไหวล่าสุด</h2></div>
@@ -122,9 +184,9 @@ export function Dashboard({ actor, jobs, data }: { actor: Operator; jobs: Repair
             <div className="dash-card-head"><h2 id="dash-stale-title">งานที่ไม่ได้อัปเดตนานที่สุด</h2></div>
             {stale.length ? <div className="dash-stale-grid">{stale.map(job => {
               const idle = Math.max(0, Math.floor((now - new Date(job.updated).getTime()) / day));
-              const phase = phases.find(p => p.stages.includes(stageIndex(job.status))) ?? phases[0];
+              const state = timeliness.find(t => t.key === statusOf.get(job.id)) ?? timeliness[0];
               return <Link key={job.id} href={`/admin?job=${job.id}`} className="dash-stale-card">
-                <span className="dash-stale-top"><i style={{ background: phase.color }} aria-hidden="true" />{idle === 0 ? "อัปเดตวันนี้" : `ค้าง ${idle} วัน`}</span>
+                <span className="dash-stale-top" title={state.label}><i style={{ background: state.color }} aria-hidden="true" />{idle === 0 ? "อัปเดตวันนี้" : `ค้าง ${idle} วัน`}</span>
                 <strong>{job.equipment}</strong>
                 <small>{jobNumber(job.id)} · {job.status}</small>
               </Link>;
