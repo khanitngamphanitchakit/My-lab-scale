@@ -60,7 +60,7 @@
 .dash-stale-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 .dash-stale-card { display: grid; gap: .3rem; padding: .85rem .9rem; border: 1px solid var(--rule); border-radius: 12px; text-decoration: none; color: var(--ink); min-width: 0; }
 .dash-stale-card:hover { border-color: var(--aqua); }
-.dash-stale-top { display: flex; align-items: center; gap: .45rem; padding-bottom: .45rem; margin-bottom: .15rem; border-bottom: 1px solid var(--rule); font-size: .8rem; color: var(--orange); font-weight: 650; }
+.dash-stale-top { display: flex; align-items: center; gap: .45rem; padding-bottom: .45rem; margin-bottom: .15rem; border-bottom: 1px solid var(--rule); font-size: .8rem; color: var(--ink); font-weight: 650; }
 .dash-stale-top i { width: .6rem; height: .6rem; border-radius: 2px; flex: none; }
 .dash-stale-card strong { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dash-stale-card small { color: var(--muted); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
