@@ -1,5 +1,5 @@
 import "server-only";
-import { database, usesPostgres } from "../../../lib/admin-db.mjs";
+import { postgresUrl, database, usesPostgres } from "../../../lib/admin-db.mjs";
 import { allowedChange, canRecordEstimate, correctionTargets, handoffAfter, waitingStatus, type Operator } from "./permissions";
 import { approvedStatus, billingStage, cancelledStatus, jobNumber, noChargeStatus, partsStage, workflow } from "./model";
 import { calculateQuote, emptyLine, newQuotation, type Quotation, type QuoteVersion } from "./quotation";
@@ -10,6 +10,7 @@ import type { AppTransaction } from "../../../lib/postgres.mjs";
 let initialization: Promise<unknown> | undefined;
 async function repairDatabase() {
   const db = database();
+  if (postgresUrl()) return db;
   if (usesPostgres()) return db;
   initialization ??= db.batch([
     `CREATE TABLE IF NOT EXISTS repair_jobs (
@@ -68,7 +69,7 @@ const summary = `SELECT j.*, u.status, u.id AS latest, u.created_at AS updated F
 export async function listJobs(forQuotation = false) {
   const db = await repairDatabase();
   const query = forQuotation ? {sql:`SELECT jobs.*, (SELECT status FROM repair_updates WHERE job_id=jobs.id
-    AND status IN (?,?,?) ORDER BY id DESC LIMIT 1) AS lastDecision FROM (${summary}) jobs ORDER BY latest DESC`,
+    AND status IN (?,?,?) ORDER BY id DESC LIMIT 1) AS "lastDecision" FROM (${summary}) jobs ORDER BY latest DESC`,
     args:[approvedStatus,cancelledStatus,noChargeStatus]} : summary + " ORDER BY u.id DESC";
   return (await db.execute(query)).rows.map(row => ({...row})) as unknown as RepairJob[];
 }
@@ -167,7 +168,7 @@ export async function saveCustomerReview(job: number, source: number, version: n
     }
     await tx.commit();
     return null;
-  } finally { await tx.close(); }
+  } finally { await await tx.close(); }
 }
 
 export async function readPhoto(id: number, actor: Operator) {
@@ -207,7 +208,7 @@ export async function saveQuotation(actor: Operator, job: number, data: QuoteVer
     if (!await writeQuote(tx,job,data,operatorName(active))) return "ใบเสนอราคามีการเปลี่ยนแปลง กรุณาโหลดข้อมูลล่าสุด";
     await tx.commit();
     return null;
-  } finally { await tx.close(); }
+  } finally { await await tx.close(); }
 }
 
 type IntakeFields = Pick<RepairInput, "customer" | "equipment" | "serial" | "note" | "reference">;
@@ -241,7 +242,7 @@ export async function changeIntake(actor: Operator, job: number, latest: number,
       args:[job,version+1,edit ? 0 : 1,actor.username]});
     await tx.commit();
     return null;
-  } finally { await tx.close(); }
+  } finally { await await tx.close(); }
 }
 
 export async function saveRepair(input: RepairInput, actor: Operator, handoff: boolean, correction: boolean) {
@@ -333,6 +334,6 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     await tx.commit();
     return jobId;
   } finally {
-    await tx.close();
+    await await tx.close();
   }
 }

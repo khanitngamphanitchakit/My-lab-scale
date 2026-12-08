@@ -1,11 +1,12 @@
 import "server-only";
-import { database, makePasswordRecord, usesPostgres, verifyPasswordRecord } from "../../../lib/admin-db.mjs";
+import { postgresUrl, database, makePasswordRecord, usesPostgres, verifyPasswordRecord } from "../../../lib/admin-db.mjs";
 import { legacyStaffId, roleNames, type AccessOverrides, type Operator, type Role } from "../repairs/permissions";
 import type { AppTransaction } from "../../../lib/postgres.mjs";
 
 let ready: Promise<unknown> | undefined;
 async function staffDB() {
   const db = database();
+  if (postgresUrl()) return db;
   if (usesPostgres()) return db;
   ready ??= db.batch([
     `CREATE TABLE IF NOT EXISTS staff_accounts (
@@ -79,7 +80,7 @@ export async function writeStaff(username: string, name: string, roles: Role[], 
       ON CONFLICT(username) DO UPDATE SET overrides=excluded.overrides`,args:[username,JSON.stringify(access)]});
     await tx.commit();
     return true;
-  } finally { await tx.close(); }
+  } finally { await await tx.close(); }
 }
 export async function disableStaff(username: string) {
   const db = await staffDB();
