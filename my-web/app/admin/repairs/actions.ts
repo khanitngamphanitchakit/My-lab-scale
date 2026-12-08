@@ -8,6 +8,15 @@ import { maxPhotoBytes, maxPhotos, stageOf, workflow } from "./model";
 import { changeIntake, jobQuotation, readJob, saveRepair, saveCustomerReview, saveQuotation } from "./store";
 import { calculateQuote, parseQuotation } from "./quotation";
 import { canDecideQuotation, canOpenJob } from "./permissions";
+import { requestPart } from "./parts-store";
+
+export async function submitPartRequest(job: number, code: string, quantity: number, shownStock: number, key: string) {
+  const actor = await currentOperator();
+  if (!actor) redirect("/admin");
+  const error = await requestPart(actor, job, code, quantity, shownStock, key);
+  revalidatePath("/admin");
+  return error;
+}
 
 export async function previewQueueDecision(job: number, latest: number) {
   const actor = await currentOperator();
