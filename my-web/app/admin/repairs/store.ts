@@ -75,7 +75,7 @@ export async function listJobs(forQuotation = false) {
 
 export type Activity = { id: number; job_id: number; status: string; created_at: string; username: string | null; equipment: string; customer: string };
 export type JobDates = { job_id: number; opened: string; decision: string | null; decided: string | null; closed: string | null };
-export type DashboardData = { recent: Activity[]; dates: JobDates[]; quotes: { job_id: number; contents: string }[] };
+export type DashboardData = { now: number; recent: Activity[]; dates: JobDates[]; quotes: { job_id: number; contents: string }[] };
 
 // Everything the dashboard reads, in one read transaction. Plain SQL works on SQLite and Postgres.
 export async function readDashboard(): Promise<DashboardData> {
@@ -94,7 +94,7 @@ export async function readDashboard(): Promise<DashboardData> {
     {sql: "SELECT q.job_id,q.contents FROM repair_quotations q JOIN active_repair_jobs j ON j.id=q.job_id", args: []},
   ], "read");
   const plain = <T,>(rows: unknown[]) => rows.map(row => ({...(row as object)})) as T[];
-  return { recent: plain<Activity>(recent.rows), dates: plain<JobDates>(dates.rows), quotes: plain<{ job_id: number; contents: string }>(quotes.rows) };
+  return { now: Date.now(), recent: plain<Activity>(recent.rows), dates: plain<JobDates>(dates.rows), quotes: plain<{ job_id: number; contents: string }>(quotes.rows) };
 }
 
 export async function readJob(id: number) {

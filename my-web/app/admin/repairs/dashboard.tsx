@@ -30,7 +30,7 @@ const phases = [
 ];
 
 export function Dashboard({ actor, jobs, data }: { actor: Operator; jobs: RepairJob[]; data: DashboardData }) {
-  const now = Date.now();
+  const { now } = data;
   const thisMonth = monthKey(new Date(now).toISOString());
   const stageIndex = (status: string) => Math.max(0, workflow.indexOf(stageOf(status) ?? workflow[0]));
   const open = jobs.filter(job => job.status !== closedStatus);

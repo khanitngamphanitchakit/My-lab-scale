@@ -7,7 +7,8 @@ import { login } from "./actions";
 import { currentOperator } from "./session";
 import { AccountsPanel } from "./accounts/panel";
 import { AdminShell } from "./shell";
-import { listJobs } from "./repairs/store";
+import { listJobs, readDashboard } from "./repairs/store";
+import { Dashboard } from "./repairs/dashboard";
 import { ManagerOverview } from "./repairs/manager-overview";
 import { canViewOverview, hasAccess, roleNames, type QueueFilter } from "./repairs/permissions";
 
@@ -56,6 +57,8 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   const overview = view === "overview" || (home && canViewOverview(actor) && (actor.roles.includes("manager") || !firstQueue));
   if (overview && !canViewOverview(actor)) redirect("/admin");
   if (view === "profile" && !hasAccess(actor,"profile")) redirect("/admin");
+  const dashboard = view === "dashboard";
+  if (dashboard && !hasAccess(actor,"dashboard")) redirect("/admin");
   if ((queue === "all" || queue === "mine" || queue === "closed" || queue === "billing" || queue === "quotation") && !hasAccess(actor,queue)) redirect("/admin");
   if (home && !overview && !firstQueue) {
     if (hasAccess(actor,"intake")) redirect("/admin?job=new");
@@ -66,9 +69,10 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   const filter = queue === "mine" || queue === "closed" || queue === "billing" || queue === "quotation" || queue === "all"
     ? queue : selected ? "all" : firstQueue ?? "mine";
   const section = selected && filter !== "billing" && filter !== "quotation" ? "job" : filter;
-  const jobs = await listJobs(filter === "quotation" && !selected);
-  return <AdminShell actor={actor} jobs={jobs} section={overview ? "overview" : view === "accounts" || view === "profile" ? view : section}>
-    {overview ? <ManagerOverview jobs={jobs} showAll={hasAccess(actor,"all")} /> : view === "accounts" ? <AccountsPanel editable={actor.owner} result={typeof result === "string" ? result : undefined} edit={typeof edit === "string" ? edit : undefined} />
+  const jobs = await listJobs(filter === "quotation" && !selected && !dashboard);
+  const dashboardData = dashboard ? await readDashboard() : null;
+  return <AdminShell actor={actor} jobs={jobs} section={overview ? "overview" : dashboardData ? "dashboard" : view === "accounts" || view === "profile" ? view : section}>
+    {overview ? <ManagerOverview jobs={jobs} showAll={hasAccess(actor,"all")} /> : dashboardData ? <Dashboard actor={actor} jobs={jobs} data={dashboardData} /> : view === "accounts" ? <AccountsPanel editable={actor.owner} result={typeof result === "string" ? result : undefined} edit={typeof edit === "string" ? edit : undefined} />
       : view === "profile" ? <section className="accounts-page">
         <header className="accounts-head"><h1>บัญชีของฉัน</h1></header>
         <dl className="account-editor profile-details">
