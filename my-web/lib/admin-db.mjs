@@ -1,15 +1,25 @@
 import { createClient } from "@libsql/client";
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { mkdirSync } from "node:fs";
+import { createPostgresDatabase } from "./postgres.mjs";
 
-/** @type {import("@libsql/client").Client | undefined} */
+/** @type {import("./postgres.mjs").AppDatabase | undefined} */
 let client;
+
+export function postgresUrl() {
+  return process.env.SUPABASE_DB_URL || process.env.POSTGRES_URL;
+}
 
 export function database() {
   if (client) return client;
+  const postgres = postgresUrl();
+  if (postgres) {
+    client = createPostgresDatabase(postgres);
+    return client;
+  }
   const url = process.env.TURSO_DATABASE_URL;
   if (process.env.VERCEL && !url) {
-    throw new Error("Configure TURSO_DATABASE_URL for the deployed admin database.");
+    throw new Error("Set SUPABASE_DB_URL or POSTGRES_URL to the transaction pooler URI on Vercel.");
   }
   if (!url) mkdirSync("data", { recursive: true });
   client = createClient({
@@ -55,16 +65,14 @@ export async function makePasswordRecord(password) {
 
 export async function setAdminPassword(password) {
   const {salt,hash} = await makePasswordRecord(password);
-  await database().batch([
-    `CREATE TABLE IF NOT EXISTS admins (
+  if (!postgresUrl()) await database().execute(`CREATE TABLE IF NOT EXISTS admins (
       id INTEGER PRIMARY KEY CHECK (id = 1),
       salt TEXT NOT NULL,
       password_hash TEXT NOT NULL
-    )`,
-    {
+    )`);
+  await database().execute({
       sql: `INSERT INTO admins (id, salt, password_hash) VALUES (1, ?, ?)
             ON CONFLICT (id) DO UPDATE SET salt = excluded.salt, password_hash = excluded.password_hash`,
       args: [salt, hash],
-    },
-  ], "write");
+  });
 }
