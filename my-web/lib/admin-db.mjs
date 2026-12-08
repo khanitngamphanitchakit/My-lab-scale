@@ -7,7 +7,12 @@ import { createPostgresDatabase } from "./postgres.mjs";
 let client;
 
 export function postgresUrl() {
-  return process.env.SUPABASE_DB_URL || process.env.POSTGRES_URL;
+  return process.env.DATABASE_URL || process.env.SUPABASE_DB_URL || process.env.POSTGRES_URL;
+}
+
+// Postgres tables come from supabase/migrations; SQLite creates its own on first use.
+export function usesPostgres() {
+  return !!postgresUrl();
 }
 
 export function database() {
@@ -19,7 +24,7 @@ export function database() {
   }
   const url = process.env.TURSO_DATABASE_URL;
   if (process.env.VERCEL && !url) {
-    throw new Error("Set SUPABASE_DB_URL or POSTGRES_URL to the transaction pooler URI on Vercel.");
+    throw new Error("Set DATABASE_URL to the Supabase transaction pooler URI on Vercel.");
   }
   if (!url) mkdirSync("data", { recursive: true });
   client = createClient({

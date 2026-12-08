@@ -10,7 +10,7 @@ export async function deleteStaffAccount(username: string) {
   if (typeof username !== "string" || !username.trim() || username.trim().toLowerCase() === "admin") {
     redirect("/admin?view=accounts&result=invalidDelete");
   }
-  const deleted = await deleteStaff(username.trim());
+  const deleted = await deleteStaff(username.trim().toLowerCase());
   redirect("/admin?view=accounts&result=" + (deleted ? "deleted" : "missing"));
 }
 

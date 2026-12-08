@@ -1,11 +1,12 @@
 import "server-only";
-import { database, makePasswordRecord, verifyPasswordRecord } from "../../../lib/admin-db.mjs";
+import { database, makePasswordRecord, usesPostgres, verifyPasswordRecord } from "../../../lib/admin-db.mjs";
 import { legacyStaffId, roleNames, type AccessOverrides, type Operator, type Role } from "../repairs/permissions";
-import type { Transaction } from "@libsql/client";
+import type { AppTransaction } from "../../../lib/postgres.mjs";
 
 let ready: Promise<unknown> | undefined;
 async function staffDB() {
   const db = database();
+  if (usesPostgres()) return db;
   ready ??= db.batch([
     `CREATE TABLE IF NOT EXISTS staff_accounts (
       username TEXT PRIMARY KEY COLLATE NOCASE, roles TEXT NOT NULL, salt TEXT, password_hash TEXT,
@@ -45,7 +46,7 @@ export async function staffIdentity(username: string, credential: string) {
     WHERE a.username=? AND a.active=1 AND a.salt=?`,args:[username,credential]});
   return rows.length ? {roles: parseRoles(rows[0].roles), access: JSON.parse(String(rows[0].overrides ?? "{}")) as AccessOverrides, displayName: String(rows[0].display_name ?? username)} : null;
 }
-export async function refreshOperator(tx: Transaction, actor: Operator): Promise<Operator | null> {
+export async function refreshOperator(tx: AppTransaction, actor: Operator): Promise<Operator | null> {
   if (actor.owner) return actor;
   const {rows} = await tx.execute({sql:`SELECT a.roles,x.overrides FROM staff_accounts a
     LEFT JOIN staff_access x ON x.username=a.username WHERE a.username=? AND a.active=1`,args:[actor.username]});
@@ -68,7 +69,7 @@ export async function writeStaff(username: string, name: string, roles: Role[], 
       }
     } else {
       const updated = await tx.execute({sql:`UPDATE staff_accounts SET roles=?,salt=COALESCE(?,salt),
-        password_hash=COALESCE(?,password_hash),active=1 WHERE username=? AND (active=1 OR ? IS NOT NULL)`,
+        password_hash=COALESCE(?,password_hash),active=1 WHERE username=? AND (active=1 OR CAST(? AS TEXT) IS NOT NULL)`,
         args:[JSON.stringify(roles), record?.salt ?? null, record?.hash ?? null, username, record?.salt ?? null]});
       if (!updated.rowsAffected) return false;
     }
@@ -78,7 +79,7 @@ export async function writeStaff(username: string, name: string, roles: Role[], 
       ON CONFLICT(username) DO UPDATE SET overrides=excluded.overrides`,args:[username,JSON.stringify(access)]});
     await tx.commit();
     return true;
-  } finally { tx.close(); }
+  } finally { await tx.close(); }
 }
 export async function disableStaff(username: string) {
   const db = await staffDB();
