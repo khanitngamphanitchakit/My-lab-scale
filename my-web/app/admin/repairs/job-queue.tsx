@@ -94,7 +94,11 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
               : !awaitingResponse && hasAccess(actor, "updateJob") && canAssessCharge(actor, job.status)
                 ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}`}>ออกใบเสนอราคา</Link>
               : <span className="queue-note">{quoteState(job.status)}</span>)}
-            {editable && <Link className="ghost-button" aria-label={`แก้ไขใบงาน ${jobNumber(job.id)}`} href={`/admin?job=${job.id}&view=editJob#intake-editor`}>แก้ไข</Link>}
+            {editable && <Link className="ghost-button queue-icon-button" title="แก้ไขใบงาน" aria-label={`แก้ไขใบงาน ${jobNumber(job.id)}`} href={`/admin?job=${job.id}&view=editJob#intake-editor`}>
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+                <path d="m15 5 4 4M3 21l4.8-1.1L21 6.7a1.6 1.6 0 0 0 0-2.3l-1.4-1.4a1.6 1.6 0 0 0-2.3 0L4.1 16.2Z" />
+              </svg>
+            </Link>}
             {deletable && <DeleteJobForm job={job} />}
           </div></td>}
         </tr>)}</tbody>
