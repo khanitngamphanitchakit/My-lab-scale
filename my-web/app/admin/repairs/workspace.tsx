@@ -130,7 +130,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
           {current === workflow[partsStage] && canWork(actor, job.status) &&
             <section className="surface form-card">
               <h2>จัดการอะไหล่</h2>
-              <RepairForm key={latest.id} actor={actor} job={id} latest={latest.id} status={job.status} />
+              <RepairForm key={latest.id} lockStage actor={actor} job={id} latest={latest.id} status={job.status} />
             </section>}
           {history}
         </div>

@@ -10,7 +10,7 @@ import { RepairCamera } from "./camera";
 import { IntakeContactFields, useQuoteDraft } from "./quotation-panel";
 
 
-export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].options[0], correction = false, billing = false, inspectionFee = false }: { correction?: boolean; billing?: boolean; inspectionFee?: boolean; actor: Operator; job?: number; latest?: number; status?: string }) {
+export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].options[0], correction = false, billing = false, inspectionFee = false, lockStage = false }: { correction?: boolean; billing?: boolean; inspectionFee?: boolean; lockStage?: boolean; actor: Operator; job?: number; latest?: number; status?: string }) {
   const router = useRouter();
   const draft = useQuoteDraft();
   const [stageTitle, setStageTitle] = useState((stageOf(status) ?? workflow[0]).title);
@@ -120,7 +120,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
         <label>หมายเลขเครื่อง (ถ้ามี)<input name="serial" maxLength={100} /></label>
         <IntakeContactFields />
       </>}
-      {job > 0 && actor.owner && <label>ขั้นตอนงาน<select value={stageTitle} onChange={event => { setStageTitle(event.target.value); setChosen(""); }}>
+      {job > 0 && actor.owner && !lockStage && <label>ขั้นตอนงาน<select value={stageTitle} onChange={event => { setStageTitle(event.target.value); setChosen(""); }}>
         {workflow.map((item, i) => <option key={item.title} value={item.title}>{i + 1}. {item.title}</option>)}
       </select></label>}
       <div className="stage-guide"><strong>{stage.role}</strong><p>{stage.activity}</p></div>
