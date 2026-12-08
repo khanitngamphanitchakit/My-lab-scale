@@ -8,7 +8,7 @@ export const roleNames = {
 export type Role = keyof typeof roleNames;
 export const menuLabels = {
   mine: "หน้าที่ของฉัน", all: "งานทั้งหมด", closed: "ปิดแล้ว", overview: "ภาพรวมงานซ่อม",
-  quotation: "ออกใบเสนอราคา", billing: "ออกบิล", profile: "บัญชีของฉัน", accounts: "ดูรายชื่อพนักงาน",
+  quotation: "ออกใบเสนอราคา", billing: "รอตอบรับ", profile: "บัญชีของฉัน", accounts: "ดูรายชื่อพนักงาน",
   review: "ข้อมูลสำหรับลูกค้าในใบงาน",
 };
 export const actionLabels = {
@@ -31,7 +31,7 @@ export function hasAccess(actor: Operator, key: AccessKey): boolean {
     case "editIntake": case "deleteJob":
     case "intake": return actor.roles.some(role => role === "cs" || role === "technician");
     case "quotation": case "editQuote": case "exportQuote": return actor.roles.some(role => ["cs","technician","sales"].includes(role));
-    case "billing": return actor.roles.some(role => role === "technician" || role === "finance");
+    case "billing": return actor.roles.some(role => role === "technician" || role === "sales" || role === "finance");
     case "invoice": return actor.roles.includes("finance");
     case "accounts": case "review": return false;
     default: return true;
@@ -82,8 +82,11 @@ export function canAssessCharge(actor: Operator, current: string) {
   const statuses = availableStatuses(actor, current);
   return current !== chargedStatus && statuses.includes(chargedStatus) && statuses.includes(noChargeStatus);
 }
+export function awaitsQuotationResponse(status: string) {
+  return status === chargedStatus || status === legacyChargedStatus;
+}
 export function canDecideQuotation(actor: Operator, current: string) {
-  return hasAccess(actor,"updateJob") && (current === chargedStatus || current === legacyChargedStatus) &&
+  return hasAccess(actor,"updateJob") && awaitsQuotationResponse(current) &&
     canSet(actor,approvedStatus) && canSet(actor,cancelledStatus);
 }
 export function availableStatuses(actor: Operator, current: string) {
@@ -121,9 +124,6 @@ export function canRecordEstimate(actor: Operator, current: string, target: stri
 }
 
 export const invoicedStatus = "ออกใบแจ้งหนี้แล้ว";
-export function canViewBilling(actor: Operator) {
-  return hasAccess(actor, "billing");
-}
 
 export type QueueFilter = "mine" | "all" | "quotation" | "billing" | "closed";
 
@@ -131,7 +131,7 @@ export function matchesQueue(actor: Operator, status: string, filter: QueueFilte
   switch (filter) {
     case "mine": return status !== "ปิดงานแล้ว" && (actor.owner || availableStatuses(actor,status).length > 0);
     case "quotation": return hasAccess(actor, "quotation");
-    case "billing": return status === waitingStatus(6) && canViewBilling(actor);
+    case "billing": return hasAccess(actor, "billing") && awaitsQuotationResponse(status);
     case "closed": return status === "ปิดงานแล้ว";
     case "all": return true;
   }
@@ -140,7 +140,8 @@ export function matchesQueue(actor: Operator, status: string, filter: QueueFilte
 export function canOpenJob(actor: Operator, status: string) {
   return hasAccess(actor,"all") || hasAccess(actor,"overview") || hasAccess(actor,"quotation") ||
     (hasAccess(actor,"mine") && matchesQueue(actor,status,"mine")) ||
-    (hasAccess(actor,"closed") && matchesQueue(actor,status,"closed")) || matchesQueue(actor,status,"billing");
+    (hasAccess(actor,"closed") && matchesQueue(actor,status,"closed")) || matchesQueue(actor,status,"billing") ||
+    (hasAccess(actor,"billing") && hasAccess(actor,"invoice") && status === waitingStatus(6));
 }
 
 export function visibleStage(actor: Operator, stage: (typeof workflow)[number]) {
