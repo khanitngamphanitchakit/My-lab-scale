@@ -51,21 +51,15 @@ export async function repairDatabase() {
       revision INTEGER NOT NULL REFERENCES repair_customer_updates(id),
       photo_id INTEGER NOT NULL REFERENCES repair_photos(id), PRIMARY KEY(revision,photo_id))`,
     `create table if not exists part_stock (
-  code text primary key,
-  name text not null,
-  on_hand integer not null check (on_hand >= 0)
-)`,
+      code text primary key, name text not null,
+      on_hand integer not null check (on_hand >= 0), updated_at text not null
+    )`,
     `create table if not exists part_requests (
-  request_key text primary key,
-  job_id integer not null references repair_jobs(id),
-  part_code text not null references part_stock(code),
-  quantity integer not null check (quantity > 0),
-  requested_by text not null,
-  requested_at text not null,
-  state text not null default 'pending' check (state in ('pending','issued','declined'))
-)`,
+      request_key text primary key, job_id integer not null references repair_jobs(id),
+      part_code text not null, part_name text not null, quantity integer not null check (quantity > 0),
+      stock_at_request integer not null check (stock_at_request >= 0), requested_by text not null, requested_at text not null
+    )`,
     `create index if not exists part_requests_job on part_requests(job_id, requested_at)`,
-    `create index if not exists part_requests_stock on part_requests(part_code, state)`,
   ], "write").catch(error => { initialization = undefined; throw error; });
   await initialization;
   return db;
