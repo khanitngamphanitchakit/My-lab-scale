@@ -149,14 +149,15 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
   const manage = filter === "all" && canManageIntake(actor);
   const headings = {
     quotation: ["ออกใบเสนอราคา", "เครื่องที่รับเข้ามาใหม่อยู่ด้านบนของรายการ เลือกเครื่องเพื่อจัดทำใบเสนอราคา"],
+    parts: ["ขอเบิกอะไหล่", "ใบงานที่ลูกค้ายืนยันใบเสนอราคาแล้ว เลือกใบงานเพื่อส่งคำขอเบิกอะไหล่ให้ฝ่ายจัดซื้อ"],
     billing: ["รอตอบรับ", "บันทึกผลเมื่อลูกค้ายืนยันใบเสนอราคาหรือยกเลิกการซ่อม"],
   };
-  const [title, lead] = filter === "billing" || filter === "quotation" ? headings[filter]
+  const [title, lead] = filter === "billing" || filter === "quotation" || filter === "parts" ? headings[filter]
     : manage ? ["จัดการใบงานทั้งหมด", "ค้นหาใบงานเพื่อแก้ไขข้อมูลรับเครื่องหรือลบออกจากคิว"]
     : ["รายการงานซ่อม", "เลือกใบงานเพื่อดูรายละเอียดและอัปเดตสถานะ"];
   return <section className="repair-work">
     <PageHead title={title} lead={lead} back={false}>
-      {filter !== "billing" && !quotationMenu && canOpen && <Link className="button" href="/admin?job=new">+ เปิดใบงานซ่อม</Link>}
+      {filter !== "billing" && filter !== "parts" && !quotationMenu && canOpen && <Link className="button" href="/admin?job=new">+ เปิดใบงานซ่อม</Link>}
     </PageHead>
     <JobQueue key={filter} jobs={jobs.filter(job => matchesQueue(actor, job.status, filter))} actor={actor} filter={filter} manage={manage} />
   </section>;

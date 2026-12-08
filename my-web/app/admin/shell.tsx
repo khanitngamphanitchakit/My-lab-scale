@@ -30,6 +30,7 @@ export function AdminShell({ actor, jobs, section, children }: {
       </Link>
       {canSet(actor, "รับเครื่องแล้ว") && <Link href="/admin?job=new" className="shell-create">+ รับเครื่องใหม่</Link>}
       {hasAccess(actor,"quotation") && <Link href="/admin?queue=quotation" className="shell-create" aria-current={section === "quotation" ? "page" : undefined}>+ ออกใบเสนอราคา</Link>}
+      {hasAccess(actor,"parts") && <Link href="/admin?queue=parts" className="shell-create" aria-current={section === "parts" ? "page" : undefined}>+ ขอเบิกอะไหล่</Link>}
       <nav className="shell-queues" aria-label="คิวงานซ่อม">
         {hasAccess(actor,"dashboard") && <Link href="/admin?view=dashboard" aria-current={section === "dashboard" ? "page" : undefined}>แดชบอร์ด</Link>}
         {canViewOverview(actor) && <Link href="/admin?view=overview" aria-current={section === "overview" ? "page" : undefined}>ภาพรวมงานซ่อม</Link>}

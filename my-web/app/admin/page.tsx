@@ -59,14 +59,14 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   if (view === "profile" && !hasAccess(actor,"profile")) redirect("/admin");
   const dashboard = view === "dashboard";
   if (dashboard && !hasAccess(actor,"dashboard")) redirect("/admin");
-  if ((queue === "all" || queue === "mine" || queue === "closed" || queue === "billing" || queue === "quotation") && !hasAccess(actor,queue)) redirect("/admin");
+  if ((queue === "all" || queue === "mine" || queue === "closed" || queue === "billing" || queue === "quotation" || queue === "parts") && !hasAccess(actor,queue)) redirect("/admin");
   if (home && !overview && !firstQueue) {
     if (hasAccess(actor,"intake")) redirect("/admin?job=new");
     if (hasAccess(actor,"profile")) redirect("/admin?view=profile");
     if (hasAccess(actor,"accounts")) redirect("/admin?view=accounts");
   }
   const selected = typeof job === "string" ? job : undefined;
-  const filter = queue === "mine" || queue === "closed" || queue === "billing" || queue === "quotation" || queue === "all"
+  const filter = queue === "mine" || queue === "closed" || queue === "billing" || queue === "quotation" || queue === "parts" || queue === "all"
     ? queue : selected ? "all" : firstQueue ?? "mine";
   const section = selected && filter !== "billing" && filter !== "quotation" ? "job" : filter;
   const jobs = await listJobs();

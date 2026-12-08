@@ -8,7 +8,7 @@ export const roleNames = {
 export type Role = keyof typeof roleNames;
 export const menuLabels = {
   dashboard: "แดชบอร์ด", mine: "หน้าที่ของฉัน", all: "งานทั้งหมด", closed: "ปิดแล้ว", overview: "ภาพรวมงานซ่อม",
-  quotation: "ออกใบเสนอราคา", billing: "รอตอบรับ", profile: "บัญชีของฉัน", accounts: "ดูรายชื่อพนักงาน",
+  quotation: "ออกใบเสนอราคา", parts: "ขอเบิกอะไหล่", billing: "รอตอบรับ", profile: "บัญชีของฉัน", accounts: "ดูรายชื่อพนักงาน",
   review: "ข้อมูลสำหรับลูกค้าในใบงาน",
 };
 export const actionLabels = {
@@ -51,7 +51,7 @@ export function hasAccess(actor: Operator, key: AccessKey): boolean {
     case "dashboard": return roles.includes("cs") || roles.includes("purchasing") || roles.includes("finance");
     case "editIntake": case "deleteJob":
     case "intake": case "exportQuote": return roles.includes("cs") || roles.includes("technician");
-    case "quotation": case "editQuote": return roles.includes("technician");
+    case "quotation": case "editQuote": case "parts": return roles.includes("technician");
     case "billing": return roles.includes("technician") || roles.includes("finance");
     case "invoice": return roles.includes("finance");
     case "accounts": case "review": return false;
@@ -146,12 +146,13 @@ export function canRecordEstimate(actor: Operator, current: string, target: stri
 
 export const invoicedStatus = "ออกใบแจ้งหนี้แล้ว";
 
-export type QueueFilter = "mine" | "all" | "quotation" | "billing" | "closed";
+export type QueueFilter = "mine" | "all" | "quotation" | "parts" | "billing" | "closed";
 
 export function matchesQueue(actor: Operator, status: string, filter: QueueFilter) {
   switch (filter) {
     case "mine": return status !== "ปิดงานแล้ว" && (actor.owner || availableStatuses({...actor, roles: jobMenuRoles(actor)},status).length > 0);
     case "quotation": return hasAccess(actor, "quotation");
+    case "parts": return hasAccess(actor, "parts");
     case "billing": return hasAccess(actor, "billing") && awaitsQuotationResponse(status);
     case "closed": return status === "ปิดงานแล้ว";
     case "all": return true;

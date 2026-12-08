@@ -248,12 +248,3 @@
 
 
 .queue-note { color: var(--muted); font-size: .88rem; white-space: nowrap; }
-
-/* Parts request in the job list: same aqua pill as the sidebar create buttons. */
-.parts-request-button {
-  display: inline-grid; place-items: center; min-height: 40px; padding: .45rem 1.1rem; flex: none;
-  border-radius: 999px; background: var(--aqua); color: #11304b; text-decoration: none;
-  font-size: .88rem; font-weight: 700; white-space: nowrap;
-}
-.parts-request-button:hover { background: #68d5d7; }
-.parts-request-button:focus-visible { outline: 2px solid #11304b; outline-offset: 2px; }

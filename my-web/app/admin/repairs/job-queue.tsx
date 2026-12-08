@@ -40,9 +40,10 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
   const [query, setQuery] = useState("");
   const personal = filter === "mine" && !actor.owner;
   const awaitingResponse = filter === "billing";
-  const documentQueue = awaitingResponse || filter === "quotation";
+  const partsQueue = filter === "parts";
+  const documentQueue = awaitingResponse || filter === "quotation" || partsQueue;
   const menuRoles = jobMenuRoles(actor);
-  const editable = !awaitingResponse && hasAccess(actor,"editIntake"), deletable = !awaitingResponse && hasAccess(actor,"deleteJob");
+  const editable = !awaitingResponse && !partsQueue && hasAccess(actor,"editIntake"), deletable = !awaitingResponse && !partsQueue && hasAccess(actor,"deleteJob");
   const showQuoteActions = documentQueue ||
     (menuRoles.includes("technician") && (filter === "mine" || filter === "all"));
   const actions = manage || editable || deletable || showQuoteActions || (actor.owner && !documentQueue);
@@ -59,6 +60,7 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
   const term = query.trim().toLowerCase();
   const queue = filter === "quotation"
     ? [...jobs.filter(isNewIntake), ...jobs.filter(job => !isNewIntake(job))]
+    : partsQueue ? jobs.filter(job => canRequestParts(actor, job.status, job.quotationStatus))
     : jobs;
   const visible = queue.filter(job => (!item || forItem(job, item)) &&
     [jobNumber(job.id), job.customer, job.equipment, job.serial].some(value => value.toLowerCase().includes(term)));
@@ -83,13 +85,12 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
       {visible.length ? <div className="queue-table"><table>
         <thead><tr><th>ใบงาน / เครื่องมือ</th><th>ลูกค้า</th><th>สถานะล่าสุด</th><th>อัปเดต</th>{actions && <th>จัดการ</th>}</tr></thead>
         <tbody>{visible.map(job => <tr key={job.id}>
-          <td><Link href={`/admin?job=${job.id}${documentQueue ? "&queue=" + filter : ""}`}><span className="job-number">{jobNumber(job.id)}</span><strong>{job.equipment}</strong></Link></td>
+          <td><Link href={`/admin?job=${job.id}${partsQueue ? "#part-request" : documentQueue ? "&queue=" + filter : ""}`}><span className="job-number">{jobNumber(job.id)}</span><strong>{job.equipment}</strong></Link></td>
           <td>{job.customer}</td><td><span className="repair-status">{job.status}</span></td>
           <td><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>
           {actions && <td><div className="page-actions queue-actions">
-            {!documentQueue && canRequestParts(actor, job.status, job.quotationStatus) &&
-              <Link className="parts-request-button" href={`/admin?job=${job.id}#part-request`}>+ ขอเบิกอะไหล่</Link>}
-            {showQuoteActions && !awaitingResponse && isNewIntake(job) && canEditQuotation(actor)
+            {partsQueue && <Link className="ghost-button" href={`/admin?job=${job.id}#part-request`}>ขอเบิกอะไหล่</Link>}
+            {!partsQueue && showQuoteActions && !awaitingResponse && isNewIntake(job) && canEditQuotation(actor)
               ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}#quotation`}>ออกใบเสนอราคา</Link>
               : showQuoteActions && (canDecideQuotation(actor, job.status)
               ? <QuoteDecision compact step="customer" job={job.id} latest={job.latest} allowApprove={hasAccess(actor,"handoff")} />
