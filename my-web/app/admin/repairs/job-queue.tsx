@@ -41,7 +41,9 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
   const billing = filter === "billing";
   // Edit and delete appear on every job list for accounts allowed to manage intake records.
   const editable = hasAccess(actor,"editIntake"), deletable = hasAccess(actor,"deleteJob");
-  const actions = manage || editable || deletable || filter === "quotation";
+  const showQuoteActions = filter === "quotation" ||
+    (actor.roles.includes("technician") && (filter === "mine" || filter === "all"));
+  const actions = manage || editable || deletable || showQuoteActions;
   const canOpen = canSet(actor, "รับเครื่องแล้ว");
   const menu = personal ? [
     ...(canOpen ? [{ stage: 0, label: "รับแจ้งและตรวจรับเครื่อง", role: undefined }] : []),
@@ -81,9 +83,10 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
           <td>{job.customer}</td><td><span className="repair-status">{job.status}</span></td>
           <td><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>
           {actions && <td><div className="page-actions queue-actions">
-            {filter === "quotation" && (canDecideQuotation(actor, job.status)
+            {showQuoteActions && (canDecideQuotation(actor, job.status)
               ? <QuoteDecision compact step="customer" job={job.id} latest={job.latest} allowApprove={hasAccess(actor,"handoff")} />
-              : canAssessCharge(actor, job.status) ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=quotation`}>ประเมินค่าใช้จ่าย</Link>
+              : hasAccess(actor, "updateJob") && canAssessCharge(actor, job.status)
+                ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}`}>ประเมินค่าใช้จ่าย</Link>
               : <span className="queue-note">{quoteState(job.status)}</span>)}
             {editable && <Link className="ghost-button" aria-label={`แก้ไขใบงาน ${jobNumber(job.id)}`} href={`/admin?job=${job.id}&view=editJob#intake-editor`}>แก้ไข</Link>}
             {deletable && <DeleteJobForm job={job} />}

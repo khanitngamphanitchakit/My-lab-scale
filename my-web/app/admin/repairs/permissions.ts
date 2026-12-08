@@ -28,7 +28,7 @@ export function hasAccess(actor: Operator, key: AccessKey): boolean {
   switch (key) {
     case "mine": return actor.roles.some(role => role !== "manager");
     case "overview": case "rollback": return actor.roles.includes("manager");
-    case "editIntake": case "deleteJob": return actor.roles.includes("cs");
+    case "editIntake": case "deleteJob":
     case "intake": return actor.roles.some(role => role === "cs" || role === "technician");
     case "quotation": case "editQuote": case "exportQuote": return actor.roles.some(role => ["cs","technician","sales"].includes(role));
     case "billing": return actor.roles.some(role => role === "technician" || role === "finance");
