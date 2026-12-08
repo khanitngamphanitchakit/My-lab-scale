@@ -7,14 +7,14 @@ import { currentOperator, isAdmin } from "../session";
 import { maxPhotoBytes, maxPhotos, stageOf, workflow } from "./model";
 import { changeIntake, jobQuotation, readJob, saveRepair, saveCustomerReview, saveQuotation } from "./store";
 import { calculateQuote, parseQuotation } from "./quotation";
-import { canDecideQuotation, hasAccess } from "./permissions";
+import { canDecideQuotation, canOpenJob } from "./permissions";
 
 export async function previewQueueDecision(job: number, latest: number) {
   const actor = await currentOperator();
   if (!actor) redirect("/admin");
-  if (!hasAccess(actor,"quotation") || !Number.isSafeInteger(job) || job < 1) return {error:"ไม่มีสิทธิ์เปิดใบเสนอราคานี้"};
+  if (!Number.isSafeInteger(job) || job < 1) return {error:"ไม่มีสิทธิ์เปิดใบเสนอราคานี้"};
   const detail = await readJob(job);
-  if (!detail || detail.job.latest !== latest || !canDecideQuotation(actor,detail.job.status)) {
+  if (!detail || detail.job.latest !== latest || !canOpenJob(actor,detail.job.status) || !canDecideQuotation(actor,detail.job.status)) {
     return {error:"สถานะหรือสิทธิ์เปลี่ยนแล้ว กรุณาโหลดรายการใหม่"};
   }
   const {quote,version} = jobQuotation(detail);

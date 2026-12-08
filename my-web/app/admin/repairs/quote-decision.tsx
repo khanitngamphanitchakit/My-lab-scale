@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { recordRepair } from "./actions";
+import { previewQueueDecision, recordRepair } from "./actions";
 import { approvedStatus, billingStage, jobNumber, cancelledStatus, chargedStatus, noChargeStatus, partsStage, workflow } from "./model";
 import { useQuoteDraft } from "./quotation-panel";
 import { calculateQuote, money } from "./quotation";
@@ -28,15 +28,27 @@ export function QuoteDecision({ step, job, latest, compact = false, allowApprove
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const totals = draft ? calculateQuote(draft.quote) : null;
-  const quoteNumber = draft?.quote.number ?? "QT-" + jobNumber(job);
+  const [preview, setPreview] = useState<{ number: string; total: number | null; version: number } | null>(null);
+  const total = draft ? calculateQuote(draft.quote)?.total : preview?.total;
+  const quoteNumber = draft?.quote.number ?? preview?.number ?? "QT-" + jobNumber(job);
   const parts = workflow[partsStage];
 
-  function open(next: Choice) {
+  async function open(next: Choice) {
     setChoice(next);
     setError("");
     requestKey.current = "";
     dialog.current?.showModal();
+    if (compact) {
+      setPreview(null);
+      setBusy(true);
+      try {
+        const result = await previewQueueDecision(job, latest);
+        if (result.number !== undefined) setPreview(result);
+        else setError(result.error);
+      } catch {
+        setError("โหลดใบเสนอราคาไม่ได้ กรุณาปิดแล้วเปิดอีกครั้ง");
+      } finally { setBusy(false); }
+    }
   }
 
   function entry(): { status: string; note: string; handoff: boolean } {
@@ -49,7 +61,7 @@ export function QuoteDecision({ step, job, latest, compact = false, allowApprove
         return { status: chargedStatus, handoff: false, note: `มีค่าใช้จ่าย ออกใบเสนอราคา ${number}` + (detail ? `\n${detail}` : "") };
       case "approve":
         return { status: approvedStatus, handoff: true, note: `ลูกค้ายืนยันใบเสนอราคา ${number}` +
-          (totals ? ` ยอดสุทธิ ${money(totals.total)} บาท` : "") + (detail ? `\n${detail}` : "") };
+          (total != null ? ` ยอดสุทธิ ${money(total)} บาท` : "") + (detail ? `\n${detail}` : "") };
       case "cancel":
         return { status: cancelledStatus, handoff: false, note: `ลูกค้ายกเลิกใบเสนอราคา ${number} · ` +
           (free ? "ไม่มีค่าใช้จ่าย" : `คิดค่าตรวจเช็ค ${money(Math.round(Number(fee) * 100))} บาท`) + (detail ? `\nเหตุผล: ${detail}` : "") };
@@ -58,12 +70,13 @@ export function QuoteDecision({ step, job, latest, compact = false, allowApprove
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || (compact && !preview)) return;
     if (choice === "cancel" && !free && !feePattern.test(fee.trim())) { setError("กรุณากรอกค่าตรวจเช็คเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง"); return; }
     const { status, note, handoff } = entry();
     const data = new FormData();
     data.set("job", String(job));
     data.set("latest", String(latest));
+    if (compact && preview) data.set("decisionVersion", String(preview.version));
     data.set("status", status);
     data.set("note", note);
     if (choice === "charged" || choice === "approve" || choice === "cancel") {
@@ -92,7 +105,7 @@ export function QuoteDecision({ step, job, latest, compact = false, allowApprove
     free: `ไม่ต้องออกใบเสนอราคา ใบงานจะส่งต่อไปขั้น ${parts.title} · ${parts.role} ทันที`,
     warranty: `ไม่ต้องออกใบเสนอราคา ใบงานจะส่งต่อไปขั้น ${parts.title} · ${parts.role} ทันที`,
     charged: "บันทึกว่ามีค่าใช้จ่าย กรอกรายการและราคาในใบเสนอราคาด้านบน แล้วฝ่ายขายจะบันทึกว่าลูกค้ายืนยันหรือยกเลิก",
-    approve: `บันทึกสถานะ “${approvedStatus}” แล้วส่งต่อไปขั้น ${parts.title} · ${parts.role}` + (totals ? ` · ยอดสุทธิ ${money(totals.total)} บาท` : ""),
+    approve: `บันทึกสถานะ “${approvedStatus}” แล้วส่งต่อไปขั้น ${parts.title} · ${parts.role}` + (total != null ? ` · ยอดสุทธิ ${money(total)} บาท` : ""),
     cancel: `ใบงานจะไม่ซ่อมต่อ และส่งไปขั้น ${workflow[billingStage].title}`,
   };
   const submitLabel: Record<Choice, string> = {
@@ -136,7 +149,7 @@ export function QuoteDecision({ step, job, latest, compact = false, allowApprove
           {error && <p className="repair-error" role="alert">{error}</p>}
           <div className="job-actions">
             <button type="button" className="file-button" onClick={() => dialog.current?.close()}>กลับ</button>
-            <button type="submit" className="button">{busy ? "กำลังบันทึก…" : submitLabel[choice]}</button>
+            <button type="submit" className="button" disabled={compact && !preview}>{busy ? (compact && !preview ? "กำลังโหลด…" : "กำลังบันทึก…") : submitLabel[choice]}</button>
           </div>
         </fieldset>
       </form>
