@@ -4,9 +4,9 @@ import Image from "next/image";
 import { RepairForm } from "./form";
 import { QuotationPanel, QuotationProvider } from "./quotation-panel";
 import { canEditQuotation, canOpenJob, hasAccess, operatorName } from "./permissions";
-import { approvedStatus, billingStage, cancelledStatus, jobNumber, stageOf, workflow } from "./model";
+import { approvedStatus, billingStage, cancelledStatus, jobNumber, partsStage, stageOf, workflow } from "./model";
 import { QuoteDecision } from "./quote-decision";
-import { canAssessCharge, canDecideQuotation, canSet, canManageIntake, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
+import { canAssessCharge, canDecideQuotation, canSet, canManageIntake, canWork, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
 import { IntakeEditor } from "./intake-editor";
 import { JobQueue } from "./job-queue";
 import { CustomerReview } from "./customer-review";
@@ -127,6 +127,11 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
       </div> : <div className="job-layout">
         <QuotationPanel job={id} actor={actor} intakeNote={first.note} decision={decision} />
         <div className="job-main">
+          {current === workflow[partsStage] && canWork(actor, job.status) &&
+            <section className="surface form-card">
+              <h2>จัดการอะไหล่</h2>
+              <RepairForm key={latest.id} actor={actor} job={id} latest={latest.id} status={job.status} />
+            </section>}
           {history}
         </div>
 

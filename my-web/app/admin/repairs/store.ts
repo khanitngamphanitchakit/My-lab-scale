@@ -235,11 +235,13 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
       const saved = await tx.execute({sql:"SELECT version FROM repair_quotations WHERE job_id=?",args:[jobId]});
       if (Number(saved.rows[0]?.version ?? 0) !== input.decisionVersion) return null;
     }
-    if (handoff && !hasAccess(actor,"handoff") || input.photos.length && !hasAccess(actor,"photos")) return "forbidden";
+    const approved = !correction && input.status === approvedStatus;
+    const sendNext = handoff || approved;
+    if (sendNext && !hasAccess(actor,"handoff") || input.photos.length && !hasAccess(actor,"photos")) return "forbidden";
     if (current && !correction && input.status !== "ออกใบแจ้งหนี้แล้ว" && !hasAccess(actor,"updateJob")) return "forbidden";
     const cancelled = !correction && input.status === cancelledStatus;
     const noCharge = !correction && input.status === noChargeStatus;
-    const nextStage = cancelled ? billingStage : noCharge ? partsStage : handoffAfter.indexOf(input.status) + 1;
+    const nextStage = cancelled ? billingStage : approved || noCharge ? partsStage : handoffAfter.indexOf(input.status) + 1;
     if (input.estimateSatang != null && (correction || !current || !canRecordEstimate(actor,current,input.status))) return "forbidden";
     if (correction) {
       if (!hasAccess(actor,"rollback") || !current || handoff || !input.note.trim() ||
@@ -285,7 +287,7 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     for (const image of input.photos) {
       await tx.execute({sql: "INSERT INTO repair_photos(update_id,image) VALUES (?,?)", args: [Number(entry.lastInsertRowid),image]});
     }
-    if (handoff || cancelled || noCharge || nextStage === 1) {
+    if (sendNext || cancelled || noCharge || nextStage === 1) {
       const handoffNote = nextStage === 1 ? "ส่งงานให้ช่างเทคนิคตรวจอาการ"
         : cancelled ? "ลูกค้ายกเลิกการซ่อม ส่งให้ " + workflow[nextStage].role + " ออกบิลค่าตรวจเช็ค"
         : noCharge ? "ไม่มีค่าใช้จ่าย ไม่ต้องออกใบเสนอราคา ส่งให้ " + workflow[nextStage].role

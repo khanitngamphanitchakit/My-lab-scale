@@ -51,19 +51,19 @@ export function QuoteDecision({ step, job, latest, compact = false, allowApprove
     }
   }
 
-  function entry(): { status: string; note: string; handoff: boolean } {
+  function entry(): { status: string; note: string } {
     const detail = reason.trim();
     const number = quoteNumber;
     switch (choice) {
       case "free": case "warranty":
-        return { status: noChargeStatus, handoff: false, note: titles[choice] + (detail ? `\n${detail}` : "") };
+        return { status: noChargeStatus, note: titles[choice] + (detail ? `\n${detail}` : "") };
       case "charged":
-        return { status: chargedStatus, handoff: false, note: `มีค่าใช้จ่าย ออกใบเสนอราคา ${number}` + (detail ? `\n${detail}` : "") };
+        return { status: chargedStatus, note: `มีค่าใช้จ่าย ออกใบเสนอราคา ${number}` + (detail ? `\n${detail}` : "") };
       case "approve":
-        return { status: approvedStatus, handoff: true, note: `ลูกค้ายืนยันใบเสนอราคา ${number}` +
+        return { status: approvedStatus, note: `ลูกค้ายืนยันใบเสนอราคา ${number}` +
           (total != null ? ` ยอดสุทธิ ${money(total)} บาท` : "") + (detail ? `\n${detail}` : "") };
       case "cancel":
-        return { status: cancelledStatus, handoff: false, note: `ลูกค้ายกเลิกใบเสนอราคา ${number} · ` +
+        return { status: cancelledStatus, note: `ลูกค้ายกเลิกใบเสนอราคา ${number} · ` +
           (free ? "ไม่มีค่าใช้จ่าย" : `คิดค่าตรวจเช็ค ${money(Math.round(Number(fee) * 100))} บาท`) + (detail ? `\nเหตุผล: ${detail}` : "") };
     }
   }
@@ -72,7 +72,7 @@ export function QuoteDecision({ step, job, latest, compact = false, allowApprove
     event.preventDefault();
     if (busy || (compact && !preview)) return;
     if (choice === "cancel" && !free && !feePattern.test(fee.trim())) { setError("กรุณากรอกค่าตรวจเช็คเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง"); return; }
-    const { status, note, handoff } = entry();
+    const { status, note } = entry();
     const data = new FormData();
     data.set("job", String(job));
     data.set("latest", String(latest));
@@ -83,7 +83,6 @@ export function QuoteDecision({ step, job, latest, compact = false, allowApprove
       data.set("kind", "ใบเสนอราคา");
       data.set("reference", quoteNumber.slice(0, 200));
     }
-    if (handoff) data.set("handoff", "on");
     const quoteToSave = draft?.dirty ? draft.quote : null;
     if (draft && quoteToSave) data.set("quotation", JSON.stringify({ version: draft.version, quote: quoteToSave }));
     requestKey.current ||= Array.from(crypto.getRandomValues(new Uint8Array(18)), n => n.toString(16).padStart(2, "0")).join("");
