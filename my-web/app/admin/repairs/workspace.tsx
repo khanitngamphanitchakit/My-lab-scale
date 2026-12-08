@@ -132,7 +132,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
               <h2>จัดการอะไหล่</h2>
               <RepairForm key={latest.id} lockStage actor={actor} job={id} latest={latest.id} status={job.status} />
             </section>}
-          {history}
+          {hasAccess(actor,"history") && history}
         </div>
 
       </div>}

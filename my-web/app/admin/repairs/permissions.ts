@@ -15,7 +15,7 @@ export const actionLabels = {
   intake: "รับเครื่องใหม่", editIntake: "แก้ไขข้อมูลรับเครื่อง", deleteJob: "ลบใบงาน",
   editQuote: "จัดทำและบันทึกใบเสนอราคา", exportQuote: "ดาวน์โหลดใบเสนอราคา Excel", printQuote: "พิมพ์ใบเสนอราคา",
   invoice: "บันทึกการออกบิล", updateJob: "บันทึกสถานะตามขั้นตอนของแผนก", handoff: "ส่งต่อขั้นตอน",
-  photos: "ถ่ายรูปและแนบรูป", rollback: "ย้อนสถานะกรณีพิเศษ",
+  photos: "ถ่ายรูปและแนบรูป", rollback: "ย้อนสถานะกรณีพิเศษ", history: "ดูประวัติงานซ่อม",
 };
 export type AccessKey = keyof typeof menuLabels | keyof typeof actionLabels;
 export type AccessOverrides = Partial<Record<AccessKey, boolean>>;
@@ -40,6 +40,8 @@ export function hasAccess(actor: Operator, key: AccessKey): boolean {
   switch (key) {
     case "mine": return roles.some(role => role !== "manager");
     case "overview": case "rollback": return roles.includes("manager");
+    // Purchasing works from the parts box and does not need the job history.
+    case "history": return roles.some(role => role !== "purchasing");
     case "dashboard": return roles.includes("cs") || roles.includes("purchasing") || roles.includes("finance");
     case "editIntake": case "deleteJob":
     case "intake": case "exportQuote": return roles.includes("cs") || roles.includes("technician");
