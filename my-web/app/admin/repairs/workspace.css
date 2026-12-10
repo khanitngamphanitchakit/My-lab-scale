@@ -255,9 +255,9 @@
 .findings-editor { display: grid; gap: .6rem; padding: .9rem; border: 1px solid var(--rule); border-radius: 8px; }
 .findings-editor legend { padding: 0 .35rem; font-weight: 700; }
 .findings-editor > p { margin: 0; color: var(--muted); font-size: .85rem; }
-.finding-row { display: grid; grid-template-columns: minmax(0, 1fr) 6rem auto; gap: .6rem; align-items: end; }
+.finding-row { display: grid; grid-template-columns: minmax(0, 1fr) 6rem auto; gap: .6rem; align-items: start; }
 .finding-row label { min-width: 0; }
-.finding-row .repair-link { padding-bottom: .65rem; }
+.finding-row .repair-link { margin-top: 2.2rem; }
 .finding-stock { display: block; margin-top: .2rem; color: #127c7c; font-size: .8rem; font-weight: 600; }
 .finding-stock.out { color: #b5540c; }
 .findings-editor > .ghost-button { justify-self: start; }
