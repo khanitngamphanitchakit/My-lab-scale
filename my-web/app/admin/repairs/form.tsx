@@ -8,16 +8,20 @@ import { availableStatuses, canEditQuotation, canRecordEstimate, correctionTarge
 import { preparePhoto } from "./photo";
 import { RepairCamera } from "./camera";
 import { IntakeContactFields, useQuoteDraft } from "./quotation-panel";
+import { analysisStatus, type StockChoice } from "./findings";
+import { FindingsEditor, rowsToFindings } from "./findings-editor";
 
 
-export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].options[0], correction = false, billing = false, inspectionFee = false, lockStage = false }: { correction?: boolean; billing?: boolean; inspectionFee?: boolean; lockStage?: boolean; actor: Operator; job?: number; latest?: number; status?: string }) {
+// analysis: the technician's "วิเคราะห์อาการ" form, which also lists the parts to replace for sales.
+export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].options[0], correction = false, billing = false, inspectionFee = false, lockStage = false, analysis = false, stock = [] }: { correction?: boolean; billing?: boolean; inspectionFee?: boolean; lockStage?: boolean; analysis?: boolean; stock?: StockChoice[]; actor: Operator; job?: number; latest?: number; status?: string }) {
+  const [findingRows, setFindingRows] = useState([{ text: "", quantity: "1" }]);
   const router = useRouter();
   const draft = useQuoteDraft();
   const [stageTitle, setStageTitle] = useState((stageOf(status) ?? workflow[0]).title);
   const stage = workflow.find(item => item.title === stageTitle)!;
   const options = actor.owner ? stage.options : availableStatuses(actor,status);
   const [chosen, setChosen] = useState(status);
-  const selectedStatus = options.includes(chosen) ? chosen : options[0];
+  const selectedStatus = analysis ? analysisStatus : options.includes(chosen) ? chosen : options[0];
   const technicianEntry = job > 0 && canRecordEstimate(actor, status, selectedStatus);
   const next = handoffAfter.indexOf(selectedStatus) + 1;
   const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
@@ -70,6 +74,11 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
     if (quoteToSave && draft) data.set("quotation", JSON.stringify({version:draft.version,quote:quoteToSave}));
     requestKey.current ||= Array.from(crypto.getRandomValues(new Uint8Array(18)), n => n.toString(16).padStart(2, "0")).join("");
     data.set("key", requestKey.current);
+    if (analysis) {
+      const findings = rowsToFindings(findingRows, stock);
+      if (findings.some(item => !Number.isInteger(item.quantity) || item.quantity < 1)) { setError("จำนวนอะไหล่ต้องเป็นเลขเต็มตั้งแต่ 1"); return; }
+      data.set("findings", JSON.stringify(findings));
+    }
     for (const photo of photos) data.append("photos", photo.file);
     setBusy("กำลังบันทึก…");
     setError("");
@@ -124,14 +133,16 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
         {workflow.map((item, i) => <option key={item.title} value={item.title}>{i + 1}. {item.title}</option>)}
       </select></label>}
       <div className="stage-guide"><strong>{stage.role}</strong><p>{stage.activity}</p></div>
-      {stage === workflow[0] ? <label>สถานะงานซ่อม<input name="status" value="รับเครื่องแล้ว" readOnly /></label> :
+      {analysis ? <input type="hidden" name="status" value={analysisStatus} />
+      : stage === workflow[0] ? <label>สถานะงานซ่อม<input name="status" value="รับเครื่องแล้ว" readOnly /></label> :
       <label>สถานะงานซ่อม<select key={stageTitle} name="status" value={selectedStatus} onChange={event => setChosen(event.target.value)}>
         {options.map(option => <option key={option}>{option}</option>)}
       </select></label>}
-      <label>{technicianEntry ? "รายละเอียดที่ต้องซ่อม / อาการ" : job ? "รายละเอียดงานซ่อมภายใน" : "รายละเอียดงาน / ของที่ต้องเปลี่ยน"}
-        <textarea name="note" required maxLength={3000} rows={4} placeholder={technicianEntry ? "อธิบายอาการที่ตรวจพบและงานที่ต้องซ่อม" : job ? "ระบุสิ่งที่ตรวจพบ งานที่ทำ และขั้นตอนถัดไป" : "เช่น เปลี่ยนโหลดเซลล์ 1 ตัว, สอบเทียบใหม่ (หนึ่งบรรทัดต่อหนึ่งรายการ)"} />
+      <label>{analysis ? "อาการที่ตรวจพบ" : technicianEntry ? "รายละเอียดที่ต้องซ่อม / อาการ" : job ? "รายละเอียดงานซ่อมภายใน" : "รายละเอียดงาน"}
+        <textarea name="note" required maxLength={3000} rows={4} placeholder={analysis ? "อธิบายอาการเสียที่ตรวจพบและสาเหตุ" : technicianEntry ? "อธิบายอาการที่ตรวจพบและงานที่ต้องซ่อม" : job ? "ระบุสิ่งที่ตรวจพบ งานที่ทำ และขั้นตอนถัดไป" : "อาการเสียหรืองานที่ลูกค้าแจ้ง"} />
       </label>
-      {technicianEntry && canEditQuotation(actor) && <a href="#quotation" className="repair-link">กรอกรายการซ่อมและราคาสำหรับใบเสนอราคา</a>}
+      {analysis && <FindingsEditor stock={stock} rows={findingRows} onChange={setFindingRows} />}
+      {!analysis && technicianEntry && canEditQuotation(actor) && <a href="#quotation" className="repair-link">กรอกรายการซ่อมและราคาสำหรับใบเสนอราคา</a>}
       <details className="job-reference" key={stageTitle + "-reference"}>
         <summary>บันทึกเอกสารหรือการติดต่อ (ถ้ามี)</summary>
         <label>ประเภท<select name="kind">{stage.records.map(kind => <option key={kind}>{kind}</option>)}</select></label>
@@ -157,7 +168,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
       {selectedStatus === cancelledStatus && <p className="info-note">ระบบจะส่งใบงานไปขั้น {workflow[billingStage].title} เพื่อออกบิลค่าตรวจเช็คอัตโนมัติ</p>}
       {next > 1 && hasAccess(actor,"handoff") && <label className="handoff-option" key={selectedStatus}><input type="checkbox" name="handoff" /> ส่งต่อไปขั้น {workflow[next].title} · {workflow[next].role}</label>}
       {error && <p className="repair-error" role="alert">{error}</p>}
-      <button className="button" type="submit">{busy || (job ? "บันทึกภายใน" : "รับเครื่องและออกเลข Job")}</button>
+      <button className="button" type="submit">{busy || (analysis ? "บันทึกผลวิเคราะห์และส่งให้ฝ่ายขาย" : job ? "บันทึกภายใน" : "รับเครื่องและออกเลข Job")}</button>
     </fieldset>
   </form>;
 }

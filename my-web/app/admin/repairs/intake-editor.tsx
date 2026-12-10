@@ -44,7 +44,7 @@ export function IntakeEditor({ job, open, note, reference, editable, deletable }
         {editable && <><label>ลูกค้าหรือหน่วยงาน<input name="customer" defaultValue={job.customer} required maxLength={150} /></label>
         <label>ชื่อเครื่อง / รุ่น<input name="equipment" defaultValue={job.equipment} required maxLength={150} /></label>
         <label>หมายเลขเครื่อง<input name="serial" defaultValue={job.serial} maxLength={100} /></label>
-        <label>รายละเอียดงาน / ของที่ต้องเปลี่ยน<textarea name="note" defaultValue={note} required maxLength={3000} /></label>
+        <label>รายละเอียดงาน<textarea name="note" defaultValue={note} required maxLength={3000} /></label>
         <label>เลขที่หรือรายละเอียดใบรับซ่อม<input name="reference" defaultValue={reference} maxLength={200} /></label></>}
         <div className="page-actions">
           {editable && <button className="button" type="submit" name="intent" value="edit">บันทึกการแก้ไข</button>}

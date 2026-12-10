@@ -12,7 +12,9 @@ import { canAssessCharge, canDecideQuotation, canSet, canManageIntake, canWork, 
 import { IntakeEditor } from "./intake-editor";
 import { JobQueue, type RequestsMenu } from "./job-queue";
 import { CustomerReview } from "./customer-review";
-import { jobQuotation, readJob, type RepairJob } from "./store";
+import { jobQuotation, readJob, readStockChoices, type RepairJob } from "./store";
+import { analysisStatus, latestFindings } from "./findings";
+import { availableStatuses } from "./permissions";
 import { Icon } from "../shell";
 import "./workspace.css";
 
@@ -52,6 +54,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const detail = Number.isSafeInteger(id) && id > 0 ? await readJob(id) : null;
     if (!detail) return <section className="repair-work"><PageHead title="ไม่พบใบงานนี้" lead="ใบงานอาจถูกลบหรือเลขใบงานไม่ถูกต้อง" /></section>;
     const { job, entries, photos, revisions } = detail;
+    const findings = latestFindings(detail.findings);
     if (!canOpenJob(actor,job.status)) return <section className="repair-work"><PageHead title="ไม่มีสิทธิ์เปิดใบงานนี้" lead="เลือกใบงานจากเมนูที่ได้รับอนุญาต" /></section>;
     const decided = entries.find(entry => entry.status === approvedStatus || entry.status === cancelledStatus);
     const inspectionOnly = decided?.status === cancelledStatus ? decided : undefined;
@@ -79,6 +82,9 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const quotation = jobQuotation(detail);
     const parts = !customerReview && !quotationMenu && !awaitingResponse ? await readJobParts(actor, id, job.status) : null;
     const requestAllowed = canRequestParts(actor, job.status, job.quotationStatus);
+    // The technician records the analysis and the parts to replace; sales then prices them.
+    const analysing = !customerReview && hasAccess(actor,"updateJob") && current === workflow[1] &&
+      [waitingStatus(1), "กำลังตรวจอาการ", analysisStatus].includes(job.status) && availableStatuses(actor, job.status).includes(analysisStatus);
 
     const decision = canDecideQuotation(actor, job.status) ? <QuoteDecision step="customer" job={id} latest={latest.id} allowApprove={hasAccess(actor,"handoff")} />
       : canAssessCharge(actor, job.status) ? <QuoteDecision step="assess" job={id} latest={latest.id} /> : undefined;
@@ -99,14 +105,14 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         </div>
         <dl className="job-facts">
           <div><dt>ลูกค้า</dt><dd>{job.customer}</dd></div>
-          <div><dt>รายละเอียดงาน / ของที่ต้องเปลี่ยน</dt><dd title={first.note}>{first.note}</dd></div>
+          <div><dt>รายละเอียดงาน</dt><dd title={first.note}>{first.note}</dd></div>
           <div><dt>ผู้รับผิดชอบขั้นตอนนี้</dt><dd>{job.status === waitingStatus(1) ? "ช่างเทคนิค" : closed ? "ปิดงานแล้ว" : current.role}</dd></div>
           <div><dt>วันที่รับแจ้ง</dt><dd><time dateTime={first.created_at}>{stamp(first.created_at)}</time></dd></div>
         </dl>
       </article>
 
       {quotationMenu || awaitingResponse ? <>
-        <QuotationPanel job={id} actor={actor} intakeNote={first.note} decision={decision} />
+        <QuotationPanel job={id} actor={actor} findings={findings} decision={decision} />
         {actor.owner && history}
       </> : partsMenu ? <>
         {parts && (requestAllowed || parts.requests.length > 0) &&
@@ -136,8 +142,12 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
             id: photo.id, label: `รูปที่ ${i + 1} · ${entries.find(entry => entry.id === photo.update_id)?.status ?? ""}`,
           }))} />
       </div> : <div className="job-layout">
-        <QuotationPanel job={id} actor={actor} intakeNote={first.note} decision={decision} />
+        <QuotationPanel job={id} actor={actor} findings={findings} decision={decision} />
         <div className="job-main">
+          {analysing && <section className="surface form-card" id="analysis">
+              <h2>วิเคราะห์อาการ</h2>
+              <RepairForm key={latest.id} analysis stock={await readStockChoices()} actor={actor} job={id} latest={latest.id} status={job.status} />
+            </section>}
           {current === workflow[partsStage] && canWork(actor, job.status) &&
             <section className="surface form-card">
               <h2>จัดการอะไหล่</h2>
