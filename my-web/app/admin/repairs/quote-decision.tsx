@@ -129,8 +129,8 @@ export function QuoteDecision({ step, job, latest, compact = false, allowApprove
         <p>ยืนยัน: ส่งต่อขั้น {parts.title} · ยกเลิก: ส่งฝ่ายบัญชีออกบิล</p>
       </div>}
       <div className="page-actions">
-        {allowApprove && <button type="button" className="button" onClick={() => open("approve")}>ยืนยันใบเสนอราคา</button>}
-        <button type="button" className="ghost-button quote-cancel" onClick={() => open("cancel")}>ยกเลิกซ่อม</button>
+        {allowApprove && <button type="button" className="button" onClick={() => open("approve")}>ยืนยัน</button>}
+        <button type="button" className="ghost-button quote-cancel" onClick={() => open("cancel")}>ยกเลิก</button>
       </div>
     </>}
     <dialog ref={dialog} className="repair-camera review-dialog" aria-label={titles[choice]}>
