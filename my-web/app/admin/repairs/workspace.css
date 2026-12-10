@@ -250,11 +250,3 @@
 .queue-note { color: var(--muted); font-size: .88rem; white-space: nowrap; }
 
 
-.part-search { position: relative; display: grid; gap: .35rem; }
-.part-search > label { font-weight: 600; }
-.part-search ul { position: absolute; z-index: 20; top: 100%; left: 0; right: 0; max-height: 18rem; overflow: auto; margin: .25rem 0 0; padding: .25rem; list-style: none; background: white; border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 8px 24px #15294122; }
-.part-search li { display: flex; justify-content: space-between; gap: .75rem; padding: .5rem .6rem; border-radius: 6px; cursor: pointer; font-size: .9rem; }
-.part-search li[aria-selected=true] { background: var(--brand-soft); }
-.part-search li small { flex: none; color: #136c43; font-weight: 600; }
-.part-search li small.out { color: #a2271b; }
-.part-search li.empty { color: var(--muted); cursor: default; }

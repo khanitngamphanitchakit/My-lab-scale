@@ -316,3 +316,23 @@ export function cancelOrder(actor: Operator, id: number) {
     return null;
   });
 }
+
+// Names already used in the stock records, offered as suggestions so the same person or company is typed the same way.
+export async function readSuggestions() {
+  const db = await repairDatabase();
+  const lists = await db.batch([
+    `SELECT DISTINCT v FROM (SELECT handled_by AS v FROM part_movements UNION SELECT sales FROM part_movements
+      UNION SELECT ordered_by FROM part_orders UNION SELECT closed_by FROM part_orders UNION SELECT handled_by FROM part_requests
+      UNION SELECT requested_by FROM part_requests) x ORDER BY v`,
+    `SELECT DISTINCT v FROM (SELECT party AS v FROM part_movements WHERE kind='issue' UNION SELECT customer FROM repair_jobs) x ORDER BY v`,
+    `SELECT DISTINCT v FROM (SELECT party AS v FROM part_movements WHERE kind='receive' UNION SELECT supplier FROM part_orders) x ORDER BY v`,
+    "SELECT DISTINCT name AS v FROM part_stock ORDER BY v",
+    "SELECT DISTINCT brand AS v FROM part_stock ORDER BY v",
+    "SELECT DISTINCT model AS v FROM part_stock ORDER BY v",
+    "SELECT DISTINCT shelf AS v FROM part_stock ORDER BY v",
+    "SELECT DISTINCT unit AS v FROM part_stock ORDER BY v",
+  ], "read");
+  const values = (i: number) => [...new Set(lists[i].rows.map(row => str(row.v).trim()))]
+    .filter(v => v && !/^[-–.]+$/.test(v) && !/^(สต็อก|stock|สต๊อก)$/i.test(v)).slice(0, 1000);
+  return {people: values(0), customers: values(1), vendors: values(2), names: values(3), brands: values(4), models: values(5), shelves: values(6), units: values(7)};
+}

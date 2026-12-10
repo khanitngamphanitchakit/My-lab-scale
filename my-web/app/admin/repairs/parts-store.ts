@@ -21,9 +21,17 @@ export async function readJobParts(actor: Operator, job: number, status: string)
   };
 }
 
-export async function requestPart(actor: Operator, job: number, code: string, quantity: number, shownStock: number, key: string) {
-  if (!Number.isSafeInteger(job) || job < 1 || !code || !Number.isInteger(quantity) || quantity < 1 ||
-      quantity > 2147483647 || !/^[a-f\d-]{36}$/i.test(key)) return "กรุณาเลือกอะไหล่และระบุจำนวนเต็มที่มากกว่า 0";
+export type PartRequestLine = { code: string; quantity: number; shownStock: number; key: string };
+
+// All lines of one form are saved together, or none of them. Each line has its own key so a resend is not saved twice.
+export async function requestParts(actor: Operator, job: number, lines: PartRequestLine[]) {
+  if (!Number.isSafeInteger(job) || job < 1 || !lines.length || lines.length > 50) return "กรุณาเลือกอะไหล่อย่างน้อย 1 รายการ";
+  for (const line of lines) {
+    if (!line.code || !Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > 2147483647 || !/^[a-f\d-]{36}$/i.test(line.key)) {
+      return "กรุณาเลือกอะไหล่และระบุจำนวนเต็มที่มากกว่า 0 ทุกรายการ";
+    }
+  }
+  if (new Set(lines.map(line => line.code)).size !== lines.length) return "มีอะไหล่ซ้ำกันในรายการ กรุณารวมเป็นบรรทัดเดียว";
   const tx = await (await repairDatabase()).transaction("write");
   try {
     const active = await refreshOperator(tx, actor);
@@ -31,16 +39,23 @@ export async function requestPart(actor: Operator, job: number, code: string, qu
     if (!active || !current || !canRequestParts(active, String(current.status), typeof current.quotationStatus === "string" ? current.quotationStatus : null)) {
       return "ขอเบิกได้เฉพาะใบงานที่ลูกค้ายืนยันใบเสนอราคาแล้วและบัญชีมีสิทธิ์เบิก";
     }
-    const previous = (await tx.execute({sql:"SELECT job_id,part_code,quantity,requested_by FROM part_requests WHERE request_key=?", args:[key]})).rows[0];
-    if (previous) {
-      return previous.job_id === job && previous.part_code === code && previous.quantity === quantity && previous.requested_by === active.username
-        ? null : "กรุณาเปิดแบบฟอร์มใหม่";
+    const now = new Date().toISOString();
+    let saved = 0;
+    for (const {code, quantity, shownStock, key} of lines) {
+      const previous = (await tx.execute({sql:"SELECT job_id,part_code,quantity,requested_by FROM part_requests WHERE request_key=?", args:[key]})).rows[0];
+      if (previous) {
+        if (previous.job_id === job && previous.part_code === code && previous.quantity === quantity && previous.requested_by === active.username) continue;
+        return "กรุณาเปิดแบบฟอร์มใหม่";
+      }
+      const part = (await tx.execute({sql:"SELECT name,brand,model,on_hand FROM part_stock WHERE code=?", args:[code]})).rows[0];
+      if (!part) return `ไม่พบอะไหล่รหัส ${code}`;
+      if (part.on_hand !== shownStock) return `สต๊อกของ ${code} เปลี่ยนเป็น ${part.on_hand} แล้ว กรุณาตรวจยอดล่าสุดแล้วส่งคำขออีกครั้ง`;
+      const name = [part.name, part.brand, part.model].filter(Boolean).join(" · ");
+      await tx.execute({sql:`INSERT INTO part_requests(request_key,job_id,part_code,part_name,quantity,stock_at_request,requested_by,requested_at)
+        VALUES (?,?,?,?,?,?,?,?)`, args:[key,job,code,name,quantity,part.on_hand,active.username,now]});
+      saved++;
     }
-    const part = (await tx.execute({sql:"SELECT name,on_hand FROM part_stock WHERE code=?", args:[code]})).rows[0];
-    if (!part || part.on_hand !== shownStock) return "สต๊อกมีการเปลี่ยนแปลง กรุณาตรวจยอดล่าสุดแล้วส่งคำขออีกครั้ง";
-    await tx.execute({sql:`INSERT INTO part_requests(request_key,job_id,part_code,part_name,quantity,stock_at_request,requested_by,requested_at)
-      VALUES (?,?,?,?,?,?,?,?)`, args:[key,job,code,part.name,quantity,part.on_hand,active.username,new Date().toISOString()]});
-    await tx.commit();
+    if (saved) await tx.commit();
     return null;
   } finally { await tx.close(); }
 }

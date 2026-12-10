@@ -7,6 +7,7 @@ import {
   requestDecisionAction, updatePartAction, type FormState,
 } from "./actions";
 import type { Part } from "./store";
+import { matchParts, PartPicker } from "./pickers";
 
 type Action = (state: FormState, form: FormData) => Promise<FormState>;
 const initial: FormState = {ok:false, message:""};
@@ -57,9 +58,9 @@ export function IssueForm({ part, serials, today }: { part: Part; serials: strin
         onChange={e => setQuantity(e.target.value)} /></label>
       <label>วันที่เบิก<input name="movedOn" type="date" defaultValue={today} /></label>
       <label>เลข Job (ถ้ามี)<input name="job" inputMode="numeric" placeholder="เช่น 125" /></label>
-      <label>ชื่อบริษัทลูกค้า / ผู้รับ<input name="party" maxLength={200} /></label>
-      <label>ชื่อผู้จ่าย<input name="handledBy" maxLength={200} /></label>
-      <label>ชื่อฝ่ายขาย MLS<input name="sales" maxLength={200} /></label>
+      <label>ชื่อบริษัทลูกค้า / ผู้รับ<input name="party" maxLength={200} list="dl-customers" autoComplete="off" /></label>
+      <label>ชื่อผู้จ่าย<input name="handledBy" maxLength={200} list="dl-people" autoComplete="off" /></label>
+      <label>ชื่อฝ่ายขาย MLS<input name="sales" maxLength={200} list="dl-people" autoComplete="off" /></label>
     </div>
     <SerialPicker serials={serials} quantity={Number(quantity) || 0} />
     <label>หมายเหตุ<textarea name="note" rows={2} maxLength={1000} /></label>
@@ -72,8 +73,8 @@ export function ReceiveForm({ part, today }: { part: Part; today: string }) {
     <div className="stock-grid">
       <label>จำนวน ({part.unit})<input name="quantity" type="number" min="1" required defaultValue="1" /></label>
       <label>วันที่รับ<input name="movedOn" type="date" defaultValue={today} /></label>
-      <label>ชื่อผู้รับ<input name="handledBy" maxLength={200} /></label>
-      <label>ชื่อบริษัทผู้ขาย<input name="party" maxLength={200} /></label>
+      <label>ชื่อผู้รับ<input name="handledBy" maxLength={200} list="dl-people" autoComplete="off" /></label>
+      <label>ชื่อบริษัทผู้ขาย<input name="party" maxLength={200} list="dl-vendors" autoComplete="off" /></label>
       <label>เลขที่ PO MLS<input name="poNumber" maxLength={200} /></label>
     </div>
     <label>S/N (ถ้ามี · หนึ่งหมายเลขต่อบรรทัด จำนวนต้องเท่ากับที่รับ)<textarea name="serials" rows={3} /></label>
@@ -90,19 +91,29 @@ export function AdjustForm({ part }: { part: Part }) {
   </ActionForm>;
 }
 
-export function PartForm({ part }: { part?: Part }) {
+export function PartForm({ part, existing }: { part?: Part; existing?: Part[] }) {
+  const [typed, setTyped] = useState({name: "", brand: "", model: ""});
+  // While adding a new part, show parts that already look like it so nobody creates a second entry by mistake.
+  const similar = existing && typed.name.trim().length >= 2
+    ? matchParts(existing, [typed.name, typed.brand, typed.model].join(" "), 8) : [];
+  const track = (field: keyof typeof typed) => existing ? {onChange: (e: { target: { value: string } }) => setTyped(t => ({...t, [field]: e.target.value}))} : {};
   return <ActionForm action={part ? updatePartAction : createPartAction} submit={part ? "บันทึกข้อมูล" : "เพิ่มอะไหล่"}>
     {part && <Hidden values={{code: part.code}} />}
     <div className="stock-grid">
-      <label>ชื่อสินค้า<input name="name" required maxLength={200} defaultValue={part?.name} /></label>
-      <label>ยี่ห้อ<input name="brand" maxLength={200} defaultValue={part?.brand} /></label>
-      <label>รุ่น<input name="model" maxLength={200} defaultValue={part?.model} /></label>
-      <label>ชั้นวาง<input name="shelf" maxLength={200} defaultValue={part?.shelf} /></label>
-      <label>หน่วยนับ<input name="unit" maxLength={20} defaultValue={part?.unit ?? "ชิ้น"} /></label>
+      <label>ชื่อสินค้า<input name="name" required maxLength={200} defaultValue={part?.name} list="dl-names" autoComplete="off" {...track("name")} /></label>
+      <label>ยี่ห้อ<input name="brand" maxLength={200} defaultValue={part?.brand} list="dl-brands" autoComplete="off" {...track("brand")} /></label>
+      <label>รุ่น<input name="model" maxLength={200} defaultValue={part?.model} list="dl-models" autoComplete="off" {...track("model")} /></label>
+      <label>ชั้นวาง<input name="shelf" maxLength={200} defaultValue={part?.shelf} list="dl-shelves" autoComplete="off" /></label>
+      <label>หน่วยนับ<input name="unit" maxLength={20} defaultValue={part?.unit ?? "ชิ้น"} list="dl-units" autoComplete="off" /></label>
       <label>สต็อกขั้นต่ำ<input name="minStock" type="number" min="0" defaultValue={part?.min_stock ?? 0} /></label>
       <label>ราคาทุน/หน่วย (บาท)<input name="unitCost" inputMode="decimal"
         defaultValue={part?.unit_cost_satang == null ? "" : (part.unit_cost_satang / 100).toString()} /></label>
     </div>
+    {similar.length > 0 && <div className="info-note similar-parts">
+      <strong>มีอะไหล่ที่คล้ายกันอยู่แล้ว ถ้าเป็นตัวเดียวกันให้กดเข้าไปรับเข้าสต็อกแทนการเพิ่มใหม่</strong>
+      <ul>{similar.map(p => <li key={p.code}><Link href={`/admin?view=stock&part=${encodeURIComponent(p.code)}`}>
+        {p.code} · {[p.name, p.brand, p.model].filter(Boolean).join(" · ")}</Link> (คงเหลือ {p.on_hand})</li>)}</ul>
+    </div>}
   </ActionForm>;
 }
 
@@ -122,28 +133,23 @@ export function RequestDecision({ requestKey, partCode, shownStock, quantity, se
 }
 
 export function OrderForm({ parts, preset }: { parts: Pick<Part, "code" | "name" | "brand" | "model" | "on_hand" | "min_stock">[]; preset?: string }) {
-  const [code, setCode] = useState(preset ?? "");
-  const [search, setSearch] = useState("");
-  const options = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return parts.filter(p => !q || p.code === code || `${p.code} ${p.name} ${p.brand} ${p.model}`.toLowerCase().includes(q));
-  }, [parts, search, code]);
+  const [code, setCode] = useState(preset && parts.some(p => p.code === preset) ? preset : "");
   const chosen = parts.find(p => p.code === code);
   return <ActionForm action={createOrderAction} submit="บันทึกใบสั่งซื้อ">
-    <label>ค้นหาอะไหล่<input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="พิมพ์ชื่อ ยี่ห้อ หรือรุ่น" /></label>
-    <label>อะไหล่<select name="code" value={code} onChange={e => setCode(e.target.value)}>
-      <option value="">— อะไหล่ใหม่ที่ยังไม่มีในระบบ —</option>
-      {options.map(p => <option key={p.code} value={p.code}>{p.code} · {p.name} {p.brand} {p.model} (คงเหลือ {p.on_hand})</option>)}
-    </select></label>
-    {chosen ? <p className="info-note">คงเหลือ {chosen.on_hand} · สต็อกขั้นต่ำ {chosen.min_stock}</p> : <div className="stock-grid">
-      <label>ชื่อสินค้าใหม่<input name="name" maxLength={200} required /></label>
-      <label>ยี่ห้อ<input name="brand" maxLength={200} /></label>
-      <label>รุ่น<input name="model" maxLength={200} /></label>
-    </div>}
+    <div className="part-search-field"><span>อะไหล่</span>
+      <PartPicker parts={parts} value={code} name="code" onChange={p => setCode(p?.code ?? "")}
+        newOption="+ สั่งอะไหล่ใหม่ที่ยังไม่มีในระบบ" placeholder="พิมพ์ค้นหา รหัส ชื่อ ยี่ห้อ หรือรุ่น (เว้นว่าง = อะไหล่ใหม่)" /></div>
+    {chosen ? <p className="info-note">คงเหลือ {chosen.on_hand} · สต็อกขั้นต่ำ {chosen.min_stock}</p> : <>
+      <p className="info-note">ยังไม่ได้เลือกอะไหล่จากระบบ จะบันทึกเป็นอะไหล่ใหม่ ระบบจะสร้างรายการให้ตอนรับของ</p>
+      <div className="stock-grid">
+        <label>ชื่อสินค้าใหม่<input name="name" maxLength={200} required list="dl-names" autoComplete="off" /></label>
+        <label>ยี่ห้อ<input name="brand" maxLength={200} list="dl-brands" autoComplete="off" /></label>
+        <label>รุ่น<input name="model" maxLength={200} list="dl-models" autoComplete="off" /></label>
+      </div></>}
     <div className="stock-grid">
       <label>จำนวนที่สั่ง<input name="quantity" type="number" min="1" required
         defaultValue={chosen ? Math.max(1, chosen.min_stock - chosen.on_hand) : 1} key={code} /></label>
-      <label>บริษัทผู้ขาย<input name="supplier" maxLength={200} /></label>
+      <label>บริษัทผู้ขาย<input name="supplier" maxLength={200} list="dl-vendors" autoComplete="off" /></label>
       <label>เลขที่ PO MLS<input name="poNumber" maxLength={200} /></label>
       <label>สำหรับเลข Job (ถ้ามี)<input name="job" inputMode="numeric" /></label>
     </div>
@@ -161,7 +167,7 @@ export function OrderDecision({ id, quantity, poNumber, today, canReceive }: { i
     {canReceive ? <>
       <div className="stock-grid">
         <label>วันที่รับ<input name="movedOn" type="date" defaultValue={today} /></label>
-        <label>ชื่อผู้รับ<input name="handledBy" maxLength={200} /></label>
+        <label>ชื่อผู้รับ<input name="handledBy" maxLength={200} list="dl-people" autoComplete="off" /></label>
         <label>เลขที่ PO MLS<input name="poNumber" maxLength={200} defaultValue={poNumber} /></label>
       </div>
       <label>S/N (ถ้ามี · หนึ่งหมายเลขต่อบรรทัด)<textarea name="serials" rows={3} /></label>

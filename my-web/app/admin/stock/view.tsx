@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import { jobNumber } from "../repairs/model";
 import type { Operator } from "../repairs/permissions";
 import { AdjustForm, IssueForm, OrderDecision, OrderForm, PartForm, ReceiveForm, RequestDecision, StockTable } from "./forms";
-import { canManageStock, canOrderParts, readOrders, readPart, readRequests, readSerials, readStockOverview, type Movement } from "./store";
+import { canManageStock, canOrderParts, readOrders, readPart, readRequests, readSerials, readStockOverview, readSuggestions, type Movement } from "./store";
+import { SuggestionLists } from "./pickers";
 import "../repairs/workspace.css";
 import "./stock.css";
 
@@ -30,14 +31,20 @@ function Tabs({ tab, pending, orders, actor }: { tab: StockTab | "part"; pending
     </Link>)}</nav>;
 }
 
-export async function StockView({ actor, tab, code, orderFor }: { actor: Operator; tab: StockTab; code?: string; orderFor?: string }) {
+type ViewProps = { actor: Operator; tab: StockTab; code?: string; orderFor?: string };
+export async function StockView(props: ViewProps) {
+  const [content, suggestions] = await Promise.all([StockContent(props), readSuggestions()]);
+  return <><SuggestionLists data={suggestions} />{content}</>;
+}
+
+async function StockContent({ actor, tab, code, orderFor }: ViewProps) {
   const overview = await readStockOverview();
   const nav = <Tabs tab={code ? "part" : tab} pending={overview.pendingRequests} orders={overview.openOrders} actor={actor} />;
   if (code) return <PartDetail actor={actor} code={code} nav={nav} />;
 
   if (tab === "new" && canManageStock(actor)) return <section className="repair-work stock-page">
     <Head title="เพิ่มอะไหล่ใหม่" lead="สร้างรายการอะไหล่ที่ยังไม่มีในระบบ แล้วรับเข้าสต็อกจากหน้ารายละเอียด" />{nav}
-    <div className="surface form-card"><PartForm /></div>
+    <div className="surface form-card"><PartForm existing={overview.parts} /></div>
   </section>;
 
   if (tab === "requests") {

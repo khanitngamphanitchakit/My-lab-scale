@@ -8,12 +8,14 @@ import { maxPhotoBytes, maxPhotos, stageOf, workflow } from "./model";
 import { changeIntake, jobQuotation, readJob, saveRepair, saveCustomerReview, saveQuotation } from "./store";
 import { calculateQuote, parseQuotation } from "./quotation";
 import { canDecideQuotation, canOpenJob } from "./permissions";
-import { requestPart } from "./parts-store";
+import { requestParts, type PartRequestLine } from "./parts-store";
 
-export async function submitPartRequest(job: number, code: string, quantity: number, shownStock: number, key: string) {
+export async function submitPartRequest(job: number, lines: PartRequestLine[]) {
   const actor = await currentOperator();
   if (!actor) redirect("/admin");
-  const error = await requestPart(actor, job, code, quantity, shownStock, key);
+  if (!Array.isArray(lines)) return "กรุณาเลือกอะไหล่";
+  const clean = lines.map(line => ({code:String(line?.code ?? ""), quantity:Number(line?.quantity), shownStock:Number(line?.shownStock), key:String(line?.key ?? "")}));
+  const error = await requestParts(actor, job, clean);
   revalidatePath("/admin");
   return error;
 }
