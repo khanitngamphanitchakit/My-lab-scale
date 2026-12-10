@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import Image from "next/image";
 import { RepairForm } from "./form";
 import { QuotationPanel, QuotationProvider } from "./quotation-panel";
-import { canEditQuotation, canOpenJob, canRequestParts, hasAccess, operatorName } from "./permissions";
+import { canEditQuotation, canOpenJob, canRequestParts, hasAccess, operatorName, tracksQuotationResponses } from "./permissions";
 import { readJobParts } from "./parts-store";
 import { PartsPanel } from "./parts-panel";
 import { approvedStatus, billingStage, cancelledStatus, jobNumber, partsStage, stageOf, workflow } from "./model";
@@ -42,6 +43,8 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
   const canOpen = canSet(actor, "รับเครื่องแล้ว");
   const quotationMenu = filter === "quotation";
   const awaitingResponse = filter === "billing";
+  const statusOnly = awaitingResponse && tracksQuotationResponses(actor);
+  if (statusOnly && selected) redirect("/admin?queue=billing");
   const partsMenu = filter === "parts";
   const analysisMenu = filter === "analysis";
   if (selected === "new" && !canOpen) return <section className="repair-work"><PageHead title="บัญชีนี้เปิดใบงานไม่ได้" lead="ติดต่อผู้ดูแลระบบเพื่อขอสิทธิ์ฝ่ายบริการลูกค้า" /></section>;
@@ -175,7 +178,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     analysis: ["วิเคราะห์อาการ", "ใบงานที่รอช่างตรวจ เลือกใบงานเพื่อบันทึกอาการที่พบและอะไหล่ที่ต้องเปลี่ยน แล้วส่งให้ฝ่ายขาย"],
     quotation: ["ออกใบเสนอราคา", "ใบงานที่ช่างวิเคราะห์อาการแล้วอยู่ด้านบน เลือกใบงานเพื่อจัดทำใบเสนอราคาจากรายการอะไหล่ของช่าง"],
     parts: ["ขอเบิกอะไหล่", "ใบงานที่ลูกค้ายืนยันใบเสนอราคาแล้ว เลือกใบงานเพื่อส่งคำขอเบิกอะไหล่ให้ฝ่ายจัดซื้อ"],
-    billing: ["รอตอบรับ", "บันทึกผลเมื่อลูกค้ายืนยันใบเสนอราคาหรือยกเลิกการซ่อม"],
+    billing: ["รอตอบรับ", statusOnly ? "ติดตามใบเสนอราคาที่รอตอบรับและใบที่ลูกค้ายืนยันแล้ว" : "บันทึกผลเมื่อลูกค้ายืนยันใบเสนอราคาหรือยกเลิกการซ่อม"],
   };
   const [title, lead] = filter === "billing" || filter === "quotation" || filter === "parts" || filter === "analysis" ? headings[filter]
     : manage ? ["จัดการใบงานทั้งหมด", "ค้นหาใบงานเพื่อแก้ไขข้อมูลรับเครื่องหรือลบออกจากคิว"]
@@ -184,6 +187,6 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     <PageHead title={title} lead={lead} back={false}>
       {filter !== "billing" && filter !== "parts" && !analysisMenu && !quotationMenu && canOpen && <Link className="button" href="/admin?job=new">+ เปิดใบงานซ่อม</Link>}
     </PageHead>
-    <JobQueue key={filter} jobs={jobs.filter(job => matchesQueue(actor, job.status, filter))} actor={actor} filter={filter} manage={manage} requests={filter === "mine" ? requests : undefined} />
+    <JobQueue key={filter} jobs={jobs.filter(job => matchesQueue(actor, job.status, filter, job.quotationStatus))} actor={actor} filter={filter} manage={manage} requests={filter === "mine" ? requests : undefined} />
   </section>;
 }
