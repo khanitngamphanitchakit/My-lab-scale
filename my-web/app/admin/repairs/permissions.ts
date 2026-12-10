@@ -29,7 +29,7 @@ export function operatorName(actor: Operator) {
 
 export function canRequestParts(actor: Operator, status: string, quotationStatus: string | null) {
   return (quotationStatus ?? status) === approvedStatus && status !== "ปิดงานแล้ว" &&
-    (actor.owner || actor.roles.includes("technician")) && hasAccess(actor, "updateJob") && canOpenJob(actor, status);
+    (actor.owner || actor.roles.includes("technician") || actor.roles.includes("purchasing")) && hasAccess(actor, "updateJob") && canOpenJob(actor, status);
 }
 
 
@@ -56,7 +56,8 @@ export function hasAccess(actor: Operator, key: AccessKey): boolean {
     // Technicians analyse; sales prepares quotations (and keeps the technician's job menus).
     case "analysis": return actor.roles.includes("technician");
     case "quotation": case "editQuote": return actor.roles.includes("sales");
-    case "parts": return roles.includes("technician");
+    // Purchasing uses the same request form, e.g. to add a part the technician could not find.
+    case "parts": return roles.includes("technician") || roles.includes("purchasing");
     case "stock": return roles.some(role => role === "technician" || role === "purchasing" || role === "manager");
     case "manageStock": return roles.includes("purchasing");
     case "orderParts": return roles.includes("purchasing") || roles.includes("technician");
