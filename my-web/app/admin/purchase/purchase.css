@@ -85,3 +85,4 @@
   }
   .po-paper { page: mls-po; min-width: 0 !important; padding: 0 !important; box-shadow: none !important; font-size: 10pt !important; }
 }
+.po-sums dd:empty::after { content: "\00a0"; }
