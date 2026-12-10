@@ -2,6 +2,7 @@ import "server-only";
 import { refreshOperator } from "../accounts/staff";
 import { operatorName, type Operator } from "../repairs/permissions";
 import { repairDatabase } from "../repairs/store";
+import { markJobsWaitingForOrder } from "../repairs/parts-store";
 import { canManageStock, canOrderParts } from "../stock/store";
 import type { AppTransaction } from "../../../lib/postgres.mjs";
 import { poNumber, poProblem, poTotals, type PoInput } from "./model";
@@ -91,12 +92,12 @@ export async function readPurchaseOrder(id: number): Promise<PurchaseOrder | nul
 // ---- writes ----
 
 async function write<T>(actor: Operator, allowed: (actor: Operator) => boolean, denied: string,
-  run: (tx: AppTransaction, name: string) => Promise<T | string>): Promise<T | string> {
+  run: (tx: AppTransaction, name: string, active: Operator) => Promise<T | string>): Promise<T | string> {
   const tx = await (await repairDatabase()).transaction("write");
   try {
     const active = await refreshOperator(tx, actor);
     if (!active || !allowed(active)) return denied;
-    const result = await run(tx, operatorName(active));
+    const result = await run(tx, operatorName(active), active);
     if (typeof result === "string") return result;
     await tx.commit();
     return result;
@@ -104,7 +105,7 @@ async function write<T>(actor: Operator, allowed: (actor: Operator) => boolean, 
 }
 
 export function createPurchaseOrder(actor: Operator, input: PoInput): Promise<{id: number} | string> {
-  return write(actor, canOrderParts, "บัญชีนี้ไม่มีสิทธิ์ออกใบสั่งซื้อ", async (tx, name) => {
+  return write(actor, canOrderParts, "บัญชีนี้ไม่มีสิทธิ์ออกใบสั่งซื้อ", async (tx, name, active) => {
     const problem = poProblem(input);
     if (problem) return problem;
     const parts = [];
@@ -130,6 +131,7 @@ export function createPurchaseOrder(actor: Operator, input: PoInput): Promise<{i
           VALUES (?,?,?,?,?,?,?,?,'ordered')`,
         args: [id, i, line.code, description, str(part.unit) || "ชิ้น", Number(line.quantity), satang(line.price), satang(line.discount)]});
     }
+    await markJobsWaitingForOrder(tx, active, input.lines.map(line => line.code), number);
     return {id};
   });
 }
