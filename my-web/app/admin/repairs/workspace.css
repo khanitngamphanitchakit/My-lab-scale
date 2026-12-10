@@ -257,6 +257,14 @@
 .findings-editor > p { margin: 0; color: var(--muted); font-size: .85rem; }
 .finding-row { display: grid; grid-template-columns: minmax(0, 1fr) 6rem auto; gap: .6rem; align-items: start; }
 .finding-row label { min-width: 0; }
+.finding-field { display: grid; gap: .35rem; min-width: 0; font-weight: 600; }
+.part-picker { position: relative; }
+.part-picker > input { width: 100%; }
+.part-picker-list { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0; max-height: 18rem; overflow-y: auto; margin: 0; padding: .3rem 0; list-style: none; background: #fff; border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / .12); font-weight: 400; }
+.part-picker-list li { display: grid; gap: .1rem; padding: .45rem .75rem; cursor: pointer; }
+.part-picker-list li.active { background: #e7f6f3; }
+.part-picker-list li[aria-selected="true"] span { font-weight: 700; color: #127c7c; }
+.part-picker-list small { color: var(--muted); font-size: .78rem; }
 .finding-row .repair-link { margin-top: 2.2rem; }
 .finding-stock { display: block; margin-top: .2rem; color: #127c7c; font-size: .8rem; font-weight: 600; }
 .finding-stock.out { color: #b5540c; }
