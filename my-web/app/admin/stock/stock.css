@@ -63,9 +63,23 @@
 .stock-page .queue-table table { min-width: 44rem; }
 .stock-page .queue-table .nowrap { white-space: nowrap; overflow-wrap: normal; }
 
+<<<<<<< HEAD
 /* Part photos in the stock list. */
 .stock-table .stock-photo-cell { width: 72px; padding-right: 0; }
 .stock-photo-cell a { display: block; }
 .stock-photo-cell img, .stock-photo-cell span { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 8px; border: 1px solid #d4ddd9; background: #f4f7f6; }
 .stock-photo-cell img { object-fit: contain; background: white; }
 .stock-photo-cell span { font-size: .7rem; color: #8a9a94; }
+=======
+.po-paper { width: min(100%, 52rem); box-sizing: border-box; margin-inline: auto; }
+.po-paper header { display: flex; align-items: center; gap: 1rem; border-bottom: 1px solid var(--rule); padding-bottom: 1rem; }
+.po-paper h2 { margin: 1rem 0; text-align: center; }
+.po-paper table { width: 100%; border-collapse: collapse; }
+.po-paper :is(th, td) { text-align: start; padding: .55rem; border: 1px solid var(--rule); overflow-wrap: anywhere; }
+@media print {
+  body:has(.po-paper) *:not(.po-paper):not(.po-paper *):not(:has(.po-paper)) { display: none !important; }
+  body:has(.po-paper), body :has(.po-paper) { display: block !important; overflow: visible !important; height: auto !important; min-height: 0 !important; width: auto !important; margin: 0 !important; padding: 0 !important; }
+  .po-paper { width: 100%; border: none; box-shadow: none; }
+  .po-paper tr { break-inside: avoid; }
+}
+>>>>>>> 162c8afa5c5f30ffd8d429eb9b00d1ca6fecc0d0

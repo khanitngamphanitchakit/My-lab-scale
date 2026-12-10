@@ -163,12 +163,19 @@ export function OrderForm({ parts, preset }: { parts: Pick<Part, "code" | "name"
   </ActionForm>;
 }
 
-export function OrderDecision({ id, quantity, poNumber, today, canReceive }: { id: number; quantity: number; poNumber: string; today: string; canReceive: boolean }) {
+export function PrintPurchaseOrder() {
+  return <button className="button" type="button" onClick={() => window.print()}>พิมพ์ใบสั่งซื้อ / บันทึก PDF</button>;
+}
+
+export function OrderDecision({ id, quantity, poNumber, today, mode }: { id: number; quantity: number; poNumber: string; today: string; mode: "receive" | "cancel" | "both" }) {
   const [open, setOpen] = useState(false);
-  if (!open) return <button className="ghost-button" type="button" onClick={() => setOpen(true)}>{canReceive ? "รับของ / ยกเลิก" : "ยกเลิก"}</button>;
+  const canReceive = mode !== "cancel";
+  const labels = { receive: "รับของ", cancel: "ยกเลิก", both: "รับของ / ยกเลิก" };
+  if (!open) return <button className="ghost-button" type="button" onClick={() => setOpen(true)}>{labels[mode]}</button>;
   return <ActionForm action={orderDecisionAction} className="repair-form request-decision"
     submit={canReceive ? `รับเข้าสต็อก ${quantity} ชิ้น` : "ยกเลิกใบสั่งซื้อ"} decision={canReceive ? "receive" : "cancel"}
-    danger={canReceive && <button className="ghost-button" type="submit" name="decision" value="cancel">ยกเลิกใบสั่งซื้อ</button>}>
+    danger={mode === "both" ? <button className="ghost-button" type="submit" name="decision" value="cancel">ยกเลิกใบสั่งซื้อ</button>
+      : mode === "receive" && <button className="ghost-button" type="button" onClick={() => setOpen(false)}>ปิด</button>}>
     <Hidden values={{id}} />
     {canReceive ? <>
       <div className="stock-grid">

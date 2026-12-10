@@ -11,8 +11,9 @@ import { listJobs, readDashboard } from "./repairs/store";
 import { Dashboard } from "./repairs/dashboard";
 import { ManagerOverview } from "./repairs/manager-overview";
 import { PartRequests, StockView, type StockTab } from "./stock/view";
+import { ReceivingView } from "./stock/receiving";
 import { countPendingRequests, requestsInMine } from "./stock/store";
-import { canViewOverview, hasAccess, roleNames, type QueueFilter } from "./repairs/permissions";
+import { canViewOverview, canViewReceiving, hasAccess, roleNames, type QueueFilter } from "./repairs/permissions";
 
 export const metadata: Metadata = {
   title: "ระบบติดตามงานซ่อม | My Lab Scale",
@@ -59,6 +60,12 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   const overview = view === "overview" || (home && canViewOverview(actor) && (actor.roles.includes("manager") || !firstQueue));
   if (overview && !canViewOverview(actor)) redirect("/admin");
   if (view === "profile" && !hasAccess(actor,"profile")) redirect("/admin");
+  if (view === "receiving") {
+    if (!canViewReceiving(actor)) redirect("/admin");
+    return <AdminShell actor={actor} jobs={await listJobs()} section="receiving">
+      <ReceivingView actor={actor} orderId={orderFor === undefined ? undefined : Number(orderFor)} />
+    </AdminShell>;
+  }
   if (view === "stock") {
     if (!hasAccess(actor,"stock")) redirect("/admin");
     const stockTab: StockTab = tab === "requests" || tab === "orders" || tab === "new" ? tab : "list";

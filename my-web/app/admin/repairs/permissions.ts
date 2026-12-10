@@ -76,6 +76,10 @@ export function canViewOverview(actor: Operator) {
   return hasAccess(actor, "overview");
 }
 
+export function canViewReceiving(actor: Operator) {
+  return (actor.owner || actor.roles.includes("purchasing")) && hasAccess(actor, "stock");
+}
+
 export function correctionTargets(current: string) {
   const stage = stageOf(current);
   if (!stage || current === "รับชำระแล้ว" || stage === workflow.at(-1)) return [];

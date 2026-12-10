@@ -113,11 +113,20 @@ export async function readSerials(codes: string[]) {
   return result;
 }
 
-export async function readOrders() {
+export async function readOrders(scope: "all" | "pending" | number = "all") {
   const db = await repairDatabase();
-  const {rows} = await db.execute(`SELECT id,part_code,part_name,brand,model,quantity,supplier,po_number,job_id,note,status,
-      ordered_by,ordered_at,closed_by,closed_at FROM part_orders
-    ORDER BY CASE WHEN status='ordered' THEN 0 ELSE 1 END, id DESC LIMIT 300`);
+  const columns = `SELECT id,part_code,part_name,brand,model,quantity,supplier,po_number,job_id,note,status,
+      ordered_by,ordered_at,closed_by,closed_at FROM part_orders`;
+  let sql = columns + " ORDER BY CASE WHEN status='ordered' THEN 0 ELSE 1 END, id DESC LIMIT 300";
+  const args: number[] = [];
+  if (scope === "pending") sql = columns + " WHERE status='ordered' ORDER BY id DESC";
+  if (typeof scope === "number") {
+    sql = columns + ` WHERE id=? OR EXISTS (SELECT 1 FROM part_orders selected
+      WHERE selected.id=? AND selected.po_number<>'' AND selected.po_number=part_orders.po_number
+        AND selected.supplier=part_orders.supplier) ORDER BY id`;
+    args.push(scope, scope);
+  }
+  const {rows} = await db.execute({sql, args});
   return rows.map(row => ({
     id: Number(row.id), part_code: row.part_code == null ? null : str(row.part_code), part_name: str(row.part_name),
     brand: str(row.brand), model: str(row.model), quantity: Number(row.quantity), supplier: str(row.supplier),

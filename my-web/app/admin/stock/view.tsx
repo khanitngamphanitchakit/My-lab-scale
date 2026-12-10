@@ -101,7 +101,7 @@ async function StockContent({ actor, tab, code, orderFor, po }: ViewProps) {
           <td><span className={`stock-pill ${o.status === "ordered" ? "low" : o.status === "received" ? "ok" : "out"}`}>{orderLabels[o.status]}</span>
             {o.closed_by && <small>{o.closed_by} · {o.closed_at && stamp.format(new Date(o.closed_at))}</small>}
             {o.status === "ordered" && (manage || o.ordered_by === mine) &&
-              <OrderDecision id={o.id} quantity={o.quantity} poNumber={o.po_number} today={today()} canReceive={manage} />}</td>
+              <OrderDecision id={o.id} quantity={o.quantity} poNumber={o.po_number} today={today()} mode={manage ? "both" : "cancel"} />}</td>
         </tr>)}</tbody>
       </table></div></section>
     </> : undefined;
