@@ -1,4 +1,4 @@
-import { approvedStatus, cancelledStatus, chargedStatus, legacyChargedStatus, noChargeStatus, stageOf, workflow } from "./model";
+import { approvedStatus, cancelledStatus, chargedStatus, noChargeStatus, stageOf, workflow } from "./model";
 
 export const roleNames = {
   cs: "บริการลูกค้า", technician: "ช่างเทคนิค", sales: "ฝ่ายขาย", purchasing: "จัดซื้อ",
@@ -108,7 +108,7 @@ export function canAssessCharge(actor: Operator, current: string) {
   return current !== chargedStatus && statuses.includes(chargedStatus) && statuses.includes(noChargeStatus);
 }
 export function awaitsQuotationResponse(status: string) {
-  return status === chargedStatus || status === legacyChargedStatus;
+  return status === chargedStatus;
 }
 export function canDecideQuotation(actor: Operator, current: string) {
   return hasAccess(actor,"updateJob") && awaitsQuotationResponse(current) &&

@@ -21,8 +21,6 @@ export const billingStage = 6;
 // Cost assessment: a charged job goes to a quotation; a free or warranty job goes straight to parts.
 // Pressing "มีค่าใช้จ่าย" puts the job straight into waiting for the customer to confirm or cancel.
 export const chargedStatus = "รออนุมัติราคา";
-// Jobs marked as charged by earlier releases still carry this status and can be decided too.
-export const legacyChargedStatus = "วิเคราะห์อาการแล้ว";
 export const noChargeStatus = "ประเมินเสร็จ ไม่มีค่าใช้จ่าย";
 export const partsStage = 2;
 // Days a job may stay in each stage (by workflow index) before the dashboard counts it as late.
