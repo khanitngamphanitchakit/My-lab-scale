@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { awaitsQuotationResponse, canAnalyse, canBeginWork, canFinishWork, needsAnalysis, canAssessCharge, canDecideQuotation, canStartRepair, canEditQuotation, canRequestParts, canSet, hasAccess, jobMenuRoles, matchesQueue, quotationResponseLabel, tracksQuotationResponses, type Operator, type QueueFilter, type Role } from "./permissions";
+import { awaitsQuotationResponse, canAnalyse, canBeginWork, canFinishWork, needsAnalysis, canAssessCharge, canDecideQuotation, canStartRepair, canEditQuotation, canRequestParts, canSet, hasAccess, jobMenuRoles, matchesQueue, quotationResponseLabel, tracksQuotationResponses, waitingStatus, type Operator, type QueueFilter, type Role } from "./permissions";
 import { approvedStatus, cancelledStatus, jobNumber, noChargeStatus, stageOf, workflow } from "./model";
 import type { RepairJob } from "./store";
 import { DeleteJobForm } from "./intake-editor";
@@ -113,7 +113,8 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
           <td>{statusOnly ? jobLabel : <Link href={`/admin?job=${job.id}${partsQueue ? "&queue=parts#part-request" : documentQueue ? "&queue=" + filter : ""}`}>{jobLabel}</Link>}</td>
           <td>{job.customer}</td>
           <td><div className="queue-response">
-            <span className="repair-status">{statusOnly ? quotationResponseLabel(job.status, job.quotationStatus) : job.status}</span>
+            <span className="repair-status">{statusOnly ? quotationResponseLabel(job.status, job.quotationStatus)
+              : handoverQueue && job.status === waitingStatus(4) ? "ผ่าน QC แล้ว" : job.status}</span>
             {workAction}
           </div></td>
           <td><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>
