@@ -10,6 +10,7 @@ import { AdminShell } from "./shell";
 import { listJobs, readDashboard } from "./repairs/store";
 import { Dashboard } from "./repairs/dashboard";
 import { ManagerOverview } from "./repairs/manager-overview";
+import { StockView, type StockTab } from "./stock/view";
 import { canViewOverview, hasAccess, roleNames, type QueueFilter } from "./repairs/permissions";
 
 export const metadata: Metadata = {
@@ -49,7 +50,7 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
       </div>
     );
   }
-  const { job, view, result, edit, queue } = await searchParams;
+  const { job, view, result, edit, queue, tab, part, order } = await searchParams;
   if ((view === "accounts" || view === "review") && !hasAccess(actor,view)) redirect("/admin");
   const home = !view && !queue && !job;
   const order: QueueFilter[] = actor.owner ? ["all","mine"] : ["mine","all","quotation","billing","closed"];
@@ -57,6 +58,13 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   const overview = view === "overview" || (home && canViewOverview(actor) && (actor.roles.includes("manager") || !firstQueue));
   if (overview && !canViewOverview(actor)) redirect("/admin");
   if (view === "profile" && !hasAccess(actor,"profile")) redirect("/admin");
+  if (view === "stock") {
+    if (!hasAccess(actor,"stock")) redirect("/admin");
+    const stockTab: StockTab = tab === "requests" || tab === "orders" || tab === "new" ? tab : "list";
+    return <AdminShell actor={actor} jobs={await listJobs()} section="stock">
+      <StockView actor={actor} tab={stockTab} code={typeof part === "string" ? part : undefined} orderFor={typeof order === "string" ? order : undefined} />
+    </AdminShell>;
+  }
   const dashboard = view === "dashboard";
   if (dashboard && !hasAccess(actor,"dashboard")) redirect("/admin");
   if ((queue === "all" || queue === "mine" || queue === "closed" || queue === "billing" || queue === "quotation" || queue === "parts") && !hasAccess(actor,queue)) redirect("/admin");
