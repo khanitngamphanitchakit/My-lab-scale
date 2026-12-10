@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { addPartForRequest } from "./actions";
 import { RepairCamera } from "./camera";
 import { preparePhoto } from "./photo";
@@ -13,20 +13,21 @@ export function NewPartForm({ job, initialName, onAdded }: { job: number; initia
   const [name, setName] = useState(initialName);
   const [brand, setBrand] = useState("");
   const [model, setModel] = useState("");
-  const [photo, setPhoto] = useState<File | null>(null);
-  const [preview, setPreview] = useState("");
+  const [photo, setPhotoState] = useState<{file: File; url: string} | null>(null);
+  const lastUrl = useRef("");
+  function setPhoto(file: File) {
+    if (lastUrl.current) URL.revokeObjectURL(lastUrl.current);
+    lastUrl.current = URL.createObjectURL(file);
+    setPhotoState({file, url: lastUrl.current});
+  }
+  const preview = photo?.url ?? "";
   const [camera, setCamera] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (!photo) { setPreview(""); return; }
-    const url = URL.createObjectURL(photo);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [photo]);
+  useEffect(() => () => { if (lastUrl.current) URL.revokeObjectURL(lastUrl.current); }, []);
 
-  async function usePicture(file: File, prepared: boolean) {
+  async function takePicture(file: File, prepared: boolean) {
     setCamera(false);
     setError("");
     try { setPhoto(prepared ? file : await preparePhoto(file)); }
@@ -42,7 +43,7 @@ export function NewPartForm({ job, initialName, onAdded }: { job: number; initia
     data.set("name", name.trim());
     data.set("brand", brand.trim());
     data.set("model", model.trim());
-    data.set("photo", photo);
+    data.set("photo", photo.file);
     setBusy(true);
     setError("");
     try {
@@ -70,11 +71,11 @@ export function NewPartForm({ job, initialName, onAdded }: { job: number; initia
       <div className="photo-controls">
         <button type="button" className="file-button" onClick={() => { setError(""); setCamera(true); }}>{photo ? "ถ่ายใหม่" : "ถ่ายรูปอะไหล่"}</button>
         <label className="file-button">เลือกจากเครื่อง<input type="file" accept="image/*"
-          onChange={e => { const file = e.target.files?.[0]; if (file) void usePicture(file, false); e.target.value = ""; }} /></label>
+          onChange={e => { const file = e.target.files?.[0]; if (file) void takePicture(file, false); e.target.value = ""; }} /></label>
       </div>
     </div>
-    {camera && <RepairCamera onClose={() => setCamera(false)} onCapture={file => void usePicture(file, true)}
-      onNativePhoto={file => void usePicture(file, false)} />}
+    {camera && <RepairCamera onClose={() => setCamera(false)} onCapture={file => void takePicture(file, true)}
+      onNativePhoto={file => void takePicture(file, false)} />}
     {error && <p className="repair-error" role="alert">{error}</p>}
     <p className="info-note">อะไหล่ใหม่จะได้รหัส SP อัตโนมัติ ยอดคงเหลือ 0 ฝ่ายจัดซื้อจะเห็นรูปและสั่งซื้อให้</p>
     <div className="request-actions">
