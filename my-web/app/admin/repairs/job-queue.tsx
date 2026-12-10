@@ -22,10 +22,6 @@ const duties: { role: Role; stage: number; label: string }[] = [
   { role: "finance", stage: 7, label: "ปิดใบงาน" },
 ];
 
-function isNewIntake(job: RepairJob) {
-  return stageOf(job.status) === workflow[0] || job.status === waitingStatus(1) || job.status === "กำลังตรวจอาการ";
-}
-
 function quoteState(status: string) {
   const stage = stageOf(status);
   const index = stage ? workflow.indexOf(stage) : -1;
@@ -53,7 +49,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
   const analysisQueue = filter === "analysis";
   const documentQueue = awaitingResponse || filter === "quotation" || partsQueue || analysisQueue;
   const menuRoles = jobMenuRoles(actor);
-  const editable = !awaitingResponse && !partsQueue && hasAccess(actor,"editIntake"), deletable = !awaitingResponse && !partsQueue && hasAccess(actor,"deleteJob");
+  const editable = !awaitingResponse && !partsQueue && !analysisQueue && hasAccess(actor,"editIntake"), deletable = !awaitingResponse && !partsQueue && !analysisQueue && hasAccess(actor,"deleteJob");
   const showQuoteActions = documentQueue ||
     (menuRoles.includes("technician") && (filter === "mine" || filter === "all"));
   const actions = manage || editable || deletable || showQuoteActions || (actor.owner && !documentQueue);
