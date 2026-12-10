@@ -117,17 +117,21 @@ export function PartForm({ part, existing }: { part?: Part; existing?: Part[] })
   </ActionForm>;
 }
 
-export function RequestDecision({ requestKey, partCode, shownStock, quantity, serials, canIssue }: {
-  requestKey: string; partCode: string; shownStock: number; quantity: number; serials: string[]; canIssue: boolean;
+export function RequestDecision({ requestKey, partCode, shownStock, quantity, serials, canIssue, canOrder }: {
+  requestKey: string; partCode: string; shownStock: number; quantity: number; serials: string[]; canIssue: boolean; canOrder: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  // Not enough stock: purchasing orders the part instead of turning the request down.
+  if (!canIssue) return <div className="request-decision">
+    <p className="repair-error">สต็อกไม่พอสำหรับคำขอนี้</p>
+    {canOrder && <Link className="button" href={`/admin?view=stock&tab=orders&order=${encodeURIComponent(partCode)}`}>สั่งซื้ออะไหล่</Link>}
+  </div>;
   if (!open) return <button className="ghost-button" type="button" onClick={() => setOpen(true)}>ดำเนินการ</button>;
   return <ActionForm action={requestDecisionAction} className="repair-form request-decision"
-    submit={canIssue ? "ตัดสต็อก" : "ปฏิเสธคำขอ"} decision={canIssue ? "issue" : "reject"}
-    danger={canIssue && <button className="ghost-button" type="submit" name="decision" value="reject">ปฏิเสธคำขอ</button>}>
+    submit="ตัดสต็อก" decision="issue"
+    danger={<button className="ghost-button" type="submit" name="decision" value="reject">ปฏิเสธคำขอ</button>}>
     <Hidden values={{key: requestKey, shownStock}} />
-    {!canIssue && <p className="repair-error">สต็อกไม่พอสำหรับคำขอนี้ <Link href={`/admin?view=stock&tab=orders&order=${encodeURIComponent(partCode)}`}>สั่งซื้อเพิ่ม</Link> หรือปฏิเสธคำขอ</p>}
-    {canIssue && <SerialPicker serials={serials} quantity={quantity} />}
+    <SerialPicker serials={serials} quantity={quantity} />
     <label>หมายเหตุ<input name="note" maxLength={1000} /></label>
   </ActionForm>;
 }

@@ -50,7 +50,7 @@ export async function PartRequests({ actor }: { actor: Operator }) {
             <span className={`stock-pill ${r.status === "pending" ? "low" : r.status === "issued" ? "ok" : "out"}`}>{requestLabels[r.status]}</span>
             {r.handled_by && <small>{r.handled_by} · {r.handled_at && stamp.format(new Date(r.handled_at))}</small>}
             {r.status === "pending" && manage && r.on_hand != null && <RequestDecision requestKey={r.request_key} partCode={r.part_code} shownStock={r.on_hand}
-              quantity={r.quantity} serials={serials[r.part_code] ?? []} canIssue={r.on_hand >= r.quantity} />}
+              quantity={r.quantity} serials={serials[r.part_code] ?? []} canIssue={r.on_hand >= r.quantity} canOrder={canOrderParts(actor)} />}
           </td>
         </tr>)}</tbody>
       </table>{!requests.length && <p className="queue-empty">ยังไม่มีคำขอเบิกอะไหล่</p>}</div></section>;
