@@ -205,6 +205,7 @@ export async function readJob(id: number) {
     photos: photos.rows as unknown as Photo[], revisions, findings };
 }
 
+let findingsWarned = false;
 // Read on its own so a database without the repair_findings table still opens jobs.
 async function readFindings(db: AppDatabase, job: number): Promise<SavedFinding[]> {
   try {
@@ -213,7 +214,8 @@ async function readFindings(db: AppDatabase, job: number): Promise<SavedFinding[
     return rows.map(row => ({update_id:Number(row.update_id), position:Number(row.position),
       part_code:row.part_code == null ? null : String(row.part_code), description:String(row.description), quantity:Number(row.quantity)}));
   } catch (error) {
-    console.error("repair_findings is not readable; apply migration 20261210120000_repair_findings.sql", error);
+    if (!findingsWarned) console.warn("repair_findings is not readable; apply migration 20261210120000_repair_findings.sql:", String(error));
+    findingsWarned = true;
     return [];
   }
 }

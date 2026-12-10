@@ -88,6 +88,11 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const analysing = !customerReview && hasAccess(actor,"updateJob") && current === workflow[1] &&
       [waitingStatus(1), "กำลังตรวจอาการ", analysisStatus].includes(job.status) && availableStatuses(actor, job.status).includes(analysisStatus);
 
+    const analysisForm = analysing && <section className="surface form-card" id="analysis">
+      <h2>วิเคราะห์อาการ</h2>
+      <RepairForm key={latest.id} analysis stock={await readStockChoices()} actor={actor} job={id} latest={latest.id} status={job.status} />
+    </section>;
+
     const decision = canDecideQuotation(actor, job.status) ? <QuoteDecision step="customer" job={id} latest={latest.id} allowApprove={hasAccess(actor,"handoff")} />
       : canAssessCharge(actor, job.status) ? <QuoteDecision step="assess" job={id} latest={latest.id} /> : undefined;
 
@@ -114,6 +119,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
       </article>
 
       {quotationMenu || awaitingResponse ? <>
+        {analysisForm}
         <QuotationPanel job={id} actor={actor} findings={findings} decision={decision} />
         {actor.owner && history}
       </> : partsMenu ? <>
@@ -146,10 +152,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
       </div> : <div className="job-layout">
         <QuotationPanel job={id} actor={actor} findings={findings} decision={decision} />
         <div className="job-main">
-          {analysing && <section className="surface form-card" id="analysis">
-              <h2>วิเคราะห์อาการ</h2>
-              <RepairForm key={latest.id} analysis stock={await readStockChoices()} actor={actor} job={id} latest={latest.id} status={job.status} />
-            </section>}
+          {analysisForm}
           {current === workflow[partsStage] && canWork(actor, job.status) &&
             <section className="surface form-card">
               <h2>จัดการอะไหล่</h2>
