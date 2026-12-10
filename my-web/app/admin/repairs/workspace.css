@@ -248,3 +248,16 @@
 
 
 .queue-note { color: var(--muted); font-size: .88rem; white-space: nowrap; }
+
+/* Parts stock page */
+.stock-page .stock-import { margin-bottom: 1.25rem; }
+.stock-import .file-button { display: inline-block; cursor: pointer; font-weight: 600; }
+.stock-preview { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--rule); display: grid; gap: .75rem; }
+.stock-preview h3 { margin: 0; font-size: 1rem; }
+.stock-preview p { margin: 0; }
+.stock-preview .repair-error ul { margin: .4rem 0 0; padding-left: 1.2rem; font-size: .88rem; }
+.stock-preview .queue-table { max-height: 24rem; overflow: auto; border: 1px solid var(--rule); border-radius: 8px; }
+.stock-new { font-weight: 700; color: #127c7c; }
+.stock-up { color: #127c7c; font-size: .85rem; }
+.stock-down { color: #b5540c; font-size: .85rem; }
+.stock-empty { color: #962c24; font-weight: 700; }
