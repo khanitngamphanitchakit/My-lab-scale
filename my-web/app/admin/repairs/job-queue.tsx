@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { awaitsQuotationResponse, canAnalyse, needsAnalysis, canAssessCharge, canDecideQuotation, canStartRepair, canEditQuotation, canRequestParts, canSet, hasAccess, jobMenuRoles, matchesQueue, quotationResponseLabel, tracksQuotationResponses, type Operator, type QueueFilter, type Role } from "./permissions";
+import { awaitsQuotationResponse, canAnalyse, canBeginWork, canFinishWork, needsAnalysis, canAssessCharge, canDecideQuotation, canStartRepair, canEditQuotation, canRequestParts, canSet, hasAccess, jobMenuRoles, matchesQueue, quotationResponseLabel, tracksQuotationResponses, type Operator, type QueueFilter, type Role } from "./permissions";
 import { approvedStatus, cancelledStatus, jobNumber, noChargeStatus, stageOf, workflow } from "./model";
 import type { RepairJob } from "./store";
 import { DeleteJobForm } from "./intake-editor";
 import { analysisStatus } from "./findings";
 import { QuoteDecision } from "./quote-decision";
 import { StartRepair } from "./start-repair";
+import { WorkStep } from "./work-step";
 
 const date = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium" });
 
@@ -100,13 +101,19 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
         <thead><tr><th>ใบงาน / เครื่องมือ</th><th>ลูกค้า</th><th>{statusOnly ? "สถานะการตอบรับ" : "สถานะล่าสุด"}</th><th>อัปเดต</th>{actions && <th>จัดการ</th>}</tr></thead>
         <tbody>{visible.map(job => {
           const jobLabel = <><span className="job-number">{jobNumber(job.id)}</span><strong>{job.equipment}</strong></>;
-          const showPartsRequest = statusOnly && hasAccess(actor, "parts") && canRequestParts(actor, job.status, job.quotationStatus);
+          const approved = statusOnly && quotationResponseLabel(job.status, job.quotationStatus) === "ได้รับการยืนยันแล้ว";
+          const jobStage = stageOf(job.status), stageIndex = jobStage ? workflow.indexOf(jobStage) : -1;
+          const workAction = !approved ? null
+            : canBeginWork(actor, job.status) ? <WorkStep job={job.id} latest={job.latest} step="begin" />
+            : canFinishWork(actor, job.status) ? <><span className="queue-note">{job.status}</span><WorkStep job={job.id} latest={job.latest} step="finish" /></>
+            : stageIndex > 3 ? <span className="queue-note">ส่งให้ฝ่ายบริการลูกค้าแล้ว</span>
+            : stageIndex === 3 ? <span className="queue-note">{job.status}</span> : null;
           return <tr key={job.id}>
           <td>{statusOnly ? jobLabel : <Link href={`/admin?job=${job.id}${partsQueue ? "&queue=parts#part-request" : documentQueue ? "&queue=" + filter : ""}`}>{jobLabel}</Link>}</td>
           <td>{job.customer}</td>
           <td><div className="queue-response">
             <span className="repair-status">{statusOnly ? quotationResponseLabel(job.status, job.quotationStatus) : job.status}</span>
-            {showPartsRequest && <Link className="ghost-button" href={`/admin?job=${job.id}&queue=parts#part-request`}>ขอเบิกอะไหล่</Link>}
+            {workAction}
           </div></td>
           <td><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>
           {actions && <td><div className="page-actions queue-actions">
