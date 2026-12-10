@@ -63,7 +63,8 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   if (view === "receiving") {
     if (!canViewReceiving(actor)) redirect("/admin");
     return <AdminShell actor={actor} jobs={await listJobs()} section="receiving">
-      <ReceivingView actor={actor} orderId={orderFor === undefined ? undefined : Number(orderFor)} />
+      <ReceivingView actor={actor} orderId={orderFor === undefined ? undefined : Number(orderFor)}
+        po={typeof po === "string" && /^\d+$/.test(po) ? Number(po) : undefined} />
     </AdminShell>;
   }
   if (view === "stock") {

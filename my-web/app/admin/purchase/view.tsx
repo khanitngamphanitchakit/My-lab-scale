@@ -1,13 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { operatorName, type Operator } from "../repairs/permissions";
+import { canViewReceiving, operatorName, type Operator } from "../repairs/permissions";
 import { money } from "../repairs/quotation";
-import { canManageStock, canOrderParts, readStockOverview } from "../stock/store";
+import { canOrderParts, readStockOverview } from "../stock/store";
 import { thaiDate } from "./model";
 import { PoForm } from "./po-form";
 import { PoLineDecision, PrintButtons } from "./po-controls";
 import { PoPaper } from "./po-paper";
-import { purchaseTablesReady, readNextPoNumber, readPurchaseOrder, readPurchaseOrders, readShortParts, readSupplierContacts, type PoLineStatus } from "./store";
+import { purchaseTablesReady, readNextPoNumber, readPurchaseOrder, readPurchaseOrders, readShortParts, readSupplierContacts, type OpenPoLine, type PoLineStatus, type PurchaseOrder } from "./store";
 import "./purchase.css";
 
 const today = () => new Intl.DateTimeFormat("en-CA", {timeZone: "Asia/Bangkok"}).format(new Date());
@@ -43,31 +43,17 @@ export async function PurchaseView({ actor, po, preset, nav, legacy }: { actor: 
   if (po && Number.isSafeInteger(id)) {
     const order = await readPurchaseOrder(id);
     if (!order) return <section className="repair-work stock-page"><Head title="ไม่พบใบสั่งซื้อ" lead="เลขที่ไม่ถูกต้องหรือถูกลบ">{back}</Head>{nav}</section>;
-    const manage = canManageStock(actor);
-    const paper = {
-      number: order.number, issuedOn: order.issued_on, supplier: order.supplier, attn: order.attn, phone: order.phone, fax: order.fax,
-      reference: order.reference, deliveryDays: order.delivery_days, creditDays: order.credit_days, orderedBy: order.ordered_by, note: order.note,
-      discount: order.discount_satang ? amount(order.discount_satang) : "",
-      lines: order.lines.map(line => ({description: line.description, code: line.part_code, unit: line.unit, quantity: String(line.quantity),
-        price: amount(line.unit_price_satang), discount: line.discount_satang ? amount(line.discount_satang) : ""})),
-    };
+    const paper = poPaperData(order);
+    const open = order.lines.filter(line => line.status === "ordered").length;
     return <section className="repair-work stock-page">
       <Head title={`ใบสั่งซื้อ ${order.number}`} lead={`${order.supplier} · ออกเมื่อ ${thaiDate(order.issued_on)} โดย ${order.ordered_by}`}>
         <PrintButtons number={order.number} />{back}
       </Head>{nav}
-      <section className="surface"><h2>รับของทีละรายการ</h2><div className="queue-table po-line-table"><table>
-        <thead><tr><th>#</th><th>อะไหล่</th><th className="num">จำนวน</th><th>สถานะ</th></tr></thead>
-        <tbody>{order.lines.map(line => <tr key={line.position}>
-          <td>{line.position + 1}</td>
-          <td><Link href={`/admin?view=stock&part=${encodeURIComponent(line.part_code)}`}><strong>{line.description}</strong><small>{line.part_code}</small></Link></td>
-          <td className="num">{line.quantity} {line.unit}</td>
-          <td><span className={`stock-pill ${lineTone[line.status]}`}>{lineLabels[line.status]}</span>
-            {line.closed_by && <small>{line.closed_by} · {line.closed_at && stamp.format(new Date(line.closed_at))}</small>}
-            {line.status === "ordered" && manage && <PoLineDecision po={order.id} position={line.position} quantity={line.quantity} unit={line.unit} today={today()} />}
-          </td>
-        </tr>)}</tbody>
-      </table></div></section>
-      <div className="po-actions"><PrintButtons number={order.number} /></div>
+      <p className="info-note po-receive-note">{open
+        ? <>รอรับของ {open} จาก {order.lines.length} รายการ · รับของเข้าสต็อกที่เมนู “อะไหล่ที่รอรับ”{" "}
+          {canViewReceiving(actor) && <Link className="button" href={`/admin?view=receiving&po=${order.id}`}>ไปรับของ</Link>}</>
+        : <>รับของหรือปิดครบทุกรายการแล้ว · ดูรายละเอียดที่เมนู “อะไหล่ที่รอรับ”{" "}
+          {canViewReceiving(actor) && <Link className="ghost-button" href={`/admin?view=receiving&po=${order.id}`}>ดูการรับของ</Link>}</>}</p>
       <div className="po-preview"><PoPaper po={paper} /></div>
     </section>;
   }
@@ -91,4 +77,46 @@ export async function PurchaseView({ actor, po, preset, nav, legacy }: { actor: 
     </table>{!orders.length && <p className="queue-empty">ยังไม่มีใบสั่งซื้อ</p>}</div></section>
     {legacy}
   </section>;
+}
+
+/** The printable form of a saved PO. */
+export function poPaperData(order: PurchaseOrder) {
+  return {
+    number: order.number, issuedOn: order.issued_on, supplier: order.supplier, attn: order.attn, phone: order.phone, fax: order.fax,
+    reference: order.reference, deliveryDays: order.delivery_days, creditDays: order.credit_days, orderedBy: order.ordered_by, note: order.note,
+    discount: order.discount_satang ? amount(order.discount_satang) : "",
+    lines: order.lines.map(line => ({description: line.description, code: line.part_code, unit: line.unit, quantity: String(line.quantity),
+      price: amount(line.unit_price_satang), discount: line.discount_satang ? amount(line.discount_satang) : ""})),
+  };
+}
+
+/** One PO's lines with their receiving state; open lines get the receive / cancel form for purchasing. */
+export function PoReceiveTable({ order, manage }: { order: PurchaseOrder; manage: boolean }) {
+  return <section className="surface"><h2>รับของทีละรายการ</h2><div className="queue-table po-line-table"><table>
+    <thead><tr><th>#</th><th>อะไหล่</th><th className="num">จำนวน</th><th>สถานะ</th></tr></thead>
+    <tbody>{order.lines.map(line => <tr key={line.position}>
+      <td>{line.position + 1}</td>
+      <td><Link href={`/admin?view=stock&part=${encodeURIComponent(line.part_code)}`}><strong>{line.description}</strong><small>{line.part_code}</small></Link></td>
+      <td className="num">{line.quantity} {line.unit}</td>
+      <td><span className={`stock-pill ${lineTone[line.status]}`}>{lineLabels[line.status]}</span>
+        {line.closed_by && <small>{line.closed_by} · {line.closed_at && stamp.format(new Date(line.closed_at))}</small>}
+        {line.status === "ordered" && manage && <PoLineDecision po={order.id} position={line.position} quantity={line.quantity} unit={line.unit} today={today()} />}
+      </td>
+    </tr>)}</tbody>
+  </table></div></section>;
+}
+
+/** All PO lines still waiting for goods, each with its receive / cancel form. */
+export function OpenPoLines({ lines, manage }: { lines: OpenPoLine[]; manage: boolean }) {
+  return <div className="queue-table po-line-table"><table>
+    <thead><tr><th>ใบสั่งซื้อ</th><th>ผู้ขาย</th><th>อะไหล่</th><th className="num">จำนวน</th><th>วันที่สั่ง</th>{manage && <th>รับเข้าสต็อก</th>}</tr></thead>
+    <tbody>{lines.map(line => <tr key={`${line.po_id}-${line.position}`}>
+      <td className="nowrap"><Link className="repair-link" href={`/admin?view=receiving&po=${line.po_id}`}>{line.number}</Link></td>
+      <td>{line.supplier || "—"}</td>
+      <td><Link href={`/admin?view=stock&part=${encodeURIComponent(line.part_code)}`}><strong>{line.description}</strong><small>{line.part_code}</small></Link></td>
+      <td className="num">{line.quantity} {line.unit}</td>
+      <td>{thaiDate(line.issued_on)}</td>
+      {manage && <td><PoLineDecision po={line.po_id} position={line.position} quantity={line.quantity} unit={line.unit} today={today()} /></td>}
+    </tr>)}</tbody>
+  </table></div>;
 }

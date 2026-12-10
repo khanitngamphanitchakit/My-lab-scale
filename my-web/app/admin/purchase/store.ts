@@ -89,6 +89,16 @@ export async function readPurchaseOrder(id: number): Promise<PurchaseOrder | nul
   return head.rows[0] ? {...toHeader(head.rows[0]), lines: lines.rows.map(toLine)} : null;
 }
 
+export type OpenPoLine = PoLine & { po_id: number; number: string; supplier: string; issued_on: string };
+
+/** Every PO line still waiting for its goods, oldest PO first: the "อะไหล่ที่รอรับ" list. */
+export async function readOpenPoLines(): Promise<OpenPoLine[]> {
+  if (!await purchaseTablesReady()) return [];
+  const {rows} = await (await repairDatabase()).execute(`SELECT l.*, o.id AS po_id, o.number, o.supplier, o.issued_on
+    FROM purchase_order_lines l JOIN purchase_orders o ON o.id=l.po_id WHERE l.status='ordered' ORDER BY o.issued_on, o.number, l.position`);
+  return rows.map(row => ({...toLine(row), po_id: Number(row.po_id), number: str(row.number), supplier: str(row.supplier), issued_on: str(row.issued_on)}));
+}
+
 // ---- writes ----
 
 async function write<T>(actor: Operator, allowed: (actor: Operator) => boolean, denied: string,
