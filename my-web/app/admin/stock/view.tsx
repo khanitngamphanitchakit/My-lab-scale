@@ -8,6 +8,7 @@ import { SuggestionLists } from "./pickers";
 import { PurchaseView } from "../purchase/view";
 import "../repairs/workspace.css";
 import "./stock.css";
+import { photographedParts } from "../repairs/parts-store";
 
 export type StockTab = "list" | "requests" | "orders" | "new";
 const day = new Intl.DateTimeFormat("th-TH", {timeZone:"Asia/Bangkok", dateStyle:"medium"});
@@ -39,11 +40,13 @@ export async function PartRequests({ actor }: { actor: Operator }) {
   const requests = await readRequests();
   const serials = await readSerials([...new Set(requests.filter(r => r.status === "pending").map(r => r.part_code))]);
   const manage = canManageStock(actor);
+  const photos = new Set(await photographedParts());
   return <section className="surface"><div className="queue-table"><table>
         <thead><tr><th>Job</th><th>อะไหล่</th><th className="num">จำนวน</th><th className="num">คงเหลือ</th><th>ผู้ขอ</th><th>สถานะ</th></tr></thead>
         <tbody>{requests.map(r => <tr key={r.request_key}>
           <td className="nowrap"><Link href={`/admin?job=${r.job_id}`}><strong>{jobNumber(r.job_id)}</strong><small>{r.customer}</small></Link></td>
-          <td><Link href={`/admin?view=stock&part=${encodeURIComponent(r.part_code)}`}><strong>{r.part_name}</strong><small>{r.part_code}</small></Link></td>
+          <td><div className="part-cell">{photos.has(r.part_code) && <PartPhoto code={r.part_code} />}
+            <Link href={`/admin?view=stock&part=${encodeURIComponent(r.part_code)}`}><strong>{r.part_name}</strong><small>{r.part_code}</small></Link></div></td>
           <td className="num">{r.quantity}</td>
           <td className="num">{r.on_hand ?? "—"}</td>
           <td>{r.requested_by}<small>{stamp.format(new Date(r.requested_at))}</small></td>
@@ -130,12 +133,14 @@ async function PartDetail({ actor, code, nav }: { actor: Operator; code: string;
   const manage = canManageStock(actor);
   const tone = part.on_hand < 1 ? "out" : part.min_stock > 0 && part.on_hand <= part.min_stock ? "low" : "ok";
   const ordered = orders.reduce((s, o) => s + o.quantity, 0);
+  const photo = (await photographedParts()).includes(part.code);
   return <section className="repair-work stock-page">
     <Head title={part.name} lead={`${part.code}${part.brand ? " · " + part.brand : ""}${part.model ? " · รุ่น " + part.model : ""}`}>
       {canOrderParts(actor) && <Link className="ghost-button" href={`/admin?view=stock&tab=orders&po=new&order=${encodeURIComponent(part.code)}`}>สั่งซื้อเพิ่ม</Link>}
       <Link className="ghost-button" href="/admin?view=stock">กลับไปรายการ</Link>
     </Head>
     {nav}
+    {photo && <div className="part-photo-detail"><PartPhoto code={part.code} large /></div>}
     <dl className="stock-stats">
       <div className={tone === "ok" ? undefined : "warn"}><dt>คงเหลือ</dt><dd><span className={`stock-pill ${tone}`}>{part.on_hand} {part.unit}</span></dd></div>
       <div><dt>สต็อกขั้นต่ำ</dt><dd>{part.min_stock || "—"}</dd></div>
@@ -172,4 +177,12 @@ async function PartDetail({ actor, code, nav }: { actor: Operator; code: string;
       </table>{!movements.length && <p className="queue-empty">ยังไม่มีประวัติ</p>}</div>
     </section>
   </section>;
+}
+
+/** The technician's photo of a part added from a repair job; opens full size. */
+function PartPhoto({ code, large = false }: { code: string; large?: boolean }) {
+  const src = `/admin/photos?part=${encodeURIComponent(code)}`;
+  return <a className={large ? "part-photo-link large" : "part-photo-link"} href={src} target="_blank" rel="noreferrer">
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img src={src} alt={`รูปอะไหล่ ${code}`} /></a>;
 }

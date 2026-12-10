@@ -116,7 +116,7 @@ export async function returnJobWhenPartsIssued(tx: AppTransaction, actor: Operat
 }
 
 /** Codes of parts that have a photo; empty until the part_photos table exists. */
-async function photographedParts(): Promise<string[]> {
+export async function photographedParts(): Promise<string[]> {
   try {
     const {rows} = await (await repairDatabase()).execute("SELECT part_code FROM part_photos");
     return rows.map(row => String(row.part_code));

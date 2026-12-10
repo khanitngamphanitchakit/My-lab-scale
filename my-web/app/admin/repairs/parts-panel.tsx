@@ -95,7 +95,9 @@ export function PartsPanel({ job, data, canRequest, findings = [] }: { job: numb
               {part.updated_at && <> · ข้อมูล ณ {timestamp.format(new Date(part.updated_at))}</>}</p>}
             <label>จำนวนที่ขอ (ชิ้น)<input type="number" min="1" max="2147483647" step="1" required value={line.quantity}
               onChange={e => update(line.id, {quantity: e.target.value})} /></label>
-            {part && Number(line.quantity) > part.on_hand && <p className="repair-error">จำนวนที่ขอมากกว่ายอดคงเหลือในสต๊อก</p>}
+            {part && Number(line.quantity) > part.on_hand && (added.some(a => a.code === part.code)
+              ? <p className="info-note">เพิ่มอะไหล่ใหม่เข้าระบบแล้ว ส่งคำขอได้เลย ฝ่ายจัดซื้อจะสั่งซื้อให้</p>
+              : <p className="repair-error">จำนวนที่ขอมากกว่ายอดคงเหลือในสต๊อก</p>)}
           </li>;
         })}</ol>
         {duplicate && <p className="repair-error">มีอะไหล่ซ้ำกันในรายการ กรุณารวมเป็นบรรทัดเดียว</p>}
