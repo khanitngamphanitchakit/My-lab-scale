@@ -1,10 +1,9 @@
 import "server-only";
 import { refreshOperator } from "../accounts/staff";
 import type { AppTransaction } from "../../../lib/postgres.mjs";
-import { canOpenJob, canRequestParts, waitingStatus, type Operator } from "./permissions";
+import { canOpenJob, canRequestParts, hasAccess, operatorName, waitingStatus, type Operator } from "./permissions";
 import { jobSummaryQuery, repairDatabase } from "./store";
 import { jobNumber, partsStage, workflow } from "./model";
-import { hasAccess, operatorName } from "./permissions";
 import { nextPartCode } from "../stock/store";
 
 export async function readJobParts(actor: Operator, job: number, status: string) {

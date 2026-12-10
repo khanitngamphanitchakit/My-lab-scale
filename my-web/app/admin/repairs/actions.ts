@@ -8,7 +8,7 @@ import { maxPhotoBytes, maxPhotos, stageOf, workflow } from "./model";
 import { changeIntake, jobQuotation, readJob, saveRepair, saveCustomerReview, saveQuotation } from "./store";
 import { calculateQuote, parseQuotation, quotationProblem } from "./quotation";
 import { canDecideQuotation, canOpenJob } from "./permissions";
-import { requestParts, type PartRequestLine } from "./parts-store";
+import { addRequestedPart, requestParts, type PartRequestLine } from "./parts-store";
 import { parseFindings } from "./findings";
 
 export async function submitPartRequest(job: number, lines: PartRequestLine[]) {
@@ -19,6 +19,33 @@ export async function submitPartRequest(job: number, lines: PartRequestLine[]) {
   const error = await requestParts(actor, job, clean);
   revalidatePath("/admin");
   return error;
+}
+
+/** One JPEG photo, re-encoded the same way as the repair photos. */
+async function cleanPhoto(file: FormDataEntryValue | null): Promise<Buffer | string> {
+  if (!(file instanceof File) || !file.size || file.size > maxPhotoBytes) return "กรุณาถ่ายรูปอะไหล่ 1 รูป";
+  try {
+    const image = sharp(Buffer.from(await file.arrayBuffer()), {limitInputPixels: 16_000_000});
+    if ((await image.metadata()).format !== "jpeg") return "รูปภาพไม่ใช่ JPEG ที่อ่านได้";
+    return await image.rotate().resize({width: 1600, height: 1600, fit: "inside", withoutEnlargement: true}).jpeg({quality: 84}).toBuffer();
+  } catch { return "อ่านรูปภาพไม่ได้ กรุณาถ่ายรูปอีกครั้ง"; }
+}
+
+// A part the stock list does not have yet: added with its photo, then picked in the request line.
+export async function addPartForRequest(form: FormData) {
+  const actor = await currentOperator();
+  if (!actor) redirect("/admin");
+  const field = (name: string) => String(form.get(name) ?? "").trim();
+  const job = Number(field("job"));
+  const fields = {name: field("name"), brand: field("brand"), model: field("model")};
+  if (!Number.isSafeInteger(job) || job < 1) return {error: "กรุณาเปิดใบงานอีกครั้ง"};
+  if (!fields.name || fields.name.length > 200 || fields.brand.length > 200 || fields.model.length > 200) return {error: "กรุณากรอกชื่ออะไหล่ (ไม่เกิน 200 ตัวอักษร)"};
+  const photo = await cleanPhoto(form.get("photo"));
+  if (typeof photo === "string") return {error: photo};
+  const result = await addRequestedPart(actor, job, fields, photo);
+  if (typeof result === "string") return {error: result};
+  revalidatePath("/admin");
+  return {part: result};
 }
 
 export async function previewQueueDecision(job: number, latest: number) {
