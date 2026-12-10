@@ -9,7 +9,7 @@ import { NewPartForm, type AddedPart } from "./new-part";
 
 const timestamp = new Intl.DateTimeFormat("th-TH", {timeZone:"Asia/Bangkok", dateStyle:"short", timeStyle:"short"});
 type JobParts = NonNullable<Awaited<ReturnType<typeof readJobParts>>>;
-type Line = { id: number; code: string; quantity: string; key: string; search?: string; picker?: number };
+type Line = { id: number; code: string; quantity: string; key: string; search?: string; picker?: number; typed?: string };
 
 const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(18)), n => n.toString(16).padStart(2,"0")).join("");
 let nextId = 1;
@@ -82,9 +82,10 @@ export function PartsPanel({ job, data, canRequest, findings = [] }: { job: numb
             <div className="request-line-head"><strong>รายการที่ {index + 1}</strong>
               {lines.length > 1 && <button type="button" className="text-link" onClick={() => setLines(all => all.filter(l => l.id !== line.id))}>ลบรายการ</button>}
             </div>
-            <PartPicker key={line.picker ?? 0} parts={stock} value={line.code} initialSearch={line.search} onChange={p => update(line.id, {code: p?.code ?? ""})} />
+            <PartPicker key={line.picker ?? 0} parts={stock} value={line.code} initialSearch={line.search} onChange={p => update(line.id, {code: p?.code ?? ""})}
+              onSearch={typed => setLines(all => all.map(l => l.id === line.id ? {...l, typed} : l))} />
             {!part && line.search && <p className="repair-error">ยังไม่ได้เลือกอะไหล่จากสต็อก (ช่างพิมพ์ไว้ว่า “{line.search}”) ถ้าไม่มีในระบบให้กดเพิ่มอะไหล่ใหม่ด้านล่าง</p>}
-            {!part && <NewPartForm job={job} initialName={line.search ?? ""} onAdded={p => {
+            {!part && <NewPartForm job={job} initialName={(line.typed ?? line.search ?? "").trim()} onAdded={p => {
               setAdded(all => [...all, p]);
               update(line.id, {code: p.code, picker: (line.picker ?? 0) + 1});
             }} />}

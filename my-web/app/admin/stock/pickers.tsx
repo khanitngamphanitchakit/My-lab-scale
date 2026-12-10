@@ -13,9 +13,10 @@ export function matchParts<T extends PickablePart>(parts: T[], query: string, li
 }
 
 // A text box that searches the part list; the chosen code is what the form submits.
-export function PartPicker<T extends PickablePart>({ parts, value, onChange, name, placeholder, newOption, required, initialSearch, addHref }: {
+export function PartPicker<T extends PickablePart>({ parts, value, onChange, name, placeholder, newOption, required, initialSearch, addHref, onSearch }: {
   parts: T[]; value: string; onChange: (part: T | null) => void; name?: string; placeholder?: string;
   newOption?: string; required?: boolean; /** Text to start the search box with when nothing is chosen. */ initialSearch?: string;
+  /** Told about every change of the typed text. */ onSearch?: (search: string) => void;
   /** When nothing matches, offer a link to add the searched part (purchasing's new-part page). */ addHref?: (search: string) => string;
 }) {
   const id = useId();
@@ -40,7 +41,7 @@ export function PartPicker<T extends PickablePart>({ parts, value, onChange, nam
     <input type="search" role="combobox" aria-expanded={open} aria-controls={id} aria-autocomplete="list" autoComplete="off"
       aria-label="ค้นหาอะไหล่" placeholder={placeholder ?? "พิมพ์ค้นหา รหัส ชื่อ ยี่ห้อ หรือรุ่น"} value={search}
       required={required && !value}
-      onChange={e => { setSearch(e.target.value); if (value) onChange(null); setOpen(true); setActive(0); }}
+      onChange={e => { setSearch(e.target.value); onSearch?.(e.target.value); if (value) onChange(null); setOpen(true); setActive(0); }}
       onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} onKeyDown={onKey} />
     {open && <ul id={id} role="listbox">
       {newOption && <li role="option" aria-selected={false} className="new" onMouseDown={e => { e.preventDefault(); choose(null); }}>{newOption}</li>}

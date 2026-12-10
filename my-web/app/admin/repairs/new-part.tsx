@@ -55,7 +55,8 @@ export function NewPartForm({ job, initialName, onAdded }: { job: number; initia
     } finally { setBusy(false); }
   }
 
-  if (!open) return <button type="button" className="ghost-button new-part-open" onClick={() => setOpen(true)}>
+  // The name starts as whatever was typed in the search box when the form is opened.
+  if (!open) return <button type="button" className="ghost-button new-part-open" onClick={() => { setName(n => n.trim() ? n : initialName); setOpen(true); }}>
     + ไม่มีในระบบ? เพิ่มอะไหล่ใหม่และถ่ายรูป</button>;
   return <fieldset className="new-part" disabled={busy}>
     <legend>เพิ่มอะไหล่ใหม่เข้าระบบ</legend>
