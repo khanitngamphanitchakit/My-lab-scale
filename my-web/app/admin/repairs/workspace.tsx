@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import { RepairForm } from "./form";
 import { QuotationPanel, QuotationProvider } from "./quotation-panel";
-import { canEditQuotation, canOpenJob, canRequestParts, hasAccess, operatorName, tracksQuotationResponses } from "./permissions";
+import { canEditQuotation, canOpenJob, canRequestParts, hasAccess, operatorName, quotationResponseLabel, tracksQuotationResponses } from "./permissions";
 import { readJobParts } from "./parts-store";
 import { PartsPanel } from "./parts-panel";
 import { approvedStatus, billingStage, cancelledStatus, jobNumber, partsStage, stageOf, workflow } from "./model";
@@ -58,6 +58,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const detail = Number.isSafeInteger(id) && id > 0 ? await readJob(id) : null;
     if (!detail) return <section className="repair-work"><PageHead title="ไม่พบใบงานนี้" lead="ใบงานอาจถูกลบหรือเลขใบงานไม่ถูกต้อง" /></section>;
     const { job, entries, photos, revisions } = detail;
+    const responseLabel = tracksQuotationResponses(actor) && quotationResponseLabel(job.status, job.quotationStatus);
     const findings = latestFindings(detail.findings);
     if (!canOpenJob(actor,job.status)) return <section className="repair-work"><PageHead title="ไม่มีสิทธิ์เปิดใบงานนี้" lead="เลือกใบงานจากเมนูที่ได้รับอนุญาต" /></section>;
     const decided = entries.find(entry => entry.status === approvedStatus || entry.status === cancelledStatus);
@@ -121,6 +122,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         </div>
         <dl className="job-facts">
           <div><dt>ลูกค้า</dt><dd>{job.customer}</dd></div>
+          {responseLabel && <div><dt>สถานะการตอบรับใบเสนอราคา</dt><dd>{responseLabel}</dd></div>}
           <div><dt>รายละเอียดงาน</dt><dd title={first.note}>{first.note}</dd></div>
           <div><dt>ผู้รับผิดชอบขั้นตอนนี้</dt><dd>{job.status === waitingStatus(1) ? "ช่างเทคนิค" : closed ? "ปิดงานแล้ว" : current.role}</dd></div>
           <div><dt>วันที่รับแจ้ง</dt><dd><time dateTime={first.created_at}>{stamp(first.created_at)}</time></dd></div>
