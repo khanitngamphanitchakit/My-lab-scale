@@ -13,13 +13,13 @@ export function matchParts<T extends PickablePart>(parts: T[], query: string, li
 }
 
 // A text box that searches the part list; the chosen code is what the form submits.
-export function PartPicker<T extends PickablePart>({ parts, value, onChange, name, placeholder, newOption, required }: {
+export function PartPicker<T extends PickablePart>({ parts, value, onChange, name, placeholder, newOption, required, initialSearch }: {
   parts: T[]; value: string; onChange: (part: T | null) => void; name?: string; placeholder?: string;
-  newOption?: string; required?: boolean;
+  newOption?: string; required?: boolean; /** Text to start the search box with when nothing is chosen. */ initialSearch?: string;
 }) {
   const id = useId();
   const chosen = parts.find(p => p.code === value);
-  const [search, setSearch] = useState(chosen ? `${chosen.code} · ${label(chosen)}` : "");
+  const [search, setSearch] = useState(chosen ? `${chosen.code} · ${label(chosen)}` : initialSearch ?? "");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const matches = useMemo(() => matchParts(parts, search), [parts, search]);

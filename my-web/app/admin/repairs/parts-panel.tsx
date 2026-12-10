@@ -8,25 +8,31 @@ import type { Finding } from "./findings";
 
 const timestamp = new Intl.DateTimeFormat("th-TH", {timeZone:"Asia/Bangkok", dateStyle:"short", timeStyle:"short"});
 type JobParts = NonNullable<Awaited<ReturnType<typeof readJobParts>>>;
-type Line = { id: number; code: string; quantity: string; key: string };
+type Line = { id: number; code: string; quantity: string; key: string; search?: string };
 
 const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(18)), n => n.toString(16).padStart(2,"0")).join("");
 let nextId = 1;
 const blankLine = (): Line => ({id: nextId++, code: "", quantity: "1", key: ""});
 
-/** The technician's stock parts not yet requested for this job, merged per part, as request lines. */
+/** One request line per technician finding not yet requested: stock parts come chosen; typed ones
+ * start as a search for the technician to pick the matching stock part. The same part is merged
+ * into one line, since a request may not name a part twice. */
 function suggestedLines(findings: Finding[], data: JobParts): Line[] {
   const requested = new Set(data.requests.filter(r => r.status !== "rejected").map(r => r.part_code));
-  const totals = new Map<string, number>();
-  for (const f of findings) if (f.part_code && !requested.has(f.part_code) && data.stock.some(item => item.code === f.part_code))
-    totals.set(f.part_code, (totals.get(f.part_code) ?? 0) + f.quantity);
-  return [...totals].map(([code, quantity]) => ({...blankLine(), code, quantity: String(quantity)}));
+  const lines: Line[] = [];
+  for (const f of findings) {
+    const inStock = f.part_code && data.stock.some(item => item.code === f.part_code);
+    if (inStock && requested.has(f.part_code!)) continue;
+    const same = inStock ? lines.find(line => line.code === f.part_code) : undefined;
+    if (same) same.quantity = String(Number(same.quantity) + f.quantity);
+    else lines.push({...blankLine(), code: inStock ? f.part_code! : "", search: inStock ? undefined : f.description, quantity: String(f.quantity)});
+  }
+  return lines;
 }
 
 export function PartsPanel({ job, data, canRequest, findings = [] }: { job: number; data: JobParts; canRequest: boolean; findings?: Finding[] }) {
   const suggested = suggestedLines(findings, data);
   const [lines, setLines] = useState<Line[]>(() => suggested.length ? suggested : [blankLine()]);
-  const typedOnly = findings.filter(f => !f.part_code);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const stockOf = (code: string) => data.stock.find(item => item.code === code);
@@ -62,8 +68,7 @@ export function PartsPanel({ job, data, canRequest, findings = [] }: { job: numb
     {canRequest && findings.length > 0 && <div className="info-note">
       <strong>อะไหล่ / สิ่งที่ต้องเปลี่ยน (จากช่างเทคนิค)</strong>
       <ul>{findings.map((f, i) => <li key={i}>{f.part_code ? `${f.part_code} · ` : ""}{f.description} — {f.quantity} ชิ้น</li>)}</ul>
-      {suggested.length > 0 && <small>เติมรายการที่มีในสต็อกลงในแบบฟอร์มด้านล่างให้แล้ว ตรวจจำนวนแล้วกดส่งได้เลย</small>}
-      {typedOnly.length > 0 && <small>{suggested.length > 0 ? " · " : ""}รายการที่พิมพ์เองไม่มีรหัสในสต็อก ต้องเลือกอะไหล่จากสต็อกเองหรือแจ้งฝ่ายจัดซื้อ</small>}
+      {suggested.length > 0 && <small>ใส่ทุกรายการลงในแบบฟอร์มด้านล่างให้แล้ว รายการที่ช่างพิมพ์เองให้คลิกช่องแล้วเลือกอะไหล่จากสต็อก</small>}
     </div>}
     {canRequest && (data.stock.length ? <form className="repair-form" onSubmit={submit}>
       <fieldset disabled={busy}>
@@ -73,7 +78,8 @@ export function PartsPanel({ job, data, canRequest, findings = [] }: { job: numb
             <div className="request-line-head"><strong>รายการที่ {index + 1}</strong>
               {lines.length > 1 && <button type="button" className="text-link" onClick={() => setLines(all => all.filter(l => l.id !== line.id))}>ลบรายการ</button>}
             </div>
-            <PartPicker parts={data.stock} value={line.code} onChange={p => update(line.id, {code: p?.code ?? ""})} />
+            <PartPicker parts={data.stock} value={line.code} initialSearch={line.search} onChange={p => update(line.id, {code: p?.code ?? ""})} />
+            {!part && line.search && <p className="repair-error">ยังไม่ได้เลือกอะไหล่จากสต็อก (ช่างพิมพ์ไว้ว่า “{line.search}”)</p>}
             {part && <p className="info-note" role="status"><strong>คงเหลือ {part.on_hand.toLocaleString("th-TH")} ชิ้น</strong>
               {part.updated_at && <> · ข้อมูล ณ {timestamp.format(new Date(part.updated_at))}</>}</p>}
             <label>จำนวนที่ขอ (ชิ้น)<input type="number" min="1" max="2147483647" step="1" required value={line.quantity}
