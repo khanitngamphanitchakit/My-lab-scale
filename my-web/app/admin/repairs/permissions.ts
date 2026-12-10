@@ -1,3 +1,4 @@
+import { analysisStatus } from "./findings";
 import { approvedStatus, cancelledStatus, chargedStatus, noChargeStatus, stageOf, workflow } from "./model";
 
 export const roleNames = {
@@ -103,9 +104,17 @@ export function canManageIntake(actor: Operator) {
 export function canEditQuotation(actor: Operator) {
   return hasAccess(actor, "editQuote");
 }
+/** Jobs still waiting for the technician's analysis. Nobody prices or assesses them until it is recorded. */
+export function needsAnalysis(status: string) {
+  return stageOf(status) === workflow[0] || status === waitingStatus(1) || status === "กำลังตรวจอาการ";
+}
+export function canAnalyse(actor: Operator, status: string) {
+  return hasAccess(actor,"updateJob") && stageOf(status) === workflow[1] && needsAnalysis(status) &&
+    availableStatuses(actor, status).includes(analysisStatus);
+}
 export function canAssessCharge(actor: Operator, current: string) {
   const statuses = availableStatuses(actor, current);
-  return current !== chargedStatus && statuses.includes(chargedStatus) && statuses.includes(noChargeStatus);
+  return !needsAnalysis(current) && current !== chargedStatus && statuses.includes(chargedStatus) && statuses.includes(noChargeStatus);
 }
 export function awaitsQuotationResponse(status: string) {
   return status === chargedStatus;
@@ -125,6 +134,8 @@ export function availableStatuses(actor: Operator, current: string) {
     turn = ["วิเคราะห์อาการแล้ว","รออนุมัติราคา","อนุมัติราคาแล้ว","ลูกค้ายกเลิกซ่อม"].includes(current) ? ["sales","technician"] : ["technician"];
   }
   let options = stage.options;
+  // Analysis comes first in every case: before it, the only status is the analysis itself.
+  if (stage === workflow[1] && needsAnalysis(current)) options = [analysisStatus];
   if (stage === workflow[2]) {
     const ordering = ["ขอจัดซื้ออะไหล่","รออะไหล่"].includes(current);
     options = options.filter(status => ["รออะไหล่","ได้รับอะไหล่แล้ว"].includes(status) === ordering);

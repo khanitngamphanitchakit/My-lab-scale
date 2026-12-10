@@ -13,8 +13,8 @@ import { IntakeEditor } from "./intake-editor";
 import { JobQueue, type RequestsMenu } from "./job-queue";
 import { CustomerReview } from "./customer-review";
 import { jobQuotation, readJob, readStockChoices, type RepairJob } from "./store";
-import { analysisStatus, latestFindings } from "./findings";
-import { availableStatuses } from "./permissions";
+import { latestFindings } from "./findings";
+import { canAnalyse, needsAnalysis } from "./permissions";
 import { Icon } from "../shell";
 import "./workspace.css";
 
@@ -85,12 +85,17 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const parts = !customerReview && !quotationMenu && !awaitingResponse ? await readJobParts(actor, id, job.status) : null;
     const requestAllowed = canRequestParts(actor, job.status, job.quotationStatus);
     // The technician records the analysis and the parts to replace; sales then prices them.
-    const analysing = !customerReview && hasAccess(actor,"updateJob") && current === workflow[1] &&
-      [waitingStatus(1), "กำลังตรวจอาการ", analysisStatus].includes(job.status) && availableStatuses(actor, job.status).includes(analysisStatus);
+    const preAnalysis = needsAnalysis(job.status);
+    const analysing = !customerReview && canAnalyse(actor, job.status);
 
     const analysisForm = analysing && <section className="surface form-card" id="analysis">
       <h2>วิเคราะห์อาการ</h2>
       <RepairForm key={latest.id} analysis stock={await readStockChoices()} actor={actor} job={id} latest={latest.id} status={job.status} />
+    </section>;
+    // Before the analysis there is no quotation yet: the technician's form, or a note for everyone else.
+    const beforeQuotation = analysisForm || <section className="surface" id="analysis">
+      <h2>รอช่างวิเคราะห์อาการ</h2>
+      <p className="surface-lead">ใบเสนอราคาจะเปิดให้ทำได้หลังช่างเทคนิคบันทึกผลวิเคราะห์และรายการอะไหล่ที่ต้องเปลี่ยน</p>
     </section>;
 
     const decision = canDecideQuotation(actor, job.status) ? <QuoteDecision step="customer" job={id} latest={latest.id} allowApprove={hasAccess(actor,"handoff")} />
@@ -119,8 +124,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
       </article>
 
       {quotationMenu || awaitingResponse ? <>
-        {analysisForm}
-        <QuotationPanel job={id} actor={actor} findings={findings} decision={decision} />
+        {preAnalysis ? beforeQuotation : <QuotationPanel job={id} actor={actor} findings={findings} decision={decision} />}
         {actor.owner && history}
       </> : partsMenu ? <>
         {parts && (requestAllowed || parts.requests.length > 0) &&
@@ -150,9 +154,8 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
             id: photo.id, label: `รูปที่ ${i + 1} · ${entries.find(entry => entry.id === photo.update_id)?.status ?? ""}`,
           }))} />
       </div> : <div className="job-layout">
-        <QuotationPanel job={id} actor={actor} findings={findings} decision={decision} />
+        {preAnalysis ? beforeQuotation : <QuotationPanel job={id} actor={actor} findings={findings} decision={decision} />}
         <div className="job-main">
-          {analysisForm}
           {current === workflow[partsStage] && canWork(actor, job.status) &&
             <section className="surface form-card">
               <h2>จัดการอะไหล่</h2>

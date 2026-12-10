@@ -129,7 +129,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
         <label>หมายเลขเครื่อง (ถ้ามี)<input name="serial" maxLength={100} /></label>
         <IntakeContactFields />
       </>}
-      {job > 0 && actor.owner && !lockStage && <label>ขั้นตอนงาน<select value={stageTitle} onChange={event => { setStageTitle(event.target.value); setChosen(""); }}>
+      {job > 0 && actor.owner && !lockStage && !analysis && <label>ขั้นตอนงาน<select value={stageTitle} onChange={event => { setStageTitle(event.target.value); setChosen(""); }}>
         {workflow.map((item, i) => <option key={item.title} value={item.title}>{i + 1}. {item.title}</option>)}
       </select></label>}
       <div className="stage-guide"><strong>{stage.role}</strong><p>{stage.activity}</p></div>
