@@ -296,3 +296,14 @@
 .start-repair p { margin: 0; }
 .start-repair .start-repair-button { min-width: 140px; }
 .start-repair .repair-error { flex-basis: 100%; }
+
+/* A part not in the stock list, added from the request form with its photo. */
+.new-part-open { justify-self: start; margin-top: .5rem; }
+.new-part { display: grid; gap: .75rem; margin: .75rem 0 0; padding: 1rem; border: 1px dashed var(--brand); border-radius: 10px; background: white; }
+.new-part legend { font-weight: 700; padding: 0 .4rem; }
+.new-part-grid { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.new-part-photo { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.new-part-photo img, .part-photo-link img { width: 120px; height: 120px; object-fit: cover; border-radius: 8px; border: 1px solid #d4ddd9; }
+.new-part-photo > span { display: grid; place-items: center; width: 120px; height: 120px; border-radius: 8px; border: 1px dashed #b8c9c1; color: #6b7c75; font-size: .85rem; }
+.part-photo-link { display: inline-block; margin-top: .5rem; }
+.part-photo-link img { width: 80px; height: 80px; }

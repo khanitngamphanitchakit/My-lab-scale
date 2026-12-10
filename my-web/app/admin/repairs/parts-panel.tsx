@@ -5,10 +5,11 @@ import { submitPartRequest } from "./actions";
 import type { readJobParts } from "./parts-store";
 import { PartPicker } from "../stock/pickers";
 import type { Finding } from "./findings";
+import { NewPartForm, type AddedPart } from "./new-part";
 
 const timestamp = new Intl.DateTimeFormat("th-TH", {timeZone:"Asia/Bangkok", dateStyle:"short", timeStyle:"short"});
 type JobParts = NonNullable<Awaited<ReturnType<typeof readJobParts>>>;
-type Line = { id: number; code: string; quantity: string; key: string; search?: string };
+type Line = { id: number; code: string; quantity: string; key: string; search?: string; picker?: number };
 
 const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(18)), n => n.toString(16).padStart(2,"0")).join("");
 let nextId = 1;
@@ -35,7 +36,10 @@ export function PartsPanel({ job, data, canRequest, findings = [] }: { job: numb
   const [lines, setLines] = useState<Line[]>(() => suggested.length ? suggested : [blankLine()]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const stockOf = (code: string) => data.stock.find(item => item.code === code);
+  const [added, setAdded] = useState<AddedPart[]>([]);
+  const stock = [...data.stock.filter(item => !added.some(a => a.code === item.code)), ...added];
+  const photos = new Set([...data.photos, ...added.map(a => a.code)]);
+  const stockOf = (code: string) => stock.find(item => item.code === code);
   const ready = lines.every(line => stockOf(line.code) && Number(line.quantity) >= 1);
   const chosen = lines.map(l => l.code).filter(Boolean);
   const duplicate = new Set(chosen).size !== chosen.length;
@@ -78,8 +82,15 @@ export function PartsPanel({ job, data, canRequest, findings = [] }: { job: numb
             <div className="request-line-head"><strong>รายการที่ {index + 1}</strong>
               {lines.length > 1 && <button type="button" className="text-link" onClick={() => setLines(all => all.filter(l => l.id !== line.id))}>ลบรายการ</button>}
             </div>
-            <PartPicker parts={data.stock} value={line.code} initialSearch={line.search} onChange={p => update(line.id, {code: p?.code ?? ""})} />
-            {!part && line.search && <p className="repair-error">ยังไม่ได้เลือกอะไหล่จากสต็อก (ช่างพิมพ์ไว้ว่า “{line.search}”) ถ้าไม่มีในสต็อกให้กดลบรายการนี้</p>}
+            <PartPicker key={line.picker ?? 0} parts={stock} value={line.code} initialSearch={line.search} onChange={p => update(line.id, {code: p?.code ?? ""})} />
+            {!part && line.search && <p className="repair-error">ยังไม่ได้เลือกอะไหล่จากสต็อก (ช่างพิมพ์ไว้ว่า “{line.search}”) ถ้าไม่มีในระบบให้กดเพิ่มอะไหล่ใหม่ด้านล่าง</p>}
+            {!part && <NewPartForm job={job} initialName={line.search ?? ""} onAdded={p => {
+              setAdded(all => [...all, p]);
+              update(line.id, {code: p.code, picker: (line.picker ?? 0) + 1});
+            }} />}
+            {part && photos.has(part.code) && <a className="part-photo-link" href={`/admin/photos?part=${encodeURIComponent(part.code)}`} target="_blank" rel="noreferrer">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/admin/photos?part=${encodeURIComponent(part.code)}`} alt={`รูปอะไหล่ ${part.code}`} /></a>}
             {part && <p className="info-note" role="status"><strong>คงเหลือ {part.on_hand.toLocaleString("th-TH")} ชิ้น</strong>
               {part.updated_at && <> · ข้อมูล ณ {timestamp.format(new Date(part.updated_at))}</>}</p>}
             <label>จำนวนที่ขอ (ชิ้น)<input type="number" min="1" max="2147483647" step="1" required value={line.quantity}
