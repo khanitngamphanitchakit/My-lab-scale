@@ -28,7 +28,7 @@ export function operatorName(actor: Operator) {
 }
 
 export function canRequestParts(actor: Operator, status: string, quotationStatus: string | null) {
-  return quotationStatus === approvedStatus && status !== "ปิดงานแล้ว" &&
+  return (quotationStatus ?? status) === approvedStatus && status !== "ปิดงานแล้ว" &&
     (actor.owner || actor.roles.includes("technician")) && hasAccess(actor, "updateJob") && canOpenJob(actor, status);
 }
 
