@@ -7,6 +7,7 @@ import { awaitsQuotationResponse, canAnalyse, needsAnalysis, canAssessCharge, ca
 import { approvedStatus, cancelledStatus, jobNumber, noChargeStatus, stageOf, workflow } from "./model";
 import type { RepairJob } from "./store";
 import { DeleteJobForm } from "./intake-editor";
+import { analysisStatus } from "./findings";
 import { QuoteDecision } from "./quote-decision";
 
 const date = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium" });
@@ -49,7 +50,8 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
   const personal = filter === "mine" && !actor.owner;
   const awaitingResponse = filter === "billing";
   const partsQueue = filter === "parts";
-  const documentQueue = awaitingResponse || filter === "quotation" || partsQueue;
+  const analysisQueue = filter === "analysis";
+  const documentQueue = awaitingResponse || filter === "quotation" || partsQueue || analysisQueue;
   const menuRoles = jobMenuRoles(actor);
   const editable = !awaitingResponse && !partsQueue && hasAccess(actor,"editIntake"), deletable = !awaitingResponse && !partsQueue && hasAccess(actor,"deleteJob");
   const showQuoteActions = documentQueue ||
@@ -66,8 +68,9 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
   const forItem = (job: RepairJob, duty: typeof menu[number]) => stageOf(job.status) === workflow[duty.stage] &&
     (!duty.role || matchesQueue({ ...actor, roles: [duty.role] }, job.status, "mine"));
   const term = query.trim().toLowerCase();
+  // Jobs the technician has analysed are the ones sales can price now.
   const queue = filter === "quotation"
-    ? [...jobs.filter(isNewIntake), ...jobs.filter(job => !isNewIntake(job))]
+    ? [...jobs.filter(job => job.status === analysisStatus), ...jobs.filter(job => job.status !== analysisStatus)]
     : partsQueue ? jobs.filter(job => canRequestParts(actor, job.status, job.quotationStatus))
     : jobs;
   const visible = queue.filter(job => (!item || forItem(job, item)) &&
@@ -102,10 +105,11 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
           <td><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>
           {actions && <td><div className="page-actions queue-actions">
             {partsQueue && <Link className="ghost-button" href={`/admin?job=${job.id}&queue=parts#part-request`}>ขอเบิกอะไหล่</Link>}
-            {!partsQueue && showQuoteActions && !awaitingResponse && needsAnalysis(job.status)
+            {analysisQueue && <Link className="ghost-button" href={`/admin?job=${job.id}&queue=analysis#analysis`}>วิเคราะห์อาการ</Link>}
+            {!partsQueue && !analysisQueue && showQuoteActions && !awaitingResponse && needsAnalysis(job.status)
               ? (canAnalyse(actor, job.status) ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}#analysis`}>วิเคราะห์อาการ</Link>
                 : <span className="queue-note">รอช่างวิเคราะห์อาการ</span>)
-              : !partsQueue && showQuoteActions && (canDecideQuotation(actor, job.status)
+              : !partsQueue && !analysisQueue && showQuoteActions && (canDecideQuotation(actor, job.status)
               ? <QuoteDecision compact step="customer" job={job.id} latest={job.latest} allowApprove={hasAccess(actor,"handoff")} />
               : !awaitingResponse && canEditQuotation(actor) && hasAccess(actor, "updateJob") && canAssessCharge({...actor, roles: menuRoles}, job.status)
                 ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}`}>ออกใบเสนอราคา</Link>

@@ -127,7 +127,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
       {quotationMenu || awaitingResponse ? <>
         {preAnalysis ? beforeQuotation : <QuotationPanel job={id} actor={actor} findings={findings} decision={decision} />}
         {actor.owner && history}
-      </> : partsMenu ? <>
+      </> : analysisMenu && preAnalysis ? beforeQuotation : partsMenu ? <>
         {parts && (requestAllowed || parts.requests.length > 0) &&
           <PartsPanel key={job.id} job={job.id} data={parts} canRequest={requestAllowed} />}
         <QuotationPanel job={id} actor={actor} readOnly />
