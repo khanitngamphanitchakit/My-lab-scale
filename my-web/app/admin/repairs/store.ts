@@ -6,6 +6,7 @@ import { calculateQuote, emptyLine, newQuotation, type Quotation, type QuoteVers
 import { canDecideQuotation, canEditQuotation, canOpenJob, hasAccess, operatorName } from "./permissions";
 import { refreshOperator } from "../accounts/staff";
 import type { AppDatabase, AppTransaction } from "../../../lib/postgres.mjs";
+import { analysisStatus, type Finding, type SavedFinding, type StockChoice } from "./findings";
 
 async function upgradeSqliteParts(db: AppDatabase) {
   const tx = await db.transaction("write");
@@ -113,6 +114,11 @@ export async function repairDatabase() {
       stock_at_request integer not null check (stock_at_request >= 0), requested_by text not null, requested_at text not null
     )`,
     `create index if not exists part_requests_job on part_requests(job_id, requested_at)`,
+    `CREATE TABLE IF NOT EXISTS repair_findings (
+      update_id INTEGER NOT NULL REFERENCES repair_updates(id), position INTEGER NOT NULL CHECK (position >= 0),
+      job_id INTEGER NOT NULL REFERENCES repair_jobs(id), part_code TEXT, description TEXT NOT NULL,
+      quantity INTEGER NOT NULL CHECK (quantity > 0), PRIMARY KEY (update_id, position))`,
+    `CREATE INDEX IF NOT EXISTS repair_findings_job ON repair_findings(job_id, update_id)`,
   ], "write").then(() => upgradeSqliteParts(db)).catch(error => { initialization = undefined; throw error; });
   await initialization;
   return db;
@@ -189,13 +195,35 @@ export async function readJob(id: number) {
            JOIN repair_customer_updates c ON c.id=p.revision WHERE c.job_id=? ORDER BY p.photo_id`, args: [id]},
   ], "read");
   if (!jobs.rows.length) return null;
+  const findings = await readFindings(db, id);
   const revisions = customerUpdates.rows.map(row => ({
     ...row, photoIds: pictures.rows.filter(picture => picture.revision === row.id).map(picture => Number(picture.photo_id))
   })) as unknown as CustomerUpdate[];
   const saved = quotations.rows[0];
   const quotation: QuoteVersion | null = saved ? {version:Number(saved.version), quote:JSON.parse(String(saved.contents))} : null;
   return { quotation, job: {...jobs.rows[0]} as unknown as RepairJob, entries: entries.rows as unknown as Entry[],
-    photos: photos.rows as unknown as Photo[], revisions };
+    photos: photos.rows as unknown as Photo[], revisions, findings };
+}
+
+// Read on its own so a database without the repair_findings table still opens jobs.
+async function readFindings(db: AppDatabase, job: number): Promise<SavedFinding[]> {
+  try {
+    const {rows} = await db.execute({sql:`SELECT update_id,position,part_code,description,quantity FROM repair_findings
+      WHERE job_id=? ORDER BY update_id,position`, args:[job]});
+    return rows.map(row => ({update_id:Number(row.update_id), position:Number(row.position),
+      part_code:row.part_code == null ? null : String(row.part_code), description:String(row.description), quantity:Number(row.quantity)}));
+  } catch (error) {
+    console.error("repair_findings is not readable; apply migration 20261210120000_repair_findings.sql", error);
+    return [];
+  }
+}
+
+/** Parts the technician can pick when listing what must be replaced. */
+export async function readStockChoices(): Promise<StockChoice[]> {
+  try {
+    const {rows} = await (await repairDatabase()).execute("SELECT code,name,brand,model,on_hand FROM part_stock ORDER BY name,code");
+    return rows.map(row => ({code:String(row.code), name:String(row.name), brand:String(row.brand ?? ""), model:String(row.model ?? ""), on_hand:Number(row.on_hand)}));
+  } catch { return []; }
 }
 
 type ReviewInput = Pick<CustomerUpdate, "state" | "status" | "message" | "next_step" | "next_date" | "photoIds">;
@@ -252,7 +280,8 @@ export async function readPhoto(id: number, actor: Operator) {
 
 type RepairInput = { job: number; latest: number; customer: string; equipment: string; serial: string;
   status: string; note: string; key: string; photos: Buffer[]; kind: string; reference: string; estimateSatang?: number | null;
-  quotation?: QuoteVersion | null; decisionVersion?: number; contact?: Pick<Quotation,"recipient"|"department"|"address"|"phone"|"email"> };
+  quotation?: QuoteVersion | null; decisionVersion?: number; contact?: Pick<Quotation,"recipient"|"department"|"address"|"phone"|"email">;
+  findings?: Finding[] };
 
 async function writeQuote(tx: AppTransaction, job: number, {version, quote}: QuoteVersion, author: string) {
   if (version === 0) {
@@ -352,6 +381,8 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
       if (!hasAccess(actor,"rollback") || !current || handoff || !input.note.trim() ||
           !correctionTargets(current).includes(input.status)) return "forbidden";
     } else if (!allowedChange(actor,current,input.status) || (handoff && !nextStage)) return "forbidden";
+    // Parts to replace belong only to the technician's analysis.
+    if (input.findings?.length && (correction || !current || input.status !== analysisStatus)) return "forbidden";
     if (!jobId) {
       const result = await tx.execute({sql: "INSERT INTO repair_jobs(customer,equipment,serial) VALUES (?,?,?) RETURNING id",
         args: [input.customer, input.equipment, input.serial]});
@@ -392,6 +423,12 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     }
     for (const image of input.photos) {
       await tx.execute({sql: "INSERT INTO repair_photos(update_id,image) VALUES (?,?)", args: [entryId,image]});
+    }
+    if (input.findings?.length) {
+      for (const [position, item] of input.findings.entries()) {
+        await tx.execute({sql:`INSERT INTO repair_findings(update_id,position,job_id,part_code,description,quantity) VALUES (?,?,?,?,?,?)`,
+          args:[entryId, position, jobId, item.part_code, item.description, item.quantity]});
+      }
     }
     if (sendNext || cancelled || noCharge || nextStage === 1) {
       const handoffNote = nextStage === 1 ? "ส่งงานให้ช่างเทคนิคตรวจอาการ"

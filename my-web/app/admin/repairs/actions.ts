@@ -9,6 +9,7 @@ import { changeIntake, jobQuotation, readJob, saveRepair, saveCustomerReview, sa
 import { calculateQuote, parseQuotation } from "./quotation";
 import { canDecideQuotation, canOpenJob } from "./permissions";
 import { requestParts, type PartRequestLine } from "./parts-store";
+import { parseFindings } from "./findings";
 
 export async function submitPartRequest(job: number, lines: PartRequestLine[]) {
   const actor = await currentOperator();
@@ -103,6 +104,8 @@ export async function recordRepair(form: FormData) {
   if (decisionVersion !== undefined && (!Number.isSafeInteger(decisionVersion) || decisionVersion < 0)) return {error:"กรุณาเปิดใบเสนอราคาอีกครั้ง"};
   const quotation = rawQuote ? parseQuotation(rawQuote) : null;
   if (rawQuote && !quotation) return {error:"กรุณาตรวจข้อมูลในใบเสนอราคาก่อนบันทึก"};
+  const findings = parseFindings(field("findings"));
+  if (!findings) return {error:"กรุณาตรวจรายการอะไหล่ที่ต้องเปลี่ยน (ชื่อไม่เกิน 300 ตัวอักษร จำนวนเป็นเลขเต็มตั้งแต่ 1)"};
   const contact = {recipient:field("recipient"),department:field("department"),address:field("address"),phone:field("phone"),email:field("email")};
   if (Object.values(contact).some(value => value.length > 3000)) return {error:"ข้อมูลติดต่อลูกค้ายาวเกินไป"};
   const amount = field("estimateAmount");
@@ -138,7 +141,7 @@ export async function recordRepair(form: FormData) {
       return { error: "อ่านรูปภาพไม่ได้ กรุณาเลือกรูปอีกครั้ง" };
     }
   }
-  const id = await saveRepair({ job, latest, customer, equipment, serial, status, note, key, photos, kind, reference, estimateSatang, quotation, decisionVersion, contact },actor,field("handoff") === "on",field("correction") === "1");
+  const id = await saveRepair({ job, latest, customer, equipment, serial, status, note, key, photos, kind, reference, estimateSatang, quotation, decisionVersion, contact, findings },actor,field("handoff") === "on",field("correction") === "1");
   if (id === "forbidden") return {error:"บัญชีนี้ไม่มีสิทธิ์บันทึกสถานะหรือส่งต่อใบงานในขั้นตอนนี้"};
   if (!id) return { error: "ใบงานนี้มีการอัปเดตจากอีกหน้าต่าง กรุณาโหลดข้อมูลล่าสุดก่อนบันทึก" };
   revalidatePath("/admin");
