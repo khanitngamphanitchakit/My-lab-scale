@@ -29,6 +29,7 @@ function quoteState(status: string) {
   if (status === cancelledStatus) return "ลูกค้ายกเลิกแล้ว";
   if (status === noChargeStatus) return "ไม่มีค่าใช้จ่าย";
   if (status === approvedStatus) return "ลูกค้ายืนยันแล้ว";
+  if (status === analysisStatus) return "รอประเมินราคา";
   if (index > 1) return "ผ่านขั้นเสนอราคาแล้ว";
   return "ยังไม่ถึงขั้นเสนอราคา";
 }
@@ -107,7 +108,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
                 : <span className="queue-note">รอช่างวิเคราะห์อาการ</span>)
               : !partsQueue && !analysisQueue && showQuoteActions && (canDecideQuotation(actor, job.status)
               ? <QuoteDecision compact step="customer" job={job.id} latest={job.latest} allowApprove={hasAccess(actor,"handoff")} />
-              : !awaitingResponse && canEditQuotation(actor) && hasAccess(actor, "updateJob") && canAssessCharge({...actor, roles: menuRoles}, job.status)
+              : !awaitingResponse && canEditQuotation(actor) && hasAccess(actor, "updateJob") && canAssessCharge(actor, job.status)
                 ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}`}>ออกใบเสนอราคา</Link>
               : <span className="queue-note">{quoteState(job.status)}</span>)}
             {editable && <Link className="ghost-button queue-icon-button" title="แก้ไขใบงาน" aria-label={`แก้ไขใบงาน ${jobNumber(job.id)}`} href={`/admin?job=${job.id}&view=editJob#intake-editor`}>

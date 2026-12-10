@@ -100,7 +100,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     </section>;
 
     const decision = canDecideQuotation(actor, job.status) ? <QuoteDecision step="customer" job={id} latest={latest.id} allowApprove={hasAccess(actor,"handoff")} />
-      : canAssessCharge(actor, job.status) ? <QuoteDecision step="assess" job={id} latest={latest.id} /> : undefined;
+      : canAssessCharge(actor, job.status) ? <QuoteDecision step="assess" job={id} latest={latest.id} allowCharge={canEditQuotation(actor)} /> : undefined;
 
     return <QuotationProvider key={id} initial={quotation} defaultAuthor={canEditQuotation(actor) ? operatorName(actor) : ""}><section className="repair-work">
       {quotationMenu || awaitingResponse || partsMenu || analysisMenu ? <PageHead title={awaitingResponse ? "รอตอบรับ" : partsMenu ? "ขอเบิกอะไหล่" : analysisMenu ? "วิเคราะห์อาการ" : "ออกใบเสนอราคา"} lead={`เลข Job ${jobNumber(id)}`} back={false}>
