@@ -37,7 +37,7 @@ export function AdminShell({ actor, jobs, section, children }: {
         {hasAccess(actor,"stock") && <Link href="/admin?view=stock" aria-current={section === "stock" ? "page" : undefined}>สต็อกอะไหล่</Link>}
         {canViewOverview(actor) && <Link href="/admin?view=overview" aria-current={section === "overview" ? "page" : undefined}>ภาพรวมงานซ่อม</Link>}
         {queues.filter(({ id }) => hasAccess(actor,id)).map(({ id, label }) => <Link key={id} href={`/admin?queue=${id}`} aria-current={id === section ? "page" : undefined}>
-          <span>{id === "all" && canManageIntake(actor) ? "จัดการใบงานทั้งหมด" : label}</span><span>{jobs.filter(job => matchesQueue(actor, job.status, id)).length}</span>
+          <span>{id === "all" && canManageIntake(actor) ? "จัดการใบงานทั้งหมด" : label}</span><span>{jobs.filter(job => matchesQueue(actor, job.status, id, job.quotationStatus)).length}</span>
         </Link>)}
       </nav>
       <nav aria-label="บัญชี">

@@ -84,7 +84,7 @@ export function correctionTargets(current: string) {
 
 const rights: Record<string, Role[]> = {
   "รับเครื่องแล้ว": ["cs", "technician"],
-  "กำลังตรวจอาการ": ["technician"], "วิเคราะห์อาการแล้ว": ["technician"], "ประเมินเสร็จ ไม่มีค่าใช้จ่าย": ["sales","technician"], "รออนุมัติราคา": ["sales","technician"], "อนุมัติราคาแล้ว": ["sales","technician"], "ลูกค้ายกเลิกซ่อม": ["sales","technician"],
+  "กำลังตรวจอาการ": ["technician"], "วิเคราะห์อาการแล้ว": ["technician"], "ประเมินเสร็จ ไม่มีค่าใช้จ่าย": ["sales","technician"], "รออนุมัติราคา": ["sales","technician"], [approvedStatus]: ["sales"], [cancelledStatus]: ["sales"],
   "ตรวจสต็อก": ["purchasing"], "ขอจัดซื้ออะไหล่": ["purchasing"], "รออะไหล่": ["purchasing"], "ได้รับอะไหล่แล้ว": ["purchasing"], "เบิกอะไหล่แล้ว": ["purchasing"],
   "กำลังซ่อม": ["technician"], "กำลังสอบเทียบ": ["technician"], "ทดสอบหลังซ่อม": ["technician"],
   "ผ่าน QC": ["technician"], "ส่งกลับแก้ไข": ["technician"], "พร้อมส่งคืน": ["cs"], "นัดส่งมอบแล้ว": ["cs"],
@@ -109,7 +109,15 @@ export function canEditQuotation(actor: Operator) {
   return hasAccess(actor, "editQuote");
 }
 export function canPreviewQuotation(actor: Operator) {
-  return actor.owner || actor.roles.includes("sales") || !actor.roles.includes("technician");
+  return !tracksQuotationResponses(actor);
+}
+export function tracksQuotationResponses(actor: Operator) {
+  return !actor.owner && actor.roles.includes("technician") && !actor.roles.includes("sales");
+}
+export function quotationResponseLabel(status: string, quotationStatus: string | null) {
+  if (status === chargedStatus) return "รอตอบรับ";
+  if ((quotationStatus ?? status) === approvedStatus) return "ได้รับการยืนยันแล้ว";
+  return null;
 }
 /** Jobs still waiting for the technician's analysis. Nobody prices or assesses them until it is recorded. */
 export function needsAnalysis(status: string) {
@@ -136,8 +144,8 @@ export function availableStatuses(actor: Operator, current: string) {
   if (actor.owner) return stage.options;
   let turn: Role[] = actor.roles;
   if (stage === workflow[1]) {
-    // The technician analyses first. Once "วิเคราะห์อาการแล้ว" is recorded, sales (or the technician)
-    // assesses the cost (free / warranty / charged) and records the customer's answer.
+    // Once a quotation is pending, technicians can only track the customer's response.
+    if (current === chargedStatus && tracksQuotationResponses(actor)) return [];
     turn = ["วิเคราะห์อาการแล้ว","รออนุมัติราคา","อนุมัติราคาแล้ว","ลูกค้ายกเลิกซ่อม"].includes(current) ? ["sales","technician"] : ["technician"];
   }
   let options = stage.options;
@@ -161,7 +169,7 @@ export function canWork(actor: Operator, current: string) {
 }
 
 export function canRecordEstimate(actor: Operator, current: string, target: string) {
-  if (stageOf(target) === workflow[0] || ["ผ่าน QC","ส่งกลับแก้ไข"].includes(target) || !rights[target]?.includes("technician")) return false;
+  if (stageOf(target) === workflow[0] || ["ผ่าน QC","ส่งกลับแก้ไข"].includes(target) || !rights[target]?.some(role => role === "technician" || role === "sales")) return false;
   if (!actor.owner && ["ทดสอบหลังซ่อม","ผ่าน QC"].includes(current)) return false;
   if (actor.owner) return true;
   const roles = actor.roles.filter(role => role === "technician" || role === "sales");
@@ -172,13 +180,14 @@ export const invoicedStatus = "ออกใบแจ้งหนี้แล้�
 
 export type QueueFilter = "mine" | "all" | "analysis" | "quotation" | "parts" | "billing" | "closed";
 
-export function matchesQueue(actor: Operator, status: string, filter: QueueFilter) {
+export function matchesQueue(actor: Operator, status: string, filter: QueueFilter, quotationStatus: string | null = null) {
   switch (filter) {
-    case "mine": return status !== "ปิดงานแล้ว" && (actor.owner || availableStatuses({...actor, roles: jobMenuRoles(actor)},status).length > 0);
+    case "mine": return status !== "ปิดงานแล้ว" && (actor.owner || canDecideQuotation(actor, status) || availableStatuses({...actor, roles: jobMenuRoles(actor)},status).length > 0);
     case "analysis": return canAnalyse(actor, status);
     case "quotation": return hasAccess(actor, "quotation");
     case "parts": return hasAccess(actor, "parts");
-    case "billing": return hasAccess(actor, "billing") && awaitsQuotationResponse(status);
+    case "billing": return hasAccess(actor, "billing") && (tracksQuotationResponses(actor)
+      ? quotationResponseLabel(status, quotationStatus) !== null : awaitsQuotationResponse(status));
     case "closed": return status === "ปิดงานแล้ว";
     case "all": return true;
   }

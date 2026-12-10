@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { awaitsQuotationResponse, canAnalyse, needsAnalysis, canAssessCharge, canDecideQuotation, canEditQuotation, canRequestParts, canSet, hasAccess, jobMenuRoles, matchesQueue, type Operator, type QueueFilter, type Role } from "./permissions";
+import { awaitsQuotationResponse, canAnalyse, needsAnalysis, canAssessCharge, canDecideQuotation, canEditQuotation, canRequestParts, canSet, hasAccess, jobMenuRoles, matchesQueue, quotationResponseLabel, tracksQuotationResponses, type Operator, type QueueFilter, type Role } from "./permissions";
 import { approvedStatus, cancelledStatus, jobNumber, noChargeStatus, stageOf, workflow } from "./model";
 import type { RepairJob } from "./store";
 import { DeleteJobForm } from "./intake-editor";
@@ -46,6 +46,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
   const [query, setQuery] = useState("");
   const personal = filter === "mine" && !actor.owner;
   const awaitingResponse = filter === "billing";
+  const statusOnly = awaitingResponse && tracksQuotationResponses(actor);
   const partsQueue = filter === "parts";
   const analysisQueue = filter === "analysis";
   const documentQueue = awaitingResponse || filter === "quotation" || partsQueue || analysisQueue;
@@ -53,7 +54,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
   const editable = !awaitingResponse && !partsQueue && !analysisQueue && hasAccess(actor,"editIntake"), deletable = !awaitingResponse && !partsQueue && !analysisQueue && hasAccess(actor,"deleteJob");
   const showQuoteActions = documentQueue ||
     (menuRoles.includes("technician") && (filter === "mine" || filter === "all"));
-  const actions = manage || editable || deletable || showQuoteActions || (actor.owner && !documentQueue);
+  const actions = !statusOnly && (manage || editable || deletable || showQuoteActions || (actor.owner && !documentQueue));
   const canOpen = canSet(actor, "รับเครื่องแล้ว");
   const menu = personal ? [
     ...(canOpen ? [{ stage: 0, label: "รับแจ้งและตรวจรับเครื่อง", role: undefined }] : []),
@@ -91,14 +92,16 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
         <div><strong>{stage.role}</strong><p>{stage.activity}</p></div>
         <p><b>เอกสาร / ระบบ</b> {stage.records.join(" · ")}</p>
       </div>}
-      <div className="queue-toolbar"><h2>{awaitingResponse ? "ใบเสนอราคารอตอบรับ" : item?.label ?? "ใบงานทั้งหมด"} <small>{visible.length}</small></h2>
+      <div className="queue-toolbar"><h2>{statusOnly ? "สถานะการตอบรับใบเสนอราคา" : awaitingResponse ? "ใบเสนอราคารอตอบรับ" : item?.label ?? "ใบงานทั้งหมด"} <small>{visible.length}</small></h2>
         <input type="search" aria-label="ค้นหาใบงาน" placeholder="ค้นหาเลขงาน ลูกค้า รุ่น หรือ S/N" value={query} onChange={event => setQuery(event.target.value)} />
       </div>
       {visible.length ? <div className="queue-table"><table>
-        <thead><tr><th>ใบงาน / เครื่องมือ</th><th>ลูกค้า</th><th>สถานะล่าสุด</th><th>อัปเดต</th>{actions && <th>จัดการ</th>}</tr></thead>
-        <tbody>{visible.map(job => <tr key={job.id}>
-          <td><Link href={`/admin?job=${job.id}${partsQueue ? "&queue=parts#part-request" : documentQueue ? "&queue=" + filter : ""}`}><span className="job-number">{jobNumber(job.id)}</span><strong>{job.equipment}</strong></Link></td>
-          <td>{job.customer}</td><td><span className="repair-status">{job.status}</span></td>
+        <thead><tr><th>ใบงาน / เครื่องมือ</th><th>ลูกค้า</th><th>{statusOnly ? "สถานะการตอบรับ" : "สถานะล่าสุด"}</th><th>อัปเดต</th>{actions && <th>จัดการ</th>}</tr></thead>
+        <tbody>{visible.map(job => {
+          const jobLabel = <><span className="job-number">{jobNumber(job.id)}</span><strong>{job.equipment}</strong></>;
+          return <tr key={job.id}>
+          <td>{statusOnly ? jobLabel : <Link href={`/admin?job=${job.id}${partsQueue ? "&queue=parts#part-request" : documentQueue ? "&queue=" + filter : ""}`}>{jobLabel}</Link>}</td>
+          <td>{job.customer}</td><td><span className="repair-status">{statusOnly ? quotationResponseLabel(job.status, job.quotationStatus) : job.status}</span></td>
           <td><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>
           {actions && <td><div className="page-actions queue-actions">
             {partsQueue && <Link className="ghost-button" href={`/admin?job=${job.id}&queue=parts#part-request`}>ขอเบิกอะไหล่</Link>}
@@ -118,9 +121,9 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
             </Link>}
             {deletable && <DeleteJobForm job={job} />}
           </div></td>}
-        </tr>)}</tbody>
+        </tr>; })}</tbody>
       </table></div> : <div className="queue-empty">
-        <h3>{term ? "ไม่พบใบงานที่ค้นหา" : awaitingResponse ? "ไม่มีใบเสนอราคารอตอบรับ" : partsQueue ? "ยังไม่มีใบงานที่รอขอเบิกอะไหล่" : stage ? "ยังไม่มีใบงานในขั้นตอนนี้" : "ยังไม่มีใบงานซ่อม"}</h3>
+        <h3>{term ? "ไม่พบใบงานที่ค้นหา" : statusOnly ? "ยังไม่มีใบเสนอราคาที่รอตอบรับหรือได้รับการยืนยัน" : awaitingResponse ? "ไม่มีใบเสนอราคารอตอบรับ" : partsQueue ? "ยังไม่มีใบงานที่รอขอเบิกอะไหล่" : stage ? "ยังไม่มีใบงานในขั้นตอนนี้" : "ยังไม่มีใบงานซ่อม"}</h3>
         {term ? <button className="repair-link" onClick={() => setQuery("")}>ล้างคำค้นหา</button>
           : !documentQueue && canOpen && (!stage || stage === workflow[0]) && <Link className="repair-link" href="/admin?job=new">เปิดใบงานซ่อมใหม่</Link>}
       </div>}
