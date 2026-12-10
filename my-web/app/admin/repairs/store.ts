@@ -71,6 +71,9 @@ async function upgradeSqliteParts(db: AppDatabase) {
       status TEXT NOT NULL DEFAULT 'ordered' CHECK (status IN ('ordered','received','cancelled')),
       closed_by TEXT, closed_at TEXT, PRIMARY KEY (po_id, position))`);
     await tx.execute("CREATE INDEX IF NOT EXISTS purchase_order_lines_open ON purchase_order_lines(status, part_code)");
+    await tx.execute(`CREATE TABLE IF NOT EXISTS part_photos (
+      part_code TEXT PRIMARY KEY REFERENCES part_stock(code) ON UPDATE CASCADE, image BLOB NOT NULL,
+      taken_by TEXT NOT NULL, taken_at TEXT NOT NULL)`);
     await tx.commit();
   } finally { await tx.close(); }
 }

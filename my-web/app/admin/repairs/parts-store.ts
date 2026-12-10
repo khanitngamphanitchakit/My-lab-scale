@@ -3,7 +3,9 @@ import { refreshOperator } from "../accounts/staff";
 import type { AppTransaction } from "../../../lib/postgres.mjs";
 import { canOpenJob, canRequestParts, waitingStatus, type Operator } from "./permissions";
 import { jobSummaryQuery, repairDatabase } from "./store";
-import { partsStage, workflow } from "./model";
+import { jobNumber, partsStage, workflow } from "./model";
+import { hasAccess, operatorName } from "./permissions";
+import { nextPartCode } from "../stock/store";
 
 export async function readJobParts(actor: Operator, job: number, status: string) {
   if (!canOpenJob(actor, status) || !(actor.owner || actor.roles.some(r => r === "technician" || r === "purchasing"))) return null;
@@ -17,7 +19,9 @@ export async function readJobParts(actor: Operator, job: number, status: string)
   ], "read");
   const ordered = new Map<string, string>();
   for (const row of orders.rows) if (!ordered.has(String(row.part_code))) ordered.set(String(row.part_code), String(row.number));
+  const photos = await photographedParts();
   return {
+    photos,
     stock: stock.rows.map(row => ({code:String(row.code), name:[row.name,row.brand,row.model].filter(Boolean).join(" · "), on_hand:Number(row.on_hand), updated_at:row.updated_at == null ? null : String(row.updated_at)})),
     requests: requests.rows.map(row => ({
       request_key:String(row.request_key), part_code:String(row.part_code), part_name:String(row.part_name),
@@ -110,4 +114,49 @@ export async function returnJobWhenPartsIssued(tx: AppTransaction, actor: Operat
   if (pending > 0 || issued < 1) return;
   await addStatus(tx, actor, job, `parts-issued:${current.id}`, "เบิกอะไหล่แล้ว", `ฝ่ายจัดซื้อเบิกอะไหล่ครบตามคำขอแล้ว (${issued} รายการ)`);
   await addStatus(tx, actor, job, `parts-issued:${current.id}:next`, waitingStatus(partsStage + 1), "ส่งงานให้ช่างเทคนิค กด “เริ่มซ่อม” เมื่อเริ่มงาน");
+}
+
+/** Codes of parts that have a photo; empty until the part_photos table exists. */
+async function photographedParts(): Promise<string[]> {
+  try {
+    const {rows} = await (await repairDatabase()).execute("SELECT part_code FROM part_photos");
+    return rows.map(row => String(row.part_code));
+  } catch { return []; }
+}
+
+export type NewPartFields = { name: string; brand: string; model: string };
+
+/**
+ * A technician asks for a part the stock list does not have yet: it is added with no stock and its photo,
+ * so purchasing can see what to buy. The request itself is sent with the rest of the form.
+ */
+export async function addRequestedPart(actor: Operator, job: number, fields: NewPartFields, image: Buffer) {
+  const tx = await (await repairDatabase()).transaction("write");
+  try {
+    const active = await refreshOperator(tx, actor);
+    const current = (await tx.execute(jobSummaryQuery(job))).rows[0];
+    if (!active || !current || !canRequestParts(active, String(current.status), typeof current.quotationStatus === "string" ? current.quotationStatus : null)) {
+      return "เพิ่มอะไหล่ได้เฉพาะใบงานที่ขอเบิกได้และบัญชีมีสิทธิ์เบิก";
+    }
+    const same = (await tx.execute({sql:"SELECT code FROM part_stock WHERE lower(name)=lower(?) AND lower(brand)=lower(?) AND lower(model)=lower(?)",
+      args:[fields.name, fields.brand, fields.model]})).rows[0];
+    if (same) return `มีอะไหล่นี้ในระบบแล้ว รหัส ${String(same.code)} กรุณาเลือกจากรายการ`;
+    const code = await nextPartCode(tx);
+    const now = new Date().toISOString();
+    await tx.execute({sql:`INSERT INTO part_stock(code,name,brand,model,shelf,unit,min_stock,unit_cost_satang,on_hand,updated_at,source)
+      VALUES (?,?,?,?,'','ชิ้น',0,NULL,0,?,?)`, args:[code, fields.name, fields.brand, fields.model, now, `ช่างเพิ่มจากใบงาน ${jobNumber(job)}`]});
+    try {
+      await tx.execute({sql:"INSERT INTO part_photos(part_code,image,taken_by,taken_at) VALUES (?,?,?,?)", args:[code, image, operatorName(active), now]});
+    } catch { return "ระบบยังไม่พร้อมเก็บรูปอะไหล่ กรุณาแจ้งผู้ดูแลระบบ"; }
+    await tx.commit();
+    return {code, name:[fields.name, fields.brand, fields.model].filter(Boolean).join(" · "), on_hand:0, updated_at:now};
+  } finally { await tx.close(); }
+}
+
+export async function readPartPhoto(actor: Operator, code: string) {
+  if (!actor.owner && !hasAccess(actor, "stock") && !actor.roles.includes("technician")) return undefined;
+  try {
+    const row = (await (await repairDatabase()).execute({sql:"SELECT image FROM part_photos WHERE part_code=?", args:[code]})).rows[0];
+    return row ? row.image as ArrayBuffer : undefined;
+  } catch { return undefined; }
 }

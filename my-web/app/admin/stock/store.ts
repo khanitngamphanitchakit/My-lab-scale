@@ -225,11 +225,16 @@ export function adjustStock(actor: Operator, code: string, counted: number, show
 
 export type PartFields = { name: string; brand: string; model: string; shelf: string; unit: string; minStock: number; unitCostSatang: number | null };
 
+/** The next free SP-0000 code. Writers are serialized, so two new parts never get the same one. */
+export async function nextPartCode(tx: AppTransaction) {
+  const {rows} = await tx.execute("SELECT code FROM part_stock WHERE code LIKE 'SP-%'");
+  const next = rows.reduce((max, row) => Math.max(max, Number(str(row.code).slice(3)) || 0), 0) + 1;
+  return `SP-${String(next).padStart(4, "0")}`;
+}
+
 export function createPart(actor: Operator, fields: PartFields) {
   return write<{code: string}>(actor, canManageStock, async tx => {
-    const {rows} = await tx.execute("SELECT code FROM part_stock WHERE code LIKE 'SP-%'");
-    const next = rows.reduce((max, row) => Math.max(max, Number(str(row.code).slice(3)) || 0), 0) + 1;
-    const code = `SP-${String(next).padStart(4, "0")}`;
+    const code = await nextPartCode(tx);
     await tx.execute({sql:`INSERT INTO part_stock(code,name,brand,model,shelf,unit,min_stock,unit_cost_satang,on_hand,updated_at,source)
       VALUES (?,?,?,?,?,?,?,?,0,?,?)`, args:[code, fields.name, fields.brand, fields.model, fields.shelf, fields.unit, fields.minStock,
       fields.unitCostSatang, new Date().toISOString(), "เพิ่มในระบบ"]});
