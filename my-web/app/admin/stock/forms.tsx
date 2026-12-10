@@ -161,6 +161,10 @@ export function OrderForm({ parts, preset }: { parts: Pick<Part, "code" | "name"
   </ActionForm>;
 }
 
+export function PrintPurchaseOrder() {
+  return <button className="button" type="button" onClick={() => window.print()}>พิมพ์ใบสั่งซื้อ / บันทึก PDF</button>;
+}
+
 export function OrderDecision({ id, quantity, poNumber, today, canReceive }: { id: number; quantity: number; poNumber: string; today: string; canReceive: boolean }) {
   const [open, setOpen] = useState(false);
   if (!open) return <button className="ghost-button" type="button" onClick={() => setOpen(true)}>{canReceive ? "รับของ / ยกเลิก" : "ยกเลิก"}</button>;
