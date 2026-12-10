@@ -8,14 +8,15 @@ export const roleNames = {
 export type Role = keyof typeof roleNames;
 export const menuLabels = {
   dashboard: "แดชบอร์ด", mine: "หน้าที่ของฉัน", all: "งานทั้งหมด", closed: "ปิดแล้ว", overview: "ภาพรวมงานซ่อม",
-  quotation: "ออกใบเสนอราคา", parts: "ขอเบิกอะไหล่", billing: "รอตอบรับ", profile: "บัญชีของฉัน", accounts: "ดูรายชื่อพนักงาน",
+  quotation: "ออกใบเสนอราคา", parts: "ขอเบิกอะไหล่", stock: "สต็อกอะไหล่", billing: "รอตอบรับ", profile: "บัญชีของฉัน", accounts: "ดูรายชื่อพนักงาน",
   review: "ข้อมูลสำหรับลูกค้าในใบงาน",
 };
 export const actionLabels = {
   intake: "รับเครื่องใหม่", editIntake: "แก้ไขข้อมูลรับเครื่อง", deleteJob: "ลบใบงาน",
   editQuote: "จัดทำและบันทึกใบเสนอราคา", exportQuote: "ดาวน์โหลดใบเสนอราคา Excel", printQuote: "พิมพ์ใบเสนอราคา",
   invoice: "บันทึกการออกบิล", updateJob: "บันทึกสถานะตามขั้นตอนของแผนก", handoff: "ส่งต่อขั้นตอน",
-  photos: "ถ่ายรูปและแนบรูป", rollback: "ย้อนสถานะกรณีพิเศษ", history: "ดูประวัติงานซ่อม",
+  photos: "ถ่ายรูปและแนบรูป", manageStock: "รับเข้า เบิก ตัดสต็อก และปรับยอดอะไหล่",
+  orderParts: "สั่งซื้ออะไหล่", rollback: "ย้อนสถานะกรณีพิเศษ", history: "ดูประวัติงานซ่อม",
 };
 export type AccessKey = keyof typeof menuLabels | keyof typeof actionLabels;
 export type AccessOverrides = Partial<Record<AccessKey, boolean>>;
@@ -52,6 +53,9 @@ export function hasAccess(actor: Operator, key: AccessKey): boolean {
     case "editIntake": case "deleteJob":
     case "intake": case "exportQuote": return roles.includes("cs") || roles.includes("technician");
     case "quotation": case "editQuote": case "parts": return roles.includes("technician");
+    case "stock": return roles.some(role => role === "technician" || role === "purchasing" || role === "manager");
+    case "manageStock": return roles.includes("purchasing");
+    case "orderParts": return roles.includes("purchasing") || roles.includes("technician");
     case "billing": return roles.includes("technician") || roles.includes("finance");
     case "invoice": return roles.includes("finance");
     case "accounts": case "review": return false;

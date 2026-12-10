@@ -23,6 +23,39 @@ async function upgradeSqliteParts(db: AppDatabase) {
     if (!requests.rows.some(row => row.name === "stock_at_request")) {
       await tx.execute("ALTER TABLE part_requests ADD COLUMN stock_at_request INTEGER CHECK (stock_at_request >= 0)");
     }
+    // Inventory columns and tables (supabase/migrations/20261210090000_parts_inventory.sql).
+    const stockColumns: [string, string][] = [
+      ["brand","TEXT NOT NULL DEFAULT ''"], ["model","TEXT NOT NULL DEFAULT ''"], ["shelf","TEXT NOT NULL DEFAULT ''"],
+      ["unit","TEXT NOT NULL DEFAULT 'ชิ้น'"], ["min_stock","INTEGER NOT NULL DEFAULT 0 CHECK (min_stock >= 0)"],
+      ["unit_cost_satang","INTEGER CHECK (unit_cost_satang >= 0)"], ["source","TEXT NOT NULL DEFAULT ''"],
+    ];
+    for (const [name, type] of stockColumns) {
+      if (!stock.rows.some(row => row.name === name)) await tx.execute(`ALTER TABLE part_stock ADD COLUMN ${name} ${type}`);
+    }
+    const requestColumns: [string, string][] = [
+      ["status","TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','issued','rejected'))"],
+      ["handled_by","TEXT"], ["handled_at","TEXT"],
+    ];
+    for (const [name, type] of requestColumns) {
+      if (!requests.rows.some(row => row.name === name)) await tx.execute(`ALTER TABLE part_requests ADD COLUMN ${name} ${type}`);
+    }
+    await tx.execute(`CREATE TABLE IF NOT EXISTS part_movements (
+      id INTEGER PRIMARY KEY, part_code TEXT NOT NULL REFERENCES part_stock(code),
+      kind TEXT NOT NULL CHECK (kind IN ('receive','issue','adjust')), quantity INTEGER NOT NULL CHECK (quantity <> 0),
+      serial TEXT NOT NULL DEFAULT '', moved_on TEXT NOT NULL DEFAULT '', handled_by TEXT NOT NULL DEFAULT '',
+      party TEXT NOT NULL DEFAULT '', po_number TEXT NOT NULL DEFAULT '', sales TEXT NOT NULL DEFAULT '',
+      job_id INTEGER REFERENCES repair_jobs(id), request_key TEXT REFERENCES part_requests(request_key), order_id INTEGER,
+      note TEXT NOT NULL DEFAULT '', recorded_by TEXT NOT NULL, recorded_at TEXT NOT NULL)`);
+    await tx.execute("CREATE INDEX IF NOT EXISTS part_movements_part ON part_movements(part_code, id)");
+    await tx.execute("CREATE INDEX IF NOT EXISTS part_movements_serial ON part_movements(part_code, serial) WHERE serial <> ''");
+    await tx.execute(`CREATE TABLE IF NOT EXISTS part_orders (
+      id INTEGER PRIMARY KEY, part_code TEXT REFERENCES part_stock(code),
+      part_name TEXT NOT NULL, brand TEXT NOT NULL DEFAULT '', model TEXT NOT NULL DEFAULT '',
+      quantity INTEGER NOT NULL CHECK (quantity > 0), supplier TEXT NOT NULL DEFAULT '', po_number TEXT NOT NULL DEFAULT '',
+      job_id INTEGER REFERENCES repair_jobs(id), note TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL CHECK (status IN ('ordered','received','cancelled')),
+      ordered_by TEXT NOT NULL, ordered_at TEXT NOT NULL, closed_by TEXT, closed_at TEXT)`);
+    await tx.execute("CREATE INDEX IF NOT EXISTS part_orders_status ON part_orders(status, id)");
     await tx.commit();
   } finally { await tx.close(); }
 }
