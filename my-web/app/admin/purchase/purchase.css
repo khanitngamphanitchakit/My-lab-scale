@@ -1,0 +1,86 @@
+/* Purchase order paper: the company PO form, A4 portrait. */
+.po-paper { font: 10pt/1.45 Tahoma, "Leelawadee UI", sans-serif; color: #111; background: white; overflow-wrap: anywhere; }
+.po-paper p, .po-paper dl, .po-paper dd, .po-paper h1 { margin: 0; }
+.po-paper small { display: block; font-size: .72em; font-weight: 700; line-height: 1.1; }
+.po-box { border: 1px solid #111; border-radius: 10px; padding: .45em .7em; }
+.po-head { display: grid; grid-template-columns: 8em 1fr; align-items: center; gap: 1em; }
+.po-head img { width: 8em; height: auto; }
+.po-company { text-align: center; padding-right: 8em; }
+.po-company strong { display: block; font-size: 1.45em; }
+.po-company p { font-weight: 700; font-size: .92em; }
+.po-title { display: grid; grid-template-columns: 1fr auto; align-items: end; margin: .3em 0 .5em; }
+.po-title > div { text-align: center; padding-left: 12em; }
+.po-title h1 { font-size: 1.6em; line-height: 1.2; }
+.po-title b { font-size: 1.15em; }
+.po-tax { text-align: center; font-size: .92em; }
+.po-tax dt { font-weight: 700; }
+.po-tax div:first-child { display: flex; gap: .4em; justify-content: flex-end; font-weight: 400; }
+.po-tax div:first-child dt { font-weight: 400; }
+.po-boxes { display: grid; grid-template-columns: 3fr 1fr; gap: .35em; }
+.po-box dl, .po-box > div, .po-pair > div { display: flex; gap: .6em; align-items: baseline; }
+.po-box dt { flex: none; font-weight: 700; min-width: 3.6em; }
+.po-supplier { display: grid; gap: .35em; }
+.po-pair { display: grid !important; grid-template-columns: 1.3fr 1fr; gap: .6em; }
+.po-number { display: grid; align-content: start; gap: .35em; }
+.po-terms { display: grid; grid-template-columns: 1fr 1fr .9fr; gap: .35em; margin-top: .35em; }
+.po-terms .po-box { display: flex; gap: .8em; align-items: baseline; }
+.po-terms b { flex: none; }
+.po-terms span:last-child { margin-left: auto; }
+.po-items { width: 100%; margin-top: .35em; border-collapse: separate; border-spacing: 0; border: 1px solid #111; border-radius: 10px; }
+.po-items th { padding: .3em .4em; border-bottom: 1px solid #111; font-size: .95em; }
+.po-items :is(th, td) + :is(th, td) { border-left: 1px solid #111; }
+.po-items td { padding: .25em .5em; vertical-align: top; height: 1.9em; }
+.po-items td:nth-child(3) { border-left: 1px solid #111; }
+.po-items td:nth-child(4) { border-left: 0; }
+.po-items th:first-child { width: 3em; }
+.po-items th:nth-child(3) { width: 6.5em; }
+.po-items th:nth-child(4), .po-items th:nth-child(5) { width: 6.5em; }
+.po-items th:last-child { width: 7.5em; }
+.po-center { text-align: center; }
+.po-num { text-align: right; white-space: nowrap; }
+.po-items td small { font-weight: 400; font-size: .9em; }
+.po-bottom { display: grid; grid-template-columns: 1.85fr 1fr; gap: .35em; margin-top: .35em; }
+.po-remark { display: grid; grid-template-rows: auto 1fr auto; min-height: 9em; }
+.po-remark p { white-space: pre-line; }
+.po-words b { margin-right: .5em; }
+.po-sums { display: grid; padding: 0; }
+.po-sums > div { display: grid; grid-template-columns: 1fr 6.5em; gap: 0; }
+.po-sums dt { padding: .3em .6em; font-weight: 700; }
+.po-sums dd { padding: .3em .6em; text-align: right; font-weight: 700; border-left: 1px solid #111; }
+.po-signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 3em; margin-top: .45em; padding: 1.4em 2.5em .6em; text-align: center; }
+.po-signatures > div { display: grid !important; gap: .3em; justify-items: center; }
+.po-signatures span { display: block; width: 100%; padding-bottom: .2em; border-bottom: 1px solid #111; }
+
+/* On screen: the paper sits in a scrollable preview card. */
+.po-preview { min-width: 0; overflow: auto; padding: 1rem; background: #eef2f4; border-radius: .5rem; }
+.po-preview .po-paper { min-width: 44rem; max-width: 210mm; margin-inline: auto; padding: 1.4em; box-shadow: 0 1px 4px #15294126; font-size: .8rem; }
+.po-layout { display: grid; gap: 1rem; align-items: start; }
+@media (min-width: 1200px) { .po-layout { grid-template-columns: minmax(20rem, 2fr) minmax(0, 3fr); } .po-layout .po-preview { position: sticky; top: 1rem; } }
+
+/* Form */
+.po-form { display: grid; gap: 1rem; }
+.po-form fieldset { display: grid; gap: .75rem; margin: 0; padding: .9rem; border: 1px solid var(--rule); border-radius: 8px; }
+.po-form legend { padding: 0 .35rem; font-weight: 700; }
+.po-form label { display: grid; gap: .3rem; font-weight: 600; min-width: 0; }
+.po-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .75rem; }
+.po-short { margin: 0; padding: 0; list-style: none; display: grid; gap: .4rem; }
+.po-short label { display: flex; gap: .6rem; align-items: flex-start; font-weight: 400; cursor: pointer; }
+.po-short small { display: block; color: var(--muted); }
+.po-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; padding: .7rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); }
+.po-line-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; grid-column: 1 / -1; }
+.po-actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+
+/* Saved PO lines */
+.po-line-table td form { display: inline-flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .35rem; }
+.po-line-table td form input { width: auto; }
+
+@page mls-po { size: A4 portrait; margin: 10mm; }
+@media print {
+  body:has(.po-paper) *:not(.po-paper):not(.po-paper *):not(:has(.po-paper)) { display: none !important; }
+  html:has(.po-paper), body:has(.po-paper), body :has(.po-paper) {
+    display: block !important; position: static !important; overflow: visible !important;
+    height: auto !important; min-height: 0 !important; width: auto !important; max-width: none !important;
+    margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: white !important;
+  }
+  .po-paper { page: mls-po; min-width: 0 !important; padding: 0 !important; box-shadow: none !important; font-size: 10pt !important; }
+}

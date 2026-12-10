@@ -55,7 +55,7 @@ export function PoPaper({ po }: { po: PoPaperData }) {
       <div className="po-box"><b>กำหนดส่ง :<small>Delivery</small></b><span>{po.deliveryDays}</span><span>วัน</span>
         <span>{thaiDate(addDays(po.issuedOn, po.deliveryDays))}</span></div>
       <div className="po-box"><b>เงื่อนไขการชำระ :<small>Condition</small></b><span>{po.creditDays}</span><span>วัน</span></div>
-      <div className="po-box"><b>ผู้สั่งซื้อ :<small>Ordrer By</small></b><span>{po.orderedBy}</span></div>
+      <div className="po-box"><b>ผู้สั่งซื้อ :<small>Order By</small></b><span>{po.orderedBy}</span></div>
     </div>
     <table className="po-items">
       <thead><tr>
