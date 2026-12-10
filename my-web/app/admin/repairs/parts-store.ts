@@ -69,7 +69,6 @@ export async function requestParts(actor: Operator, job: number, lines: PartRequ
 
 // Statuses of a job that purchasing is still working on.
 const partsStatuses = [...workflow[partsStage].options, waitingStatus(partsStage)];
-export const repairStartStatus = "กำลังซ่อม";
 
 async function currentStatus(tx: AppTransaction, job: number) {
   const row = (await tx.execute({sql:"SELECT id,status FROM repair_updates WHERE job_id=? ORDER BY id DESC LIMIT 1", args:[job]})).rows[0];

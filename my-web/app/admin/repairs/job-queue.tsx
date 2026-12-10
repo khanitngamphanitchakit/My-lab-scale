@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { awaitsQuotationResponse, canAnalyse, needsAnalysis, canAssessCharge, canDecideQuotation, canEditQuotation, canRequestParts, canSet, hasAccess, jobMenuRoles, matchesQueue, quotationResponseLabel, tracksQuotationResponses, type Operator, type QueueFilter, type Role } from "./permissions";
+import { awaitsQuotationResponse, canAnalyse, needsAnalysis, canAssessCharge, canDecideQuotation, canStartRepair, canEditQuotation, canRequestParts, canSet, hasAccess, jobMenuRoles, matchesQueue, quotationResponseLabel, tracksQuotationResponses, type Operator, type QueueFilter, type Role } from "./permissions";
 import { approvedStatus, cancelledStatus, jobNumber, noChargeStatus, stageOf, workflow } from "./model";
 import type { RepairJob } from "./store";
 import { DeleteJobForm } from "./intake-editor";
 import { analysisStatus } from "./findings";
 import { QuoteDecision } from "./quote-decision";
+import { StartRepair } from "./start-repair";
 
 const date = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium" });
 
@@ -106,7 +107,8 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
           {actions && <td><div className="page-actions queue-actions">
             {partsQueue && <Link className="ghost-button" href={`/admin?job=${job.id}&queue=parts#part-request`}>ขอเบิกอะไหล่</Link>}
             {analysisQueue && <Link className="ghost-button" href={`/admin?job=${job.id}&queue=analysis#analysis`}>วิเคราะห์อาการ</Link>}
-            {!partsQueue && !analysisQueue && showQuoteActions && !awaitingResponse && needsAnalysis(job.status)
+            {!documentQueue && canStartRepair(actor, job.status) ? <StartRepair compact job={job.id} latest={job.latest} />
+              : !partsQueue && !analysisQueue && showQuoteActions && !awaitingResponse && needsAnalysis(job.status)
               ? (canAnalyse(actor, job.status) ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}#analysis`}>วิเคราะห์อาการ</Link>
                 : <span className="queue-note">รอช่างวิเคราะห์อาการ</span>)
               : !partsQueue && !analysisQueue && showQuoteActions && (canDecideQuotation(actor, job.status)

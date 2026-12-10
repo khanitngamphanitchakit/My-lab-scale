@@ -9,7 +9,8 @@ import { readJobParts } from "./parts-store";
 import { PartsPanel } from "./parts-panel";
 import { approvedStatus, billingStage, cancelledStatus, jobNumber, partsStage, stageOf, workflow } from "./model";
 import { QuoteDecision } from "./quote-decision";
-import { canAssessCharge, canDecideQuotation, canSet, canManageIntake, canWork, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
+import { StartRepair } from "./start-repair";
+import { canAssessCharge, canDecideQuotation, canStartRepair, canSet, canManageIntake, canWork, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
 import { IntakeEditor } from "./intake-editor";
 import { JobQueue, type RequestsMenu } from "./job-queue";
 import { CustomerReview } from "./customer-review";
@@ -128,6 +129,8 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
           <div><dt>วันที่รับแจ้ง</dt><dd><time dateTime={first.created_at}>{stamp(first.created_at)}</time></dd></div>
         </dl>
       </article>
+
+      {!customerReview && canStartRepair(actor, job.status) && <StartRepair job={id} latest={latest.id} />}
 
       {quotationMenu || awaitingResponse ? <>
         {preAnalysis ? beforeQuotation : <QuotationPanel job={id} actor={actor} findings={findings} decision={decision} />}

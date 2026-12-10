@@ -288,3 +288,10 @@
 .queue-table .queue-actions { flex-wrap: wrap; }
 .queue-actions .quote-decision-inline .page-actions { flex-wrap: nowrap; gap: .5rem; }
 .queue-icons { display: inline-flex; gap: .5rem; flex: none; }
+
+/* Parts issued: the technician starts the repair from here. */
+.start-repair { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border: 2px solid var(--brand); }
+.start-repair h2 { margin: 0 0 .25rem; }
+.start-repair p { margin: 0; }
+.start-repair .start-repair-button { min-width: 140px; }
+.start-repair .repair-error { flex-basis: 100%; }

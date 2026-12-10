@@ -98,7 +98,7 @@ export function PartsPanel({ job, data, canRequest, findings = [] }: { job: numb
     {message && <p role="status">{message}</p>}
     {data.requests.length > 0 && <><h3>คำขอของใบงานนี้</h3>
       <ul>{data.requests.map(r => <li key={r.request_key}><strong>{r.part_code} · {r.part_name}</strong> — {r.quantity} ชิ้น · {r.requested_by} · {timestamp.format(new Date(r.requested_at))}
-        {" · "}<strong>{r.status === "issued" ? `ตัดสต็อกแล้ว${r.handled_by ? " โดย " + r.handled_by : ""}` : r.status === "rejected" ? "ฝ่ายจัดซื้อปฏิเสธ" : "รอฝ่ายจัดซื้อตัดสต็อก"}</strong></li>)}</ul>
+        {" · "}<strong>{r.status === "issued" ? `ตัดสต็อกแล้ว${r.handled_by ? " โดย " + r.handled_by : ""}` : r.status === "rejected" ? "ฝ่ายจัดซื้อปฏิเสธ" : r.ordered_po ? `สั่งซื้อแล้ว (${r.ordered_po}) รอของเข้า` : "รอฝ่ายจัดซื้อตัดสต็อก"}</strong></li>)}</ul>
     </>}
   </section>;
 }

@@ -212,3 +212,8 @@ export function allowedChange(actor: Operator, current: string | null, status: s
   if (!current) return stageOf(status) === workflow[0];
   return actor.owner || availableStatuses(actor,current).includes(status);
 }
+
+/** Parts are ready and the job is back with the technician: one press records the start of the repair. */
+export function canStartRepair(actor: Operator, status: string) {
+  return status === waitingStatus(3) && hasAccess(actor, "updateJob") && availableStatuses(actor, status).includes("กำลังซ่อม");
+}
