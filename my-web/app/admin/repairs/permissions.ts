@@ -55,8 +55,8 @@ export function hasAccess(actor: Operator, key: AccessKey): boolean {
     case "intake": case "exportQuote": return roles.includes("cs") || roles.includes("technician");
     // Technicians analyse; sales prepares quotations (and keeps the technician's job menus).
     case "analysis": return actor.roles.includes("technician");
-    case "quotation": return actor.roles.includes("sales");
-    case "editQuote": case "parts": return roles.includes("technician");
+    case "quotation": case "editQuote": return actor.roles.includes("sales");
+    case "parts": return roles.includes("technician");
     case "stock": return roles.some(role => role === "technician" || role === "purchasing" || role === "manager");
     case "manageStock": return roles.includes("purchasing");
     case "orderParts": return roles.includes("purchasing") || roles.includes("technician");
@@ -97,6 +97,7 @@ export const waitingStatus = (index: number) => "รอเริ่มขั้�
 export function canSet(actor: Operator, status: string) {
   if (status === "รับเครื่องแล้ว") return hasAccess(actor, "intake");
   if (status === invoicedStatus) return hasAccess(actor, "invoice");
+  if (status === chargedStatus && !canEditQuotation(actor)) return false;
   return (rights[status] ?? []).some(role => actor.owner || actor.roles.includes(role));
 }
 
@@ -117,7 +118,7 @@ export function canAnalyse(actor: Operator, status: string) {
 }
 export function canAssessCharge(actor: Operator, current: string) {
   const statuses = availableStatuses(actor, current);
-  return !needsAnalysis(current) && current !== chargedStatus && statuses.includes(chargedStatus) && statuses.includes(noChargeStatus);
+  return !needsAnalysis(current) && current !== chargedStatus && statuses.includes(noChargeStatus);
 }
 export function awaitsQuotationResponse(status: string) {
   return status === chargedStatus;
@@ -148,6 +149,7 @@ export function availableStatuses(actor: Operator, current: string) {
   }
   return options.filter(status => {
     if (status === invoicedStatus || status === "รับเครื่องแล้ว") return canSet(actor,status);
+    if (status === chargedStatus && !canSet(actor, status)) return false;
     return rights[status]?.some(role => actor.roles.includes(role) && turn.includes(role));
   });
 }

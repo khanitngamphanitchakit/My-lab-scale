@@ -17,7 +17,7 @@ const titles: Record<Choice, string> = {
 
 // `compact` renders only the buttons, for use in a job list row where no quotation draft is loaded.
 // `allowApprove` hides the confirm button for accounts that may not hand jobs on to the next stage.
-export function QuoteDecision({ step, job, latest, compact = false, allowApprove = true }: { step: "assess" | "customer"; job: number; latest: number; compact?: boolean; allowApprove?: boolean }) {
+export function QuoteDecision({ step, job, latest, compact = false, allowApprove = true, allowCharge = false }: { step: "assess" | "customer"; job: number; latest: number; compact?: boolean; allowApprove?: boolean; allowCharge?: boolean }) {
   const router = useRouter();
   const draft = useQuoteDraft();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -116,12 +116,12 @@ export function QuoteDecision({ step, job, latest, compact = false, allowApprove
     {step === "assess" ? <>
       {!compact && <div>
         <strong>1. ประเมินค่าใช้จ่าย</strong>
-        <p>ไม่มีค่าใช้จ่าย / อยู่ในประกัน: ไป{parts.title}เลย · มีค่าใช้จ่าย: ออกใบเสนอราคาให้ลูกค้ายืนยัน</p>
+        <p>งานที่ไม่มีค่าใช้จ่ายหรืออยู่ในประกันจะส่งต่อไปขั้น{parts.title}{allowCharge && " · งานที่มีค่าใช้จ่ายให้ออกใบเสนอราคาให้ลูกค้ายืนยัน"}</p>
       </div>}
       <div className="page-actions">
         <button type="button" className="ghost-button" onClick={() => open("free")}>ไม่มีค่าใช้จ่าย</button>
         <button type="button" className="ghost-button" onClick={() => open("warranty")}>อยู่ในประกัน</button>
-        <button type="button" className="button" onClick={() => open("charged")}>มีค่าใช้จ่าย</button>
+        {allowCharge && <button type="button" className="button" onClick={() => open("charged")}>มีค่าใช้จ่าย</button>}
       </div>
     </> : <>
       {!compact && <div>
