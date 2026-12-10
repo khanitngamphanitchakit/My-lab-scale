@@ -9,7 +9,7 @@ export const roleNames = {
 export type Role = keyof typeof roleNames;
 export const menuLabels = {
   dashboard: "แดชบอร์ด", mine: "หน้าที่ของฉัน", all: "งานทั้งหมด", closed: "ปิดแล้ว", overview: "ภาพรวมงานซ่อม",
-  quotation: "ออกใบเสนอราคา", parts: "ขอเบิกอะไหล่", stock: "สต็อกอะไหล่", billing: "รอตอบรับ", profile: "บัญชีของฉัน", accounts: "ดูรายชื่อพนักงาน",
+  analysis: "วิเคราะห์อาการ", quotation: "ออกใบเสนอราคา", parts: "ขอเบิกอะไหล่", stock: "สต็อกอะไหล่", billing: "รอตอบรับ", profile: "บัญชีของฉัน", accounts: "ดูรายชื่อพนักงาน",
   review: "ข้อมูลสำหรับลูกค้าในใบงาน",
 };
 export const actionLabels = {
@@ -53,7 +53,10 @@ export function hasAccess(actor: Operator, key: AccessKey): boolean {
     case "dashboard": return roles.includes("cs") || roles.includes("purchasing") || roles.includes("finance");
     case "editIntake": case "deleteJob":
     case "intake": case "exportQuote": return roles.includes("cs") || roles.includes("technician");
-    case "quotation": case "editQuote": case "parts": return roles.includes("technician");
+    // Technicians analyse; sales prepares quotations (and keeps the technician's job menus).
+    case "analysis": return actor.roles.includes("technician");
+    case "quotation": return actor.roles.includes("sales");
+    case "editQuote": case "parts": return roles.includes("technician");
     case "stock": return roles.some(role => role === "technician" || role === "purchasing" || role === "manager");
     case "manageStock": return roles.includes("purchasing");
     case "orderParts": return roles.includes("purchasing") || roles.includes("technician");
@@ -162,11 +165,12 @@ export function canRecordEstimate(actor: Operator, current: string, target: stri
 
 export const invoicedStatus = "ออกใบแจ้งหนี้แล้ว";
 
-export type QueueFilter = "mine" | "all" | "quotation" | "parts" | "billing" | "closed";
+export type QueueFilter = "mine" | "all" | "analysis" | "quotation" | "parts" | "billing" | "closed";
 
 export function matchesQueue(actor: Operator, status: string, filter: QueueFilter) {
   switch (filter) {
     case "mine": return status !== "ปิดงานแล้ว" && (actor.owner || availableStatuses({...actor, roles: jobMenuRoles(actor)},status).length > 0);
+    case "analysis": return canAnalyse(actor, status);
     case "quotation": return hasAccess(actor, "quotation");
     case "parts": return hasAccess(actor, "parts");
     case "billing": return hasAccess(actor, "billing") && awaitsQuotationResponse(status);
