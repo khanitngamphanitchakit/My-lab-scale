@@ -17,7 +17,7 @@ export type Movement = {
 export type PartRequest = {
   request_key: string; job_id: number; customer: string; equipment: string; part_code: string; part_name: string;
   quantity: number; requested_by: string; requested_at: string; status: "pending" | "issued" | "rejected";
-  handled_by: string | null; handled_at: string | null; on_hand: number | null;
+  handled_by: string | null; handled_at: string | null; on_hand: number | null; job_active: boolean;
 };
 export type PartOrder = {
   id: number; part_code: string | null; part_name: string; brand: string; model: string; quantity: number;
