@@ -215,7 +215,25 @@ export function queueStatuses(actor: Operator) {
 export function allowedChange(actor: Operator, current: string | null, status: string) {
   if (!canSet(actor,status)) return false;
   if (!current) return stageOf(status) === workflow[0];
+  if (status === repairStartStatus && isBeginnable(current)) return true;
+  if (status === repairDoneStatus && finishableStatuses.includes(current)) return true;
   return actor.owner || availableStatuses(actor,current).includes(status);
+}
+
+export const repairStartStatus = "กำลังซ่อม";
+export const repairDoneStatus = "ผ่าน QC";
+const finishableStatuses = ["กำลังซ่อม", "กำลังสอบเทียบ", "ทดสอบหลังซ่อม", "ส่งกลับแก้ไข"];
+// After the customer confirms, the technician may start work straight from the parts stage.
+function isBeginnable(status: string) {
+  return stageOf(status) === workflow[2] || status === waitingStatus(3);
+}
+/** "เริ่มการทำงาน": the customer has confirmed and work has not started yet. */
+export function canBeginWork(actor: Operator, status: string) {
+  return hasAccess(actor, "updateJob") && isBeginnable(status) && canSet(actor, repairStartStatus);
+}
+/** "งานและ QC เสร็จสิ้น": records the pass and hands the job to customer service. */
+export function canFinishWork(actor: Operator, status: string) {
+  return hasAccess(actor, "updateJob") && hasAccess(actor, "handoff") && finishableStatuses.includes(status) && canSet(actor, repairDoneStatus);
 }
 
 /** Parts are ready and the job is back with the technician: one press records the start of the repair. */
