@@ -80,9 +80,10 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   const section = selected && filter !== "billing" && filter !== "quotation" && filter !== "parts" ? "job" : filter;
   const jobs = await listJobs();
   const dashboardData = dashboard ? await readDashboard() : null;
+  const requestsOnly = actor.roles.every(role => role === "purchasing");
   const requests = !selected && filter === "mine" && requestsInMine(actor) ? {
-    count: await countPendingRequests(),
-    content: tab === "requests" ? <PartRequests actor={actor} /> : undefined,
+    count: await countPendingRequests(), only: requestsOnly,
+    content: tab === "requests" || requestsOnly ? <PartRequests actor={actor} /> : undefined,
   } : undefined;
   return <AdminShell actor={actor} jobs={jobs} section={overview ? "overview" : dashboardData ? "dashboard" : view === "accounts" || view === "profile" ? view : section}>
     {overview ? <ManagerOverview jobs={jobs} showAll={hasAccess(actor,"all")} /> : dashboardData ? <Dashboard actor={actor} jobs={jobs} data={dashboardData} /> : view === "accounts" ? <AccountsPanel editable={actor.owner} result={typeof result === "string" ? result : undefined} edit={typeof edit === "string" ? edit : undefined} />

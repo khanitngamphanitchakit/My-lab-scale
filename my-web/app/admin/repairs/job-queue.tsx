@@ -36,7 +36,8 @@ function quoteState(status: string) {
   return "ยังไม่ถึงขั้นเสนอราคา";
 }
 
-export type RequestsMenu = { count: number; content?: ReactNode };
+// only: purchasing-only accounts see just the requests item in "หน้าที่ของฉัน".
+export type RequestsMenu = { count: number; content?: ReactNode; only?: boolean };
 
 export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: RepairJob[]; actor: Operator; filter: QueueFilter; manage: boolean; requests?: RequestsMenu }) {
   const router = useRouter();
@@ -74,12 +75,12 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
   return <div className={documentQueue ? undefined : "workflow-dashboard"}>
     {!documentQueue && <nav className="workflow-rail" aria-label="กรองใบงานตามขั้นตอน">
       <h2>{personal ? "หน้าที่ของฉัน" : "ขั้นตอนงานซ่อม"}</h2>
-      <button type="button" aria-pressed={!showingRequests && selected === null} onClick={() => pick(null)}>
+      {!requests?.only && <><button type="button" aria-pressed={!showingRequests && selected === null} onClick={() => pick(null)}>
         <span>ใบงานทั้งหมด</span><b>{queue.length}</b>
       </button>
       {menu.map((duty, i) => <button key={duty.label} type="button" aria-pressed={!showingRequests && selected === i} onClick={() => pick(i)}>
         <span>{duty.label}</span><b>{queue.filter(job => forItem(job, duty)).length}</b>
-      </button>)}
+      </button>)}</>}
       {requests && <button type="button" aria-pressed={showingRequests} onClick={() => router.push("/admin?queue=mine&tab=requests")}>
         <span>คำขอเบิกจากช่าง</span><b>{requests.count}</b>
       </button>}
