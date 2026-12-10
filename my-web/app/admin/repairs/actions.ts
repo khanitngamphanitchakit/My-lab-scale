@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { currentOperator, isAdmin } from "../session";
 import { maxPhotoBytes, maxPhotos, stageOf, workflow } from "./model";
 import { changeIntake, jobQuotation, readJob, saveRepair, saveCustomerReview, saveQuotation } from "./store";
-import { calculateQuote, parseQuotation } from "./quotation";
+import { calculateQuote, parseQuotation, quotationProblem } from "./quotation";
 import { canDecideQuotation, canOpenJob } from "./permissions";
 import { requestParts, type PartRequestLine } from "./parts-store";
 import { parseFindings } from "./findings";
@@ -103,7 +103,7 @@ export async function recordRepair(form: FormData) {
   const decisionVersion = form.has("decisionVersion") ? Number(field("decisionVersion")) : undefined;
   if (decisionVersion !== undefined && (!Number.isSafeInteger(decisionVersion) || decisionVersion < 0)) return {error:"กรุณาเปิดใบเสนอราคาอีกครั้ง"};
   const quotation = rawQuote ? parseQuotation(rawQuote) : null;
-  if (rawQuote && !quotation) return {error:"กรุณาตรวจข้อมูลในใบเสนอราคาก่อนบันทึก"};
+  if (rawQuote && !quotation) return {error:quotationProblem(rawQuote)};
   const findings = parseFindings(field("findings"));
   if (!findings) return {error:"กรุณาตรวจรายการอะไหล่ที่ต้องเปลี่ยน (ชื่อไม่เกิน 300 ตัวอักษร จำนวนเป็นเลขเต็มตั้งแต่ 1)"};
   const contact = {recipient:field("recipient"),department:field("department"),address:field("address"),phone:field("phone"),email:field("email")};

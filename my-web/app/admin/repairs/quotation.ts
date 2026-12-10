@@ -67,6 +67,34 @@ export function parseQuotation(raw: string): QuoteVersion | null {
   } catch { return null; }
 }
 
+/** Says, in Thai, which part of a rejected quotation to fix (falls back to a general message). */
+export function quotationProblem(raw: string): string {
+  const general = "กรุณาตรวจข้อมูลในใบเสนอราคาก่อนบันทึก";
+  try {
+    const quote = JSON.parse(raw)?.quote;
+    if (!quote || !Array.isArray(quote.lines)) return general;
+    const amount = (value: unknown) => typeof value === "string" && Number.isFinite(hundredths(value.trim() || "x"));
+    const optional = (value: unknown) => typeof value === "string" && (!value.trim() || amount(value));
+    for (const [i, row] of (quote.lines as Record<string, unknown>[]).entries()) {
+      const at = `รายการที่ ${i + 1}`;
+      if (typeof row?.description !== "string" || !row.description.trim()) return `${at}: กรุณากรอกรายละเอียด`;
+      if (!amount(row.quantity)) return `${at}: กรุณากรอกจำนวนเป็นตัวเลข (ทศนิยมไม่เกิน 2 ตำแหน่ง)`;
+      if ((typeof row.unit !== "string" || !row.unit.trim()) && hundredths(String(row.quantity).trim()) !== 0) return `${at}: กรุณากรอกหน่วย`;
+      if (!amount(row.price)) return `${at}: กรุณากรอกราคา/หน่วย เป็นตัวเลข (ใส่ 0 ได้ถ้าไม่คิดเงิน)`;
+      if (!optional(row.percent) || hundredths(String(row.percent).trim() || "0") > 10000) return `${at}: ส่วนลด % ต้องเป็นตัวเลข 0–100`;
+      if (!optional(row.discount)) return `${at}: ส่วนลดบาทต้องเป็นตัวเลข`;
+    }
+    if (!optional(quote.discount)) return "ส่วนลดท้ายเอกสารต้องเป็นตัวเลข";
+    const lines = (quote.lines as QuoteLine[]).map(row => ({...row, percent: row.percent || "0", discount: row.discount || "0"}));
+    const totals = calculateQuote({...quote, lines, discount: quote.discount || "0"});
+    if (!totals) return "ส่วนลดมากกว่าราคา หรือยอดเงินสูงเกินไป กรุณาตรวจส่วนลดในใบเสนอราคา";
+    if (typeof quote.number !== "string" || !quote.number.trim()) return "กรุณากรอกเลขที่ใบเสนอราคา";
+    if (typeof quote.company !== "string" || !quote.company.trim()) return "กรุณากรอกชื่อบริษัท / หน่วยงาน";
+    if (typeof quote.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(quote.date)) return "กรุณาเลือกวันที่ในใบเสนอราคา";
+  } catch { /* fall through */ }
+  return general;
+}
+
 function hundredths(value: string) {
   if (!/^\d{1,12}(?:\.\d{1,2})?$/.test(value)) return NaN;
   const [whole, fraction = ""] = value.split(".");
