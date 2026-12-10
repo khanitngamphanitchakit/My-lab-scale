@@ -9,7 +9,7 @@ export const roleNames = {
 export type Role = keyof typeof roleNames;
 export const menuLabels = {
   dashboard: "แดชบอร์ด", mine: "หน้าที่ของฉัน", all: "งานทั้งหมด", closed: "ปิดแล้ว", overview: "ภาพรวมงานซ่อม",
-  analysis: "วิเคราะห์อาการ", quotation: "ออกใบเสนอราคา", parts: "ขอเบิกอะไหล่", stock: "สต็อกอะไหล่", billing: "รอตอบรับ", profile: "บัญชีของฉัน", accounts: "ดูรายชื่อพนักงาน",
+  analysis: "วิเคราะห์อาการ", quotation: "ออกใบเสนอราคา", parts: "ขอเบิกอะไหล่", stock: "สต็อกอะไหล่", billing: "รอตอบรับ", handover: "รอส่งมอบ", profile: "บัญชีของฉัน", accounts: "ดูรายชื่อพนักงาน",
   review: "ข้อมูลสำหรับลูกค้าในใบงาน",
 };
 export const actionLabels = {
@@ -62,6 +62,7 @@ export function hasAccess(actor: Operator, key: AccessKey): boolean {
     case "manageStock": return roles.includes("purchasing");
     case "orderParts": return roles.includes("purchasing") || roles.includes("technician");
     case "billing": return roles.includes("technician") || roles.includes("finance");
+    case "handover": return roles.includes("cs") || roles.includes("technician") || roles.includes("delivery");
     case "invoice": return roles.includes("finance");
     case "accounts": case "review": return false;
     default: return true;
@@ -183,7 +184,13 @@ export function canRecordEstimate(actor: Operator, current: string, target: stri
 
 export const invoicedStatus = "ออกใบแจ้งหนี้แล้ว";
 
-export type QueueFilter = "mine" | "all" | "analysis" | "quotation" | "parts" | "billing" | "closed";
+export type QueueFilter = "mine" | "all" | "analysis" | "quotation" | "parts" | "billing" | "handover" | "closed";
+
+/** Passed QC and with customer service or delivery, but not yet handed to the customer. */
+export function awaitsHandover(status: string) {
+  const stage = stageOf(status);
+  return stage === workflow[4] || (stage === workflow[5] && status !== "ส่งมอบแล้ว");
+}
 
 export function matchesQueue(actor: Operator, status: string, filter: QueueFilter, quotationStatus: string | null = null) {
   switch (filter) {
@@ -193,6 +200,7 @@ export function matchesQueue(actor: Operator, status: string, filter: QueueFilte
     case "parts": return hasAccess(actor, "parts");
     case "billing": return hasAccess(actor, "billing") && (tracksQuotationResponses(actor)
       ? quotationResponseLabel(status, quotationStatus) !== null : awaitsQuotationResponse(status));
+    case "handover": return hasAccess(actor, "handover") && awaitsHandover(status);
     case "closed": return status === "ปิดงานแล้ว";
     case "all": return true;
   }
@@ -201,7 +209,7 @@ export function matchesQueue(actor: Operator, status: string, filter: QueueFilte
 export function canOpenJob(actor: Operator, status: string) {
   return hasAccess(actor,"all") || hasAccess(actor,"overview") || hasAccess(actor,"quotation") ||
     (hasAccess(actor,"mine") && matchesQueue(actor,status,"mine")) ||
-    (hasAccess(actor,"closed") && matchesQueue(actor,status,"closed")) || matchesQueue(actor,status,"billing") ||
+    (hasAccess(actor,"closed") && matchesQueue(actor,status,"closed")) || matchesQueue(actor,status,"billing") || matchesQueue(actor,status,"handover") ||
     (hasAccess(actor,"billing") && hasAccess(actor,"invoice") && status === waitingStatus(6));
 }
 
