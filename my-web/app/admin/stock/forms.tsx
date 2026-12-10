@@ -92,8 +92,8 @@ export function AdjustForm({ part }: { part: Part }) {
   </ActionForm>;
 }
 
-export function PartForm({ part, existing, photo }: { part?: Part; existing?: Part[]; /** URL of the current photo, if any. */ photo?: string }) {
-  const [typed, setTyped] = useState({name: "", brand: "", model: ""});
+export function PartForm({ part, existing, photo, initialName }: { part?: Part; existing?: Part[]; /** URL of the current photo, if any. */ photo?: string; initialName?: string }) {
+  const [typed, setTyped] = useState({name: initialName ?? "", brand: "", model: ""});
   // While adding a new part, show parts that already look like it so nobody creates a second entry by mistake.
   const similar = existing && typed.name.trim().length >= 2
     ? matchParts(existing, [typed.name, typed.brand, typed.model].join(" "), 8) : [];
@@ -101,7 +101,7 @@ export function PartForm({ part, existing, photo }: { part?: Part; existing?: Pa
   return <ActionForm action={part ? updatePartAction : createPartAction} submit={part ? "บันทึกข้อมูล" : "เพิ่มอะไหล่"}>
     {part && <Hidden values={{code: part.code}} />}
     <div className="stock-grid">
-      <label>ชื่อสินค้า<input name="name" required maxLength={200} defaultValue={part?.name} list="dl-names" autoComplete="off" {...track("name")} /></label>
+      <label>ชื่อสินค้า<input name="name" required maxLength={200} defaultValue={part?.name ?? initialName} list="dl-names" autoComplete="off" {...track("name")} /></label>
       <label>ยี่ห้อ<input name="brand" maxLength={200} defaultValue={part?.brand} list="dl-brands" autoComplete="off" {...track("brand")} /></label>
       <label>รุ่น<input name="model" maxLength={200} defaultValue={part?.model} list="dl-models" autoComplete="off" {...track("model")} /></label>
       <label>ชั้นวาง<input name="shelf" maxLength={200} defaultValue={part?.shelf} list="dl-shelves" autoComplete="off" /></label>
@@ -116,6 +116,14 @@ export function PartForm({ part, existing, photo }: { part?: Part; existing?: Pa
       <ul>{similar.map(p => <li key={p.code}><Link href={`/admin?view=stock&part=${encodeURIComponent(p.code)}`}>
         {p.code} · {[p.name, p.brand, p.model].filter(Boolean).join(" · ")}</Link> (คงเหลือ {p.on_hand})</li>)}</ul>
     </div>}
+  </ActionForm>;
+}
+
+/** A request whose job was deleted: nothing to issue, only close it. */
+export function ClosedJobRequest({ requestKey }: { requestKey: string }) {
+  return <ActionForm action={requestDecisionAction} className="request-decision" submit="ปิดคำขอ" decision="reject">
+    <p className="repair-error">ใบงานนี้ถูกลบแล้ว ไม่ต้องตัดสต็อก</p>
+    <Hidden values={{key: requestKey, shownStock: 0}} />
   </ActionForm>;
 }
 

@@ -115,6 +115,7 @@ export function PoForm({ short, stock, contacts, preset, orderedBy, today, nextN
         })}
         {lines.length < maxPoLines && <div className="part-search-field"><span>+ เพิ่มอะไหล่อื่นจากสต็อก</span>
           <PartPicker key={adding} parts={stock.filter(part => !has(part.code))} value=""
+            addHref={search => `/admin?view=stock&tab=new&add=${encodeURIComponent(search)}`}
             onChange={part => { if (part) { setLines(all => [...all, lineFor(part.code)]); setAdding(n => n + 1); } }} /></div>}
         <div className="po-grid">
           <label>ส่วนลดท้ายใบ (บาท)<input inputMode="decimal" value={head.discount} placeholder="0.00"

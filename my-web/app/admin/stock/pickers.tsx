@@ -13,9 +13,10 @@ export function matchParts<T extends PickablePart>(parts: T[], query: string, li
 }
 
 // A text box that searches the part list; the chosen code is what the form submits.
-export function PartPicker<T extends PickablePart>({ parts, value, onChange, name, placeholder, newOption, required, initialSearch }: {
+export function PartPicker<T extends PickablePart>({ parts, value, onChange, name, placeholder, newOption, required, initialSearch, addHref }: {
   parts: T[]; value: string; onChange: (part: T | null) => void; name?: string; placeholder?: string;
   newOption?: string; required?: boolean; /** Text to start the search box with when nothing is chosen. */ initialSearch?: string;
+  /** When nothing matches, offer a link to add the searched part (purchasing's new-part page). */ addHref?: (search: string) => string;
 }) {
   const id = useId();
   const chosen = parts.find(p => p.code === value);
@@ -47,7 +48,8 @@ export function PartPicker<T extends PickablePart>({ parts, value, onChange, nam
         onMouseDown={e => { e.preventDefault(); choose(p); }} onMouseEnter={() => setActive(i)}>
         <span><strong>{p.code}</strong> · {label(p)}</span>
         <small className={p.on_hand > 0 ? undefined : "out"}>คงเหลือ {p.on_hand}</small>
-      </li>) : <li className="empty">ไม่พบอะไหล่ที่ค้นหา</li>}
+      </li>) : <li className="empty">ไม่พบอะไหล่ที่ค้นหา{addHref && search.trim() && <>{" · "}
+        <a href={addHref(search.trim())} onMouseDown={e => e.preventDefault()}>+ เพิ่ม “{search.trim()}” เป็นอะไหล่ใหม่</a></>}</li>}
     </ul>}
   </div>;
 }

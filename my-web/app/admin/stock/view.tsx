@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { jobNumber } from "../repairs/model";
 import type { Operator } from "../repairs/permissions";
-import { AdjustForm, IssueForm, OrderDecision, PartForm, ReceiveForm, RequestDecision, StockTable } from "./forms";
+import { AdjustForm, ClosedJobRequest, IssueForm, OrderDecision, PartForm, ReceiveForm, RequestDecision, StockTable } from "./forms";
 import { canManageStock, canOrderParts, requestsInMine, readOrders, readPart, readRequests, readSerials, readStockOverview, readSuggestions, type Movement } from "./store";
 import { SuggestionLists } from "./pickers";
 import { PurchaseView } from "../purchase/view";
@@ -53,27 +53,32 @@ export async function PartRequests({ actor }: { actor: Operator }) {
           <td>
             <span className={`stock-pill ${r.status === "pending" ? "low" : r.status === "issued" ? "ok" : "out"}`}>{requestLabels[r.status]}</span>
             {r.handled_by && <small>{r.handled_by} · {r.handled_at && stamp.format(new Date(r.handled_at))}</small>}
-            {r.status === "pending" && manage && r.on_hand != null && <RequestDecision requestKey={r.request_key} partCode={r.part_code} shownStock={r.on_hand}
+            {r.status === "pending" && manage && !r.job_active && <ClosedJobRequest requestKey={r.request_key} />}
+            {r.status === "pending" && manage && r.job_active && r.on_hand == null && <div className="request-decision">
+              <p className="repair-error">ไม่พบอะไหล่นี้ในสต็อก</p>
+              <Link className="button" href={`/admin?view=stock&tab=new&add=${encodeURIComponent(r.part_name)}`}>เพิ่มอะไหล่ใหม่</Link></div>}
+            {r.status === "pending" && manage && r.job_active && r.on_hand != null && <RequestDecision requestKey={r.request_key} partCode={r.part_code} shownStock={r.on_hand}
               quantity={r.quantity} serials={serials[r.part_code] ?? []} canIssue={r.on_hand >= r.quantity} canOrder={canOrderParts(actor)} />}
           </td>
         </tr>)}</tbody>
       </table>{!requests.length && <p className="queue-empty">ยังไม่มีคำขอเบิกอะไหล่</p>}</div></section>;
 }
 
-type ViewProps = { actor: Operator; tab: StockTab; code?: string; orderFor?: string; po?: string };
+type ViewProps = { actor: Operator; tab: StockTab; code?: string; orderFor?: string; po?: string; /** Name to start a new part with. */ add?: string };
 export async function StockView(props: ViewProps) {
   const [content, suggestions] = await Promise.all([StockContent(props), readSuggestions()]);
   return <><SuggestionLists data={suggestions} />{content}</>;
 }
 
-async function StockContent({ actor, tab, code, orderFor, po }: ViewProps) {
+async function StockContent({ actor, tab, code, orderFor, po, add }: ViewProps) {
   const overview = await readStockOverview();
   const nav = <Tabs tab={code ? "part" : tab} pending={overview.pendingRequests} orders={overview.openOrders} actor={actor} />;
   if (code) return <PartDetail actor={actor} code={code} nav={nav} />;
 
   if (tab === "new" && canManageStock(actor)) return <section className="repair-work stock-page">
     <Head title="เพิ่มอะไหล่ใหม่" lead="สร้างรายการอะไหล่ที่ยังไม่มีในระบบ แล้วรับเข้าสต็อกจากหน้ารายละเอียด" />{nav}
-    <div className="surface form-card"><PartForm existing={overview.parts} /></div>
+    {add && <p className="info-note">ยังไม่มี “{add}” ในระบบ กรอกข้อมูลแล้วกดเพิ่มอะไหล่</p>}
+    <div className="surface form-card"><PartForm existing={overview.parts} initialName={add} /></div>
   </section>;
 
   if (tab === "requests") return <section className="repair-work stock-page">
