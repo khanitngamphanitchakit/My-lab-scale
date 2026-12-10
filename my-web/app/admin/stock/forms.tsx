@@ -198,7 +198,7 @@ export function StockTable({ parts }: { parts: Row[] }) {
       <tbody>{rows.map(p => {
         const tone = p.on_hand < 1 ? "out" : p.min_stock > 0 && p.on_hand <= p.min_stock ? "low" : "ok";
         return <tr key={p.code}>
-          <td><Link href={`/admin?view=stock&part=${encodeURIComponent(p.code)}`}>{p.code}</Link></td>
+          <td className="nowrap"><Link href={`/admin?view=stock&part=${encodeURIComponent(p.code)}`}>{p.code}</Link></td>
           <td><Link href={`/admin?view=stock&part=${encodeURIComponent(p.code)}`}><strong>{p.name}</strong>
             <small>{[p.brand, p.model].filter(Boolean).join(" · ") || "—"}</small></Link></td>
           <td>{p.shelf || "—"}</td>

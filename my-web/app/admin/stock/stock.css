@@ -59,3 +59,5 @@
 .stock-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; padding: .55rem 0; border-top: 1px solid var(--rule); }
 .stock-list li > a:first-child { flex: 1 1 12rem; color: var(--navy); }
 .stock-list small { color: var(--muted); }
+.stock-page .queue-table table { min-width: 44rem; }
+.stock-page .queue-table .nowrap { white-space: nowrap; overflow-wrap: normal; }

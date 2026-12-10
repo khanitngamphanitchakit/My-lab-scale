@@ -59,7 +59,7 @@ export async function readPart(code: string) {
   const [part, moves, serials, orders] = await db.batch([
     {sql:`SELECT ${partColumns} FROM part_stock WHERE code=?`, args:[code]},
     {sql:`SELECT id,kind,quantity,serial,moved_on,handled_by,party,po_number,sales,job_id,order_id,note,recorded_by,recorded_at
-      FROM part_movements WHERE part_code=? ORDER BY id DESC LIMIT 500`, args:[code]},
+      FROM part_movements WHERE part_code=? ORDER BY moved_on DESC, id DESC LIMIT 500`, args:[code]},
     {sql:`SELECT serial, SUM(quantity) AS n FROM part_movements WHERE part_code=? AND serial<>''
       GROUP BY serial HAVING SUM(quantity)>0 ORDER BY serial`, args:[code]},
     {sql:`SELECT id,quantity,supplier,po_number,ordered_by,ordered_at FROM part_orders WHERE part_code=? AND status='ordered' ORDER BY id`, args:[code]},

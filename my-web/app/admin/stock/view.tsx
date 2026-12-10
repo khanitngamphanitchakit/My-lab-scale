@@ -49,7 +49,7 @@ export async function StockView({ actor, tab, code, orderFor }: { actor: Operato
       <section className="surface"><div className="queue-table"><table>
         <thead><tr><th>Job</th><th>อะไหล่</th><th className="num">จำนวน</th><th className="num">คงเหลือ</th><th>ผู้ขอ</th><th>สถานะ</th></tr></thead>
         <tbody>{requests.map(r => <tr key={r.request_key}>
-          <td><Link href={`/admin?job=${r.job_id}`}><strong>{jobNumber(r.job_id)}</strong><small>{r.customer}</small></Link></td>
+          <td className="nowrap"><Link href={`/admin?job=${r.job_id}`}><strong>{jobNumber(r.job_id)}</strong><small>{r.customer}</small></Link></td>
           <td><Link href={`/admin?view=stock&part=${encodeURIComponent(r.part_code)}`}><strong>{r.part_name}</strong><small>{r.part_code}</small></Link></td>
           <td className="num">{r.quantity}</td>
           <td className="num">{r.on_hand ?? "—"}</td>
@@ -155,10 +155,10 @@ async function PartDetail({ actor, code, nav }: { actor: Operator; code: string;
       <div className="queue-table"><table>
         <thead><tr><th>วันที่</th><th>รายการ</th><th className="num">จำนวน</th><th>S/N</th><th>ผู้รับ/ผู้จ่าย</th><th>บริษัท / ลูกค้า</th><th>อ้างอิง</th></tr></thead>
         <tbody>{movements.map(m => <tr key={m.id}>
-          <td>{showDay(m.moved_on)}</td>
+          <td className="nowrap">{showDay(m.moved_on)}</td>
           <td><span className={`stock-kind ${m.kind}`}>{kindLabels[m.kind]}</span></td>
           <td className="num">{m.quantity > 0 ? "+" : ""}{m.quantity}</td>
-          <td>{m.serial || "—"}</td>
+          <td className="nowrap">{m.serial || "—"}</td>
           <td>{m.handled_by || "—"}{m.sales && <small>ฝ่ายขาย {m.sales}</small>}</td>
           <td>{m.party || "—"}</td>
           <td>{m.po_number && <small>PO {m.po_number}</small>}

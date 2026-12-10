@@ -7,15 +7,16 @@ export async function readJobParts(actor: Operator, job: number, status: string)
   if (!canOpenJob(actor, status) || !(actor.owner || actor.roles.some(r => r === "technician" || r === "purchasing"))) return null;
   const db = await repairDatabase();
   const [stock, requests] = await db.batch([
-    {sql:"SELECT code,name,on_hand,updated_at FROM part_stock ORDER BY name,code", args:[]},
-    {sql:`SELECT request_key,part_code,part_name,quantity,requested_by,requested_at FROM part_requests
+    {sql:"SELECT code,name,brand,model,on_hand,updated_at FROM part_stock ORDER BY name,brand,model,code", args:[]},
+    {sql:`SELECT request_key,part_code,part_name,quantity,requested_by,requested_at,status,handled_by FROM part_requests
       WHERE job_id=? ORDER BY requested_at DESC,request_key`, args:[job]},
   ], "read");
   return {
-    stock: stock.rows.map(row => ({code:String(row.code), name:String(row.name), on_hand:Number(row.on_hand), updated_at:row.updated_at == null ? null : String(row.updated_at)})),
+    stock: stock.rows.map(row => ({code:String(row.code), name:[row.name,row.brand,row.model].filter(Boolean).join(" · "), on_hand:Number(row.on_hand), updated_at:row.updated_at == null ? null : String(row.updated_at)})),
     requests: requests.rows.map(row => ({
       request_key:String(row.request_key), part_code:String(row.part_code), part_name:String(row.part_name),
       quantity:Number(row.quantity), requested_by:String(row.requested_by), requested_at:String(row.requested_at),
+      status:String(row.status ?? "pending"), handled_by:row.handled_by == null ? null : String(row.handled_by),
     })),
   };
 }
