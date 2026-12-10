@@ -111,8 +111,11 @@ export async function readOldWorkbook(file) {
       part = null;
       continue;
     }
+    // Some blocks end with a =SUM(...) row above the footer; it repeats the rows above it.
+    const quantityCell = r.getCell(2);
+    if (quantityCell.value && typeof quantityCell.value === "object" && "formula" in quantityCell.value) continue;
     const item = row({
-      quantity: number(r.getCell(2)), serial: text(r.getCell(3)),
+      quantity: number(quantityCell), serial: text(r.getCell(3)),
       receivedOn: dateCell(r.getCell(5)), receivedBy: text(r.getCell(7)), vendor: text(r.getCell(12)), po: text(r.getCell(14)),
       issuedOn: dateCell(r.getCell(18)), issuedBy: text(r.getCell(20)), sales: text(r.getCell(22)), customer: text(r.getCell(24)),
       note: text(r.getCell(28)),
