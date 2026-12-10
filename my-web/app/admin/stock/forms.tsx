@@ -106,8 +106,8 @@ export function PartForm({ part }: { part?: Part }) {
   </ActionForm>;
 }
 
-export function RequestDecision({ requestKey, shownStock, quantity, serials, canIssue }: {
-  requestKey: string; shownStock: number; quantity: number; serials: string[]; canIssue: boolean;
+export function RequestDecision({ requestKey, partCode, shownStock, quantity, serials, canIssue }: {
+  requestKey: string; partCode: string; shownStock: number; quantity: number; serials: string[]; canIssue: boolean;
 }) {
   const [open, setOpen] = useState(false);
   if (!open) return <button className="ghost-button" type="button" onClick={() => setOpen(true)}>ดำเนินการ</button>;
@@ -115,7 +115,7 @@ export function RequestDecision({ requestKey, shownStock, quantity, serials, can
     submit={canIssue ? "ตัดสต็อก" : "ปฏิเสธคำขอ"} decision={canIssue ? "issue" : "reject"}
     danger={canIssue && <button className="ghost-button" type="submit" name="decision" value="reject">ปฏิเสธคำขอ</button>}>
     <Hidden values={{key: requestKey, shownStock}} />
-    {!canIssue && <p className="repair-error">สต็อกไม่พอสำหรับคำขอนี้ สั่งซื้อเพิ่มหรือปฏิเสธคำขอ</p>}
+    {!canIssue && <p className="repair-error">สต็อกไม่พอสำหรับคำขอนี้ <Link href={`/admin?view=stock&tab=orders&order=${encodeURIComponent(partCode)}`}>สั่งซื้อเพิ่ม</Link> หรือปฏิเสธคำขอ</p>}
     {canIssue && <SerialPicker serials={serials} quantity={quantity} />}
     <label>หมายเหตุ<input name="note" maxLength={1000} /></label>
   </ActionForm>;
