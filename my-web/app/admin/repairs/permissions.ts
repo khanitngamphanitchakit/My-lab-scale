@@ -119,14 +119,12 @@ export function availableStatuses(actor: Operator, current: string) {
   if (!stage || (!actor.owner && current === "ปิดงานแล้ว")) return [];
   if (actor.owner) return stage.options;
   let turn: Role[] = actor.roles;
-  let options = stage.options;
   if (stage === workflow[1]) {
-    // Sales assesses the cost (free / warranty / charged) and records the customer's answer, like the technician.
-    turn = ["sales","technician"];
-    const answering = ["วิเคราะห์อาการแล้ว","รออนุมัติราคา","อนุมัติราคาแล้ว","ลูกค้ายกเลิกซ่อม"].includes(current);
-    // Before the analysis is recorded, sales may only make the cost assessment.
-    if (!answering && !actor.roles.includes("technician")) options = options.filter(status => status === noChargeStatus || status === chargedStatus);
+    // The technician analyses first. Once "วิเคราะห์อาการแล้ว" is recorded, sales (or the technician)
+    // assesses the cost (free / warranty / charged) and records the customer's answer.
+    turn = ["วิเคราะห์อาการแล้ว","รออนุมัติราคา","อนุมัติราคาแล้ว","ลูกค้ายกเลิกซ่อม"].includes(current) ? ["sales","technician"] : ["technician"];
   }
+  let options = stage.options;
   if (stage === workflow[2]) {
     const ordering = ["ขอจัดซื้ออะไหล่","รออะไหล่"].includes(current);
     options = options.filter(status => ["รออะไหล่","ได้รับอะไหล่แล้ว"].includes(status) === ordering);
