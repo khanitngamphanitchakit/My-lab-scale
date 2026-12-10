@@ -10,7 +10,7 @@ import { approvedStatus, billingStage, cancelledStatus, jobNumber, partsStage, s
 import { QuoteDecision } from "./quote-decision";
 import { canAssessCharge, canDecideQuotation, canSet, canManageIntake, canWork, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
 import { IntakeEditor } from "./intake-editor";
-import { JobQueue } from "./job-queue";
+import { JobQueue, type RequestsMenu } from "./job-queue";
 import { CustomerReview } from "./customer-review";
 import { jobQuotation, readJob, type RepairJob } from "./store";
 import { Icon } from "../shell";
@@ -34,8 +34,8 @@ function PageHead({ title, lead, back = true, children }: { title: string; lead:
   </header>;
 }
 
-export async function RepairWorkspace({ actor, jobs, filter, selected, customerReview, editIntake }: {
-  actor: Operator; jobs: RepairJob[]; filter: QueueFilter; selected?: string; customerReview: boolean; editIntake: boolean;
+export async function RepairWorkspace({ actor, jobs, filter, selected, customerReview, editIntake, requests }: {
+  actor: Operator; jobs: RepairJob[]; filter: QueueFilter; selected?: string; customerReview: boolean; editIntake: boolean; requests?: RequestsMenu;
 }) {
   const canOpen = canSet(actor, "รับเครื่องแล้ว");
   const quotationMenu = filter === "quotation";
@@ -164,6 +164,6 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     <PageHead title={title} lead={lead} back={false}>
       {filter !== "billing" && filter !== "parts" && !quotationMenu && canOpen && <Link className="button" href="/admin?job=new">+ เปิดใบงานซ่อม</Link>}
     </PageHead>
-    <JobQueue key={filter} jobs={jobs.filter(job => matchesQueue(actor, job.status, filter))} actor={actor} filter={filter} manage={manage} />
+    <JobQueue key={filter} jobs={jobs.filter(job => matchesQueue(actor, job.status, filter))} actor={actor} filter={filter} manage={manage} requests={filter === "mine" ? requests : undefined} />
   </section>;
 }

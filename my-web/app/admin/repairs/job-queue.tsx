@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { awaitsQuotationResponse, canAssessCharge, canDecideQuotation, canEditQuotation, canRequestParts, canSet, hasAccess, jobMenuRoles, matchesQueue, waitingStatus, type Operator, type QueueFilter, type Role } from "./permissions";
 import { approvedStatus, cancelledStatus, jobNumber, noChargeStatus, stageOf, workflow } from "./model";
 import type { RepairJob } from "./store";
@@ -35,8 +36,14 @@ function quoteState(status: string) {
   return "ยังไม่ถึงขั้นเสนอราคา";
 }
 
-export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; actor: Operator; filter: QueueFilter; manage: boolean }) {
+export type RequestsMenu = { count: number; content?: ReactNode };
+
+export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: RepairJob[]; actor: Operator; filter: QueueFilter; manage: boolean; requests?: RequestsMenu }) {
+  const router = useRouter();
   const [selected, setSelected] = useState<number | null>(null);
+  const showingRequests = Boolean(requests?.content);
+  // Leaving the requests list returns to the job list with the chosen filter.
+  const pick = (index: number | null) => { setSelected(index); if (showingRequests) router.push("/admin?queue=mine"); };
   const [query, setQuery] = useState("");
   const personal = filter === "mine" && !actor.owner;
   const awaitingResponse = filter === "billing";
@@ -67,13 +74,17 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
   return <div className={documentQueue ? undefined : "workflow-dashboard"}>
     {!documentQueue && <nav className="workflow-rail" aria-label="กรองใบงานตามขั้นตอน">
       <h2>{personal ? "หน้าที่ของฉัน" : "ขั้นตอนงานซ่อม"}</h2>
-      <button type="button" aria-pressed={selected === null} onClick={() => setSelected(null)}>
+      <button type="button" aria-pressed={!showingRequests && selected === null} onClick={() => pick(null)}>
         <span>ใบงานทั้งหมด</span><b>{queue.length}</b>
       </button>
-      {menu.map((duty, i) => <button key={duty.label} type="button" aria-pressed={selected === i} onClick={() => setSelected(i)}>
+      {menu.map((duty, i) => <button key={duty.label} type="button" aria-pressed={!showingRequests && selected === i} onClick={() => pick(i)}>
         <span>{duty.label}</span><b>{queue.filter(job => forItem(job, duty)).length}</b>
       </button>)}
+      {requests && <button type="button" aria-pressed={showingRequests} onClick={() => router.push("/admin?queue=mine&tab=requests")}>
+        <span>คำขอเบิกจากช่าง</span><b>{requests.count}</b>
+      </button>}
     </nav>}
+    {showingRequests ? <div className="queue-requests">{requests?.content}</div> : <>
     <section className="queue-panel">
       {stage && <div className="queue-guide">
         <div><strong>{stage.role}</strong><p>{stage.activity}</p></div>
@@ -110,6 +121,6 @@ export function JobQueue({ jobs, actor, filter, manage }: { jobs: RepairJob[]; a
         {term ? <button className="repair-link" onClick={() => setQuery("")}>ล้างคำค้นหา</button>
           : !documentQueue && canOpen && (!stage || stage === workflow[0]) && <Link className="repair-link" href="/admin?job=new">เปิดใบงานซ่อมใหม่</Link>}
       </div>}
-    </section>
+    </section></>}
   </div>;
 }
