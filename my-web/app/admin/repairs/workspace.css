@@ -273,7 +273,7 @@
 .history-findings { margin: .35rem 0 0; padding-left: 1.2rem; font-size: .9rem; }
 
 /* Job list row: keep every cell and action on one tidy line, all actions the same height and shape. */
-.queue-table :is(time, .repair-status) { white-space: nowrap; }
+.queue-table time { white-space: nowrap; }
 .queue-actions { align-items: center; gap: .5rem; }
 .queue-actions :is(.button, .ghost-button):not(.queue-icon-button) {
   display: inline-flex; align-items: center; justify-content: center; height: 40px; min-height: 0;
