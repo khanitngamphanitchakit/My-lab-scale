@@ -308,7 +308,7 @@
 .part-photo-link { display: inline-block; margin-top: .5rem; }
 .part-photo-link img { width: 80px; height: 80px; }
 .part-cell { display: flex; align-items: center; gap: .6rem; }
-.part-cell .part-photo-link { margin: 0; }
+.part-cell .part-photo-link { margin: 0; flex: none; }
 .part-cell .part-photo-link img { width: 48px; height: 48px; }
 .part-photo-link.large img { width: 200px; height: 200px; }
 .part-photo-detail { margin: .25rem 0 1rem; }
