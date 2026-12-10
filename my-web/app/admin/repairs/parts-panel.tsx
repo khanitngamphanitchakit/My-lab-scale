@@ -79,7 +79,7 @@ export function PartsPanel({ job, data, canRequest, findings = [] }: { job: numb
               {lines.length > 1 && <button type="button" className="text-link" onClick={() => setLines(all => all.filter(l => l.id !== line.id))}>ลบรายการ</button>}
             </div>
             <PartPicker parts={data.stock} value={line.code} initialSearch={line.search} onChange={p => update(line.id, {code: p?.code ?? ""})} />
-            {!part && line.search && <p className="repair-error">ยังไม่ได้เลือกอะไหล่จากสต็อก (ช่างพิมพ์ไว้ว่า “{line.search}”)</p>}
+            {!part && line.search && <p className="repair-error">ยังไม่ได้เลือกอะไหล่จากสต็อก (ช่างพิมพ์ไว้ว่า “{line.search}”) ถ้าไม่มีในสต็อกให้กดลบรายการนี้</p>}
             {part && <p className="info-note" role="status"><strong>คงเหลือ {part.on_hand.toLocaleString("th-TH")} ชิ้น</strong>
               {part.updated_at && <> · ข้อมูล ณ {timestamp.format(new Date(part.updated_at))}</>}</p>}
             <label>จำนวนที่ขอ (ชิ้น)<input type="number" min="1" max="2147483647" step="1" required value={line.quantity}
