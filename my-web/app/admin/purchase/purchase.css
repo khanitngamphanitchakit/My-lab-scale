@@ -32,20 +32,21 @@
 .po-items td { padding: .25em .5em; vertical-align: top; height: 1.9em; }
 .po-items td:nth-child(3) { border-left: 1px solid #111; }
 .po-items td:nth-child(4) { border-left: 0; }
-.po-items th:first-child { width: 3em; }
+.po-items th:first-child { width: 3.6em; }
+.po-items th { white-space: nowrap; }
 .po-items th:nth-child(3) { width: 6.5em; }
 .po-items th:nth-child(4), .po-items th:nth-child(5) { width: 6.5em; }
 .po-items th:last-child { width: 7.5em; }
 .po-center { text-align: center; }
 .po-num { text-align: right; white-space: nowrap; }
 .po-items td small { font-weight: 400; font-size: .9em; }
-.po-bottom { display: grid; grid-template-columns: 1.85fr 1fr; gap: .35em; margin-top: .35em; }
+.po-bottom { display: grid; grid-template-columns: 1.45fr 1fr; gap: .35em; margin-top: .35em; }
 .po-remark { display: grid; grid-template-rows: auto 1fr auto; min-height: 9em; }
 .po-remark p { white-space: pre-line; }
 .po-words b { margin-right: .5em; }
 .po-sums { display: grid; padding: 0; }
 .po-sums > div { display: grid; grid-template-columns: 1fr 6.5em; gap: 0; }
-.po-sums dt { padding: .3em .6em; font-weight: 700; }
+.po-sums dt { padding: .3em .6em; font-weight: 700; white-space: nowrap; }
 .po-sums dd { padding: .3em .6em; text-align: right; font-weight: 700; border-left: 1px solid #111; }
 .po-signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 3em; margin-top: .45em; padding: 1.4em 2.5em .6em; text-align: center; }
 .po-signatures > div { display: grid !important; gap: .3em; justify-items: center; }
