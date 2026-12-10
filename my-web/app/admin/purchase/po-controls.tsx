@@ -3,8 +3,19 @@
 import { useActionState, useState } from "react";
 import { poLineAction } from "./actions";
 
-export function PrintButton() {
-  return <button className="ghost-button" type="button" onClick={() => window.print()}>พิมพ์ใบสั่งซื้อ</button>;
+/** Print, and "Save as PDF" through the browser's print dialog; the PO number becomes the PDF's file name. */
+export function PrintButtons({ number }: { number: string }) {
+  function print(pdf: boolean) {
+    const title = document.title;
+    document.title = number;
+    if (pdf) alert("ในหน้าต่างพิมพ์ ช่อง \"ปลายทาง\" ให้เลือก \"บันทึกเป็น PDF\" แล้วกดบันทึก");
+    window.print();
+    document.title = title;
+  }
+  return <>
+    <button className="button" type="button" onClick={() => print(false)}>พิมพ์ใบสั่งซื้อ</button>
+    <button className="ghost-button" type="button" onClick={() => print(true)}>บันทึกเป็น PDF</button>
+  </>;
 }
 
 /** Receive one line into stock, or cancel it. */

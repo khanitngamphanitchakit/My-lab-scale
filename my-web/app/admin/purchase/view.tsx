@@ -5,7 +5,7 @@ import { money } from "../repairs/quotation";
 import { canManageStock, canOrderParts, readStockOverview } from "../stock/store";
 import { thaiDate } from "./model";
 import { PoForm } from "./po-form";
-import { PoLineDecision, PrintButton } from "./po-controls";
+import { PoLineDecision, PrintButtons } from "./po-controls";
 import { PoPaper } from "./po-paper";
 import { purchaseTablesReady, readNextPoNumber, readPurchaseOrder, readPurchaseOrders, readShortParts, readSupplierContacts, type PoLineStatus } from "./store";
 import "./purchase.css";
@@ -53,7 +53,7 @@ export async function PurchaseView({ actor, po, preset, nav, legacy }: { actor: 
     };
     return <section className="repair-work stock-page">
       <Head title={`ใบสั่งซื้อ ${order.number}`} lead={`${order.supplier} · ออกเมื่อ ${thaiDate(order.issued_on)} โดย ${order.ordered_by}`}>
-        <PrintButton />{back}
+        <PrintButtons number={order.number} />{back}
       </Head>{nav}
       <section className="surface"><h2>รับของทีละรายการ</h2><div className="queue-table po-line-table"><table>
         <thead><tr><th>#</th><th>อะไหล่</th><th className="num">จำนวน</th><th>สถานะ</th></tr></thead>
@@ -67,6 +67,7 @@ export async function PurchaseView({ actor, po, preset, nav, legacy }: { actor: 
           </td>
         </tr>)}</tbody>
       </table></div></section>
+      <div className="po-actions"><PrintButtons number={order.number} /></div>
       <div className="po-preview"><PoPaper po={paper} /></div>
     </section>;
   }
