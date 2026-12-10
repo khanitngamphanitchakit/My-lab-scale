@@ -10,6 +10,7 @@ const queues: { id: QueueFilter; label: string }[] = [
   { id: "mine", label: "หน้าที่ของฉัน" },
   { id: "all", label: "งานทั้งหมด" },
   { id: "billing", label: menuLabels.billing },
+  { id: "handover", label: menuLabels.handover },
   { id: "closed", label: "ปิดแล้ว" },
 ];
 

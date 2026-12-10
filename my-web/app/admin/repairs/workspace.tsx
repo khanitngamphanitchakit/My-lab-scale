@@ -184,13 +184,14 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     quotation: ["ออกใบเสนอราคา", "ใบงานที่ช่างวิเคราะห์อาการแล้วอยู่ด้านบน เลือกใบงานเพื่อจัดทำใบเสนอราคาจากรายการอะไหล่ของช่าง"],
     parts: ["ขอเบิกอะไหล่", "ใบงานที่ลูกค้ายืนยันใบเสนอราคาแล้ว เลือกใบงานเพื่อส่งคำขอเบิกอะไหล่ให้ฝ่ายจัดซื้อ"],
     billing: ["รอตอบรับ", statusOnly ? "ติดตามใบเสนอราคาที่รอตอบรับและใบที่ลูกค้ายืนยันแล้ว" : "บันทึกผลเมื่อลูกค้ายืนยันใบเสนอราคาหรือยกเลิกการซ่อม"],
+    handover: ["รอส่งมอบ", "ใบงานที่ช่างทำงานและ QC เสร็จแล้ว รอฝ่ายบริการลูกค้าแจ้งลูกค้าและส่งมอบเครื่อง"],
   };
-  const [title, lead] = filter === "billing" || filter === "quotation" || filter === "parts" || filter === "analysis" ? headings[filter]
+  const [title, lead] = filter === "billing" || filter === "handover" || filter === "quotation" || filter === "parts" || filter === "analysis" ? headings[filter]
     : manage ? ["จัดการใบงานทั้งหมด", "ค้นหาใบงานเพื่อแก้ไขข้อมูลรับเครื่องหรือลบออกจากคิว"]
     : ["รายการงานซ่อม", "เลือกใบงานเพื่อดูรายละเอียดและอัปเดตสถานะ"];
   return <section className="repair-work">
     <PageHead title={title} lead={lead} back={false}>
-      {filter !== "billing" && filter !== "parts" && !analysisMenu && !quotationMenu && canOpen && <Link className="button" href="/admin?job=new">+ เปิดใบงานซ่อม</Link>}
+      {filter !== "billing" && filter !== "handover" && filter !== "parts" && !analysisMenu && !quotationMenu && canOpen && <Link className="button" href="/admin?job=new">+ เปิดใบงานซ่อม</Link>}
     </PageHead>
     <JobQueue key={filter} jobs={jobs.filter(job => matchesQueue(actor, job.status, filter, job.quotationStatus))} actor={actor} filter={filter} manage={manage} requests={filter === "mine" ? requests : undefined} />
   </section>;
