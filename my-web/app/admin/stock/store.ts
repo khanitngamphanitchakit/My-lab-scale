@@ -43,7 +43,7 @@ export const canOrderParts = (actor: Operator) => hasAccess(actor, "stock") && h
 export const requestsInMine = (actor: Operator) => !actor.owner && actor.roles.includes("purchasing") && hasAccess(actor, "stock");
 
 export async function countPendingRequests() {
-  const {rows} = await (await repairDatabase()).execute("SELECT COUNT(*) AS n FROM part_requests WHERE status='pending'");
+  const {rows} = await (await repairDatabase()).execute("SELECT COUNT(*) AS n FROM part_requests WHERE status='pending' AND job_id IN (SELECT id FROM active_repair_jobs)");
   return Number(rows[0]?.n ?? 0);
 }
 
@@ -51,7 +51,7 @@ export async function readStockOverview() {
   const db = await repairDatabase();
   const [parts, pending, open] = await db.batch([
     `SELECT ${partColumns} FROM part_stock ORDER BY name, brand, model, code`,
-    "SELECT COUNT(*) AS n FROM part_requests WHERE status='pending'",
+    "SELECT COUNT(*) AS n FROM part_requests WHERE status='pending' AND job_id IN (SELECT id FROM active_repair_jobs)",
     "SELECT part_code, SUM(quantity) AS n FROM part_orders WHERE status='ordered' GROUP BY part_code",
   ], "read");
   const ordered = new Map(open.rows.map(row => [str(row.part_code), Number(row.n)]));
@@ -90,7 +90,8 @@ export async function readPart(code: string) {
 export async function readRequests() {
   const db = await repairDatabase();
   const {rows} = await db.execute(`SELECT r.request_key,r.job_id,j.customer,j.equipment,r.part_code,r.part_name,r.quantity,
-      r.requested_by,r.requested_at,r.status,r.handled_by,r.handled_at,s.on_hand
+      r.requested_by,r.requested_at,r.status,r.handled_by,r.handled_at,s.on_hand,
+      CASE WHEN EXISTS (SELECT 1 FROM active_repair_jobs a WHERE a.id=r.job_id) THEN 1 ELSE 0 END AS job_active
     FROM part_requests r JOIN repair_jobs j ON j.id=r.job_id LEFT JOIN part_stock s ON s.code=r.part_code
     ORDER BY CASE WHEN r.status='pending' THEN 0 ELSE 1 END, r.requested_at DESC LIMIT 300`);
   return rows.map(row => ({
@@ -98,7 +99,7 @@ export async function readRequests() {
     part_code: str(row.part_code), part_name: str(row.part_name), quantity: Number(row.quantity), requested_by: str(row.requested_by),
     requested_at: str(row.requested_at), status: (str(row.status) || "pending") as PartRequest["status"],
     handled_by: row.handled_by == null ? null : str(row.handled_by), handled_at: row.handled_at == null ? null : str(row.handled_at),
-    on_hand: num(row.on_hand),
+    on_hand: num(row.on_hand), job_active: Number(row.job_active) === 1,
   }));
 }
 

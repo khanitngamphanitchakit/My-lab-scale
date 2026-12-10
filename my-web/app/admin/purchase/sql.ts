@@ -11,7 +11,7 @@ export type ShortPart = {
 export const shortPartsSql = `SELECT s.code, s.name, s.brand, s.model, s.unit, s.on_hand, s.min_stock, s.unit_cost_satang,
     COALESCE(r.n, 0) AS requested
   FROM part_stock s
-  LEFT JOIN (SELECT part_code, SUM(quantity) AS n FROM part_requests WHERE status='pending' GROUP BY part_code) r ON r.part_code = s.code
+  LEFT JOIN (SELECT part_code, SUM(quantity) AS n FROM part_requests WHERE status='pending' AND job_id IN (SELECT id FROM active_repair_jobs) GROUP BY part_code) r ON r.part_code = s.code
   WHERE ((s.min_stock > 0 AND s.on_hand <= s.min_stock) OR COALESCE(r.n, 0) > s.on_hand)
     AND NOT EXISTS (SELECT 1 FROM purchase_order_lines l WHERE l.part_code = s.code AND l.status = 'ordered')
   ORDER BY s.code`;

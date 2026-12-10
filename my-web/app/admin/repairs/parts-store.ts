@@ -89,7 +89,7 @@ async function addStatus(tx: AppTransaction, actor: Operator, job: number, key: 
 export async function markJobsWaitingForOrder(tx: AppTransaction, actor: Operator, codes: string[], poNumber: string) {
   if (!codes.length) return;
   const {rows} = await tx.execute({sql:`SELECT DISTINCT job_id FROM part_requests
-    WHERE COALESCE(status,'pending')='pending' AND part_code IN (${codes.map(() => "?").join(",")}) ORDER BY job_id`, args:codes});
+    WHERE COALESCE(status,'pending')='pending' AND job_id IN (SELECT id FROM active_repair_jobs) AND part_code IN (${codes.map(() => "?").join(",")}) ORDER BY job_id`, args:codes});
   for (const row of rows) {
     const job = Number(row.job_id);
     const current = await currentStatus(tx, job);
@@ -105,6 +105,7 @@ export async function markJobsWaitingForOrder(tx: AppTransaction, actor: Operato
 export async function returnJobWhenPartsIssued(tx: AppTransaction, actor: Operator, job: number) {
   const current = await currentStatus(tx, job);
   if (!current || !partsStatuses.includes(current.status)) return;
+  if (!(await tx.execute({sql:"SELECT id FROM active_repair_jobs WHERE id=?", args:[job]})).rows[0]) return;
   const count = (await tx.execute({sql:`SELECT
       SUM(CASE WHEN COALESCE(status,'pending')='pending' THEN 1 ELSE 0 END) AS pending,
       SUM(CASE WHEN status='issued' THEN 1 ELSE 0 END) AS issued

@@ -359,6 +359,9 @@ export async function changeIntake(actor: Operator, job: number, latest: number,
     await tx.execute({sql:`INSERT INTO repair_intake_changes(job_id,version,deleted,changed_by) VALUES (?,?,?,?)
       ON CONFLICT(job_id) DO UPDATE SET version=excluded.version,deleted=excluded.deleted,changed_by=excluded.changed_by`,
       args:[job,version+1,edit ? 0 : 1,actor.username]});
+    // A deleted job no longer needs its parts: close its open requests so purchasing does not wait on them.
+    if (!edit) await tx.execute({sql:`UPDATE part_requests SET status='rejected', handled_by=?, handled_at=?
+      WHERE job_id=? AND COALESCE(status,'pending')='pending'`, args:["ใบงานถูกลบ", new Date().toISOString(), job]});
     await tx.commit();
     return null;
   } finally { await await tx.close(); }
