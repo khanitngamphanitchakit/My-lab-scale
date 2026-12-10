@@ -3,6 +3,7 @@ import { refreshOperator } from "../accounts/staff";
 import { hasAccess, operatorName, type Operator } from "../repairs/permissions";
 import { repairDatabase } from "../repairs/store";
 import type { AppTransaction } from "../../../lib/postgres.mjs";
+import { returnJobWhenPartsIssued } from "../repairs/parts-store";
 
 export type Part = {
   code: string; name: string; brand: string; model: string; shelf: string; unit: string;
@@ -248,7 +249,7 @@ export function updatePart(actor: Operator, code: string, fields: PartFields) {
 
 // Purchasing cuts stock for a technician's request, or turns it down.
 export function handleRequest(actor: Operator, key: string, decision: "issue" | "reject", serials: string[], shownStock: number, note: string) {
-  return write<null>(actor, canManageStock, async (tx, _active, name) => {
+  return write<null>(actor, canManageStock, async (tx, active, name) => {
     const request = (await tx.execute({sql:`SELECT r.job_id,r.part_code,r.quantity,r.status,r.requested_by,j.customer FROM part_requests r
       JOIN repair_jobs j ON j.id=r.job_id WHERE r.request_key=?`, args:[key]})).rows[0];
     if (!request) return "ไม่พบคำขอเบิกนี้";
@@ -263,6 +264,7 @@ export function handleRequest(actor: Operator, key: string, decision: "issue" | 
     }
     await tx.execute({sql:"UPDATE part_requests SET status=?, handled_by=?, handled_at=? WHERE request_key=?",
       args:[decision === "issue" ? "issued" : "rejected", name, new Date().toISOString(), key]});
+    await returnJobWhenPartsIssued(tx, active, Number(request.job_id));
     return null;
   });
 }
