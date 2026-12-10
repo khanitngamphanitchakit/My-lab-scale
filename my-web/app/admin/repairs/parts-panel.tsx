@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { submitPartRequest } from "./actions";
 import type { readJobParts } from "./parts-store";
 import { PartPicker } from "../stock/pickers";
+import type { Finding } from "./findings";
 
 const timestamp = new Intl.DateTimeFormat("th-TH", {timeZone:"Asia/Bangkok", dateStyle:"short", timeStyle:"short"});
 type JobParts = NonNullable<Awaited<ReturnType<typeof readJobParts>>>;
@@ -13,8 +14,19 @@ const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(18)), n =>
 let nextId = 1;
 const blankLine = (): Line => ({id: nextId++, code: "", quantity: "1", key: ""});
 
-export function PartsPanel({ job, data, canRequest }: { job: number; data: JobParts; canRequest: boolean }) {
-  const [lines, setLines] = useState<Line[]>(() => [blankLine()]);
+/** The technician's stock parts not yet requested for this job, merged per part, as request lines. */
+function suggestedLines(findings: Finding[], data: JobParts): Line[] {
+  const requested = new Set(data.requests.filter(r => r.status !== "rejected").map(r => r.part_code));
+  const totals = new Map<string, number>();
+  for (const f of findings) if (f.part_code && !requested.has(f.part_code) && data.stock.some(item => item.code === f.part_code))
+    totals.set(f.part_code, (totals.get(f.part_code) ?? 0) + f.quantity);
+  return [...totals].map(([code, quantity]) => ({...blankLine(), code, quantity: String(quantity)}));
+}
+
+export function PartsPanel({ job, data, canRequest, findings = [] }: { job: number; data: JobParts; canRequest: boolean; findings?: Finding[] }) {
+  const suggested = suggestedLines(findings, data);
+  const [lines, setLines] = useState<Line[]>(() => suggested.length ? suggested : [blankLine()]);
+  const typedOnly = findings.filter(f => !f.part_code);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const stockOf = (code: string) => data.stock.find(item => item.code === code);
@@ -47,6 +59,12 @@ export function PartsPanel({ job, data, canRequest }: { job: number; data: JobPa
 
   return <section className="surface form-card" id="part-request">
     <h2>{canRequest ? "ขอเบิกอะไหล่" : "คำขอเบิกอะไหล่"}</h2>
+    {canRequest && findings.length > 0 && <div className="info-note">
+      <strong>อะไหล่ / สิ่งที่ต้องเปลี่ยน (จากช่างเทคนิค)</strong>
+      <ul>{findings.map((f, i) => <li key={i}>{f.part_code ? `${f.part_code} · ` : ""}{f.description} — {f.quantity} ชิ้น</li>)}</ul>
+      {suggested.length > 0 && <small>เติมรายการที่มีในสต็อกลงในแบบฟอร์มด้านล่างให้แล้ว ตรวจจำนวนแล้วกดส่งได้เลย</small>}
+      {typedOnly.length > 0 && <small>{suggested.length > 0 ? " · " : ""}รายการที่พิมพ์เองไม่มีรหัสในสต็อก ต้องเลือกอะไหล่จากสต็อกเองหรือแจ้งฝ่ายจัดซื้อ</small>}
+    </div>}
     {canRequest && (data.stock.length ? <form className="repair-form" onSubmit={submit}>
       <fieldset disabled={busy}>
         <ol className="request-lines">{lines.map((line, index) => {
