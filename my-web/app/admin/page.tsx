@@ -51,7 +51,7 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
       </div>
     );
   }
-  const { job, view, result, edit, queue, tab, part, order: orderFor } = await searchParams;
+  const { job, view, result, edit, queue, tab, part, order: orderFor, po } = await searchParams;
   if ((view === "accounts" || view === "review") && !hasAccess(actor,view)) redirect("/admin");
   const home = !view && !queue && !job;
   const order: QueueFilter[] = actor.owner ? ["all","mine"] : ["mine","all","quotation","billing","closed"];
@@ -63,7 +63,7 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
     if (!hasAccess(actor,"stock")) redirect("/admin");
     const stockTab: StockTab = tab === "requests" || tab === "orders" || tab === "new" ? tab : "list";
     return <AdminShell actor={actor} jobs={await listJobs()} section="stock">
-      <StockView actor={actor} tab={stockTab} code={typeof part === "string" ? part : undefined} orderFor={typeof orderFor === "string" ? orderFor : undefined} />
+      <StockView actor={actor} tab={stockTab} code={typeof part === "string" ? part : undefined} orderFor={typeof orderFor === "string" ? orderFor : undefined} po={typeof po === "string" ? po : undefined} />
     </AdminShell>;
   }
   const dashboard = view === "dashboard";

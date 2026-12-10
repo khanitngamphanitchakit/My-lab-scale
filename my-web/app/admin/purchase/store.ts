@@ -162,3 +162,19 @@ export function cancelPoLine(actor: Operator, po: number, position: number): Pro
   return write(actor, canManageStock, "บัญชีนี้ไม่มีสิทธิ์ยกเลิกรายการสั่งซื้อ", async (tx, name) =>
     await closeLine(tx, po, position, "cancelled", name) ? null : "รายการนี้ปิดไปแล้ว");
 }
+
+/** The number the next purchase order will get (shown on the draft; the saved number is assigned on save). */
+export async function readNextPoNumber(): Promise<string> {
+  const issuedOn = today();
+  const {rows} = await (await repairDatabase()).execute({sql: "SELECT number FROM purchase_orders WHERE number LIKE ? ORDER BY number DESC LIMIT 1",
+    args: [poNumber(issuedOn, null).slice(0, 5) + "%"]});
+  return poNumber(issuedOn, rows[0] ? str(rows[0].number) : null);
+}
+
+/** False until the purchase-order migration has been applied to this database. */
+export async function purchaseTablesReady(): Promise<boolean> {
+  try {
+    await (await repairDatabase()).execute("SELECT 1 FROM purchase_order_lines LIMIT 1");
+    return true;
+  } catch { return false; }
+}

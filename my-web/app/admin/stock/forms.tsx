@@ -124,7 +124,7 @@ export function RequestDecision({ requestKey, partCode, shownStock, quantity, se
   // Not enough stock: purchasing orders the part instead of turning the request down.
   if (!canIssue) return <div className="request-decision">
     <p className="repair-error">สต็อกไม่พอสำหรับคำขอนี้</p>
-    {canOrder && <Link className="button" href={`/admin?view=stock&tab=orders&order=${encodeURIComponent(partCode)}`}>สั่งซื้ออะไหล่</Link>}
+    {canOrder && <Link className="button" href={`/admin?view=stock&tab=orders&po=new&order=${encodeURIComponent(partCode)}`}>สั่งซื้ออะไหล่</Link>}
   </div>;
   if (!open) return <button className="ghost-button" type="button" onClick={() => setOpen(true)}>ดำเนินการ</button>;
   return <ActionForm action={requestDecisionAction} className="repair-form request-decision"

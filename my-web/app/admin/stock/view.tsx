@@ -2,9 +2,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { jobNumber } from "../repairs/model";
 import type { Operator } from "../repairs/permissions";
-import { AdjustForm, IssueForm, OrderDecision, OrderForm, PartForm, ReceiveForm, RequestDecision, StockTable } from "./forms";
+import { AdjustForm, IssueForm, OrderDecision, PartForm, ReceiveForm, RequestDecision, StockTable } from "./forms";
 import { canManageStock, canOrderParts, requestsInMine, readOrders, readPart, readRequests, readSerials, readStockOverview, readSuggestions, type Movement } from "./store";
 import { SuggestionLists } from "./pickers";
+import { PurchaseView } from "../purchase/view";
 import "../repairs/workspace.css";
 import "./stock.css";
 
@@ -56,13 +57,13 @@ export async function PartRequests({ actor }: { actor: Operator }) {
       </table>{!requests.length && <p className="queue-empty">ยังไม่มีคำขอเบิกอะไหล่</p>}</div></section>;
 }
 
-type ViewProps = { actor: Operator; tab: StockTab; code?: string; orderFor?: string };
+type ViewProps = { actor: Operator; tab: StockTab; code?: string; orderFor?: string; po?: string };
 export async function StockView(props: ViewProps) {
   const [content, suggestions] = await Promise.all([StockContent(props), readSuggestions()]);
   return <><SuggestionLists data={suggestions} />{content}</>;
 }
 
-async function StockContent({ actor, tab, code, orderFor }: ViewProps) {
+async function StockContent({ actor, tab, code, orderFor, po }: ViewProps) {
   const overview = await readStockOverview();
   const nav = <Tabs tab={code ? "part" : tab} pending={overview.pendingRequests} orders={overview.openOrders} actor={actor} />;
   if (code) return <PartDetail actor={actor} code={code} nav={nav} />;
@@ -79,23 +80,11 @@ async function StockContent({ actor, tab, code, orderFor }: ViewProps) {
 
   if (tab === "orders") {
     const orders = await readOrders();
-    const low = overview.parts.filter(p => p.min_stock > 0 && p.on_hand <= p.min_stock && !p.ordered);
     const manage = canManageStock(actor);
     const mine = actor.displayName?.trim() || actor.username;
-    return <section className="repair-work stock-page">
-      <Head title="สั่งซื้ออะไหล่" lead="บันทึกการสั่งซื้ออะไหล่ใหม่หรือเติมสต็อก เมื่อของมาถึงให้กดรับของเพื่อเพิ่มยอดคงเหลือ" />{nav}
-      <div className="stock-columns">
-        {canOrderParts(actor) && <section className="surface"><h2>สร้างใบสั่งซื้อ</h2>
-          <OrderForm key={orderFor} parts={overview.parts} preset={orderFor} /></section>}
-        <section className="surface"><h2>ต่ำกว่าสต็อกขั้นต่ำ ยังไม่ได้สั่ง</h2>
-          {low.length ? <ul className="stock-list">{low.map(p => <li key={p.code}>
-            <Link href={`/admin?view=stock&part=${encodeURIComponent(p.code)}`}><strong>{p.name}</strong> <small>{[p.brand,p.model].filter(Boolean).join(" · ")}</small></Link>
-            <span>คงเหลือ {p.on_hand}/{p.min_stock}</span>
-            {canOrderParts(actor) && <Link className="text-link" href={`/admin?view=stock&tab=orders&order=${encodeURIComponent(p.code)}`}>สั่งซื้อ</Link>}
-          </li>)}</ul> : <p className="surface-lead">ไม่มีอะไหล่ที่ต่ำกว่าขั้นต่ำ</p>}
-        </section>
-      </div>
-      <section className="surface"><h2>ใบสั่งซื้อ</h2><div className="queue-table"><table>
+    // Orders made before purchase orders existed: kept as read-only history, open ones can still be received.
+    const legacy = orders.length ? <>
+      <section className="surface"><h2>ประวัติการสั่งซื้อเดิม</h2><div className="queue-table"><table>
         <thead><tr><th>#</th><th>อะไหล่</th><th className="num">จำนวน</th><th>ผู้ขาย / PO</th><th>ผู้สั่ง</th><th>สถานะ</th></tr></thead>
         <tbody>{orders.map(o => <tr key={o.id}>
           <td>{o.id}</td>
@@ -111,8 +100,9 @@ async function StockContent({ actor, tab, code, orderFor }: ViewProps) {
             {o.status === "ordered" && (manage || o.ordered_by === mine) &&
               <OrderDecision id={o.id} quantity={o.quantity} poNumber={o.po_number} today={today()} canReceive={manage} />}</td>
         </tr>)}</tbody>
-      </table>{!orders.length && <p className="queue-empty">ยังไม่มีใบสั่งซื้อ</p>}</div></section>
-    </section>;
+      </table></div></section>
+    </> : undefined;
+    return <PurchaseView actor={actor} po={po} preset={orderFor} nav={nav} legacy={legacy} />;
   }
 
   const parts = overview.parts;
@@ -142,7 +132,7 @@ async function PartDetail({ actor, code, nav }: { actor: Operator; code: string;
   const ordered = orders.reduce((s, o) => s + o.quantity, 0);
   return <section className="repair-work stock-page">
     <Head title={part.name} lead={`${part.code}${part.brand ? " · " + part.brand : ""}${part.model ? " · รุ่น " + part.model : ""}`}>
-      {canOrderParts(actor) && <Link className="ghost-button" href={`/admin?view=stock&tab=orders&order=${encodeURIComponent(part.code)}`}>สั่งซื้อเพิ่ม</Link>}
+      {canOrderParts(actor) && <Link className="ghost-button" href={`/admin?view=stock&tab=orders&po=new&order=${encodeURIComponent(part.code)}`}>สั่งซื้อเพิ่ม</Link>}
       <Link className="ghost-button" href="/admin?view=stock">กลับไปรายการ</Link>
     </Head>
     {nav}

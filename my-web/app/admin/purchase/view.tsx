@@ -1,0 +1,93 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { operatorName, type Operator } from "../repairs/permissions";
+import { money } from "../repairs/quotation";
+import { canManageStock, canOrderParts, readStockOverview } from "../stock/store";
+import { thaiDate } from "./model";
+import { PoForm } from "./po-form";
+import { PoLineDecision, PrintButton } from "./po-controls";
+import { PoPaper } from "./po-paper";
+import { purchaseTablesReady, readNextPoNumber, readPurchaseOrder, readPurchaseOrders, readShortParts, readSupplierContacts, type PoLineStatus } from "./store";
+import "./purchase.css";
+
+const today = () => new Intl.DateTimeFormat("en-CA", {timeZone: "Asia/Bangkok"}).format(new Date());
+const stamp = new Intl.DateTimeFormat("th-TH", {timeZone: "Asia/Bangkok", dateStyle: "short", timeStyle: "short"});
+const lineLabels: Record<PoLineStatus, string> = {ordered: "รอรับของ", received: "รับของแล้ว", cancelled: "ยกเลิก"};
+const lineTone: Record<PoLineStatus, string> = {ordered: "low", received: "ok", cancelled: "out"};
+const amount = (satang: number) => (satang / 100).toFixed(2);
+
+function Head({ title, lead, children }: { title: string; lead: string; children?: ReactNode }) {
+  return <header className="page-head"><div><h1>{title}</h1><p>{lead}</p></div><div className="page-actions">{children}</div></header>;
+}
+
+/** The stock menu's "สั่งซื้ออะไหล่" tab: PO list, the new-PO form, or one PO. `legacy` is the old order history. */
+export async function PurchaseView({ actor, po, preset, nav, legacy }: { actor: Operator; po?: string; preset?: string; nav: ReactNode; legacy?: ReactNode }) {
+  const back = <Link className="ghost-button" href="/admin?view=stock&tab=orders">กลับไปรายการใบสั่งซื้อ</Link>;
+  if (!await purchaseTablesReady()) return <section className="repair-work stock-page">
+    <Head title="สั่งซื้ออะไหล่" lead="ระบบใบสั่งซื้อกำลังติดตั้ง" />{nav}
+    <p className="info-note">ยังไม่ได้เปิดใช้ใบสั่งซื้อในฐานข้อมูลนี้ กรุณาแจ้งผู้ดูแลระบบ</p>
+    {legacy}
+  </section>;
+
+  if (po === "new" && canOrderParts(actor)) {
+    const [short, overview, contacts, nextNumber] = await Promise.all([readShortParts(), readStockOverview(), readSupplierContacts(), readNextPoNumber()]);
+    const stock = overview.parts.map(p => ({code: p.code, name: p.name, brand: p.brand, model: p.model, unit: p.unit, on_hand: p.on_hand, unit_cost_satang: p.unit_cost_satang}));
+    return <section className="repair-work stock-page">
+      <Head title="ออกใบสั่งซื้อ" lead="ติ๊กอะไหล่ที่ขาดสต็อก หรือเพิ่มอะไหล่อื่น กรอกราคาแล้วบันทึก เลขที่ใบสั่งซื้อจะออกให้อัตโนมัติ">{back}</Head>{nav}
+      <section className="surface"><PoForm key={preset ?? ""} short={short} stock={stock} contacts={contacts} preset={preset}
+        orderedBy={operatorName(actor)} today={today()} nextNumber={nextNumber} /></section>
+    </section>;
+  }
+
+  const id = Number(po);
+  if (po && Number.isSafeInteger(id)) {
+    const order = await readPurchaseOrder(id);
+    if (!order) return <section className="repair-work stock-page"><Head title="ไม่พบใบสั่งซื้อ" lead="เลขที่ไม่ถูกต้องหรือถูกลบ">{back}</Head>{nav}</section>;
+    const manage = canManageStock(actor);
+    const paper = {
+      number: order.number, issuedOn: order.issued_on, supplier: order.supplier, attn: order.attn, phone: order.phone, fax: order.fax,
+      reference: order.reference, deliveryDays: order.delivery_days, creditDays: order.credit_days, orderedBy: order.ordered_by, note: order.note,
+      discount: order.discount_satang ? amount(order.discount_satang) : "",
+      lines: order.lines.map(line => ({description: line.description, code: line.part_code, unit: line.unit, quantity: String(line.quantity),
+        price: amount(line.unit_price_satang), discount: line.discount_satang ? amount(line.discount_satang) : ""})),
+    };
+    return <section className="repair-work stock-page">
+      <Head title={`ใบสั่งซื้อ ${order.number}`} lead={`${order.supplier} · ออกเมื่อ ${thaiDate(order.issued_on)} โดย ${order.ordered_by}`}>
+        <PrintButton />{back}
+      </Head>{nav}
+      <section className="surface"><h2>รับของทีละรายการ</h2><div className="queue-table po-line-table"><table>
+        <thead><tr><th>#</th><th>อะไหล่</th><th className="num">จำนวน</th><th>สถานะ</th></tr></thead>
+        <tbody>{order.lines.map(line => <tr key={line.position}>
+          <td>{line.position + 1}</td>
+          <td><Link href={`/admin?view=stock&part=${encodeURIComponent(line.part_code)}`}><strong>{line.description}</strong><small>{line.part_code}</small></Link></td>
+          <td className="num">{line.quantity} {line.unit}</td>
+          <td><span className={`stock-pill ${lineTone[line.status]}`}>{lineLabels[line.status]}</span>
+            {line.closed_by && <small>{line.closed_by} · {line.closed_at && stamp.format(new Date(line.closed_at))}</small>}
+            {line.status === "ordered" && manage && <PoLineDecision po={order.id} position={line.position} quantity={line.quantity} unit={line.unit} today={today()} />}
+          </td>
+        </tr>)}</tbody>
+      </table></div></section>
+      <div className="po-preview"><PoPaper po={paper} /></div>
+    </section>;
+  }
+
+  const [orders, short] = await Promise.all([readPurchaseOrders(), readShortParts()]);
+  return <section className="repair-work stock-page">
+    <Head title="สั่งซื้ออะไหล่" lead="ออกใบสั่งซื้อให้ผู้ขาย พิมพ์ส่ง แล้วรับของเข้าสต็อกทีละรายการเมื่อของมาถึง">
+      {canOrderParts(actor) && <Link className="button" href="/admin?view=stock&tab=orders&po=new">+ ออกใบสั่งซื้อ</Link>}
+    </Head>{nav}
+    {short.length > 0 && <p className="info-note">มีอะไหล่ขาดสต็อก {short.length} รายการที่ยังไม่ได้สั่งซื้อ
+      {canOrderParts(actor) && <> · <Link className="text-link" href="/admin?view=stock&tab=orders&po=new">ออกใบสั่งซื้อ</Link></>}</p>}
+    <section className="surface"><h2>ใบสั่งซื้อ</h2><div className="queue-table"><table>
+      <thead><tr><th>เลขที่</th><th>ผู้ขาย</th><th>วันที่</th><th className="num">ยอดสุทธิ</th><th>สถานะ</th></tr></thead>
+      <tbody>{orders.map(o => <tr key={o.id}>
+        <td><Link href={`/admin?view=stock&tab=orders&po=${o.id}`}><strong>{o.number}</strong></Link></td>
+        <td>{o.supplier}<small>{o.ordered_by}</small></td>
+        <td className="nowrap">{thaiDate(o.issued_on)}</td>
+        <td className="num">{o.total == null ? "—" : money(o.total)}</td>
+        <td><span className={`stock-pill ${o.open ? "low" : "ok"}`}>{o.open ? `รอรับ ${o.open}/${o.lineCount}` : "ปิดแล้ว"}</span></td>
+      </tr>)}</tbody>
+    </table>{!orders.length && <p className="queue-empty">ยังไม่มีใบสั่งซื้อ</p>}</div></section>
+    {legacy}
+  </section>;
+}
