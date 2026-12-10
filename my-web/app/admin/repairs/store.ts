@@ -57,6 +57,20 @@ async function upgradeSqliteParts(db: AppDatabase) {
       status TEXT NOT NULL CHECK (status IN ('ordered','received','cancelled')),
       ordered_by TEXT NOT NULL, ordered_at TEXT NOT NULL, closed_by TEXT, closed_at TEXT)`);
     await tx.execute("CREATE INDEX IF NOT EXISTS part_orders_status ON part_orders(status, id)");
+    await tx.execute(`CREATE TABLE IF NOT EXISTS purchase_orders (
+      id INTEGER PRIMARY KEY, number TEXT NOT NULL UNIQUE, issued_on TEXT NOT NULL, supplier TEXT NOT NULL,
+      attn TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '', fax TEXT NOT NULL DEFAULT '', reference TEXT NOT NULL DEFAULT '',
+      delivery_days INTEGER NOT NULL CHECK (delivery_days BETWEEN 0 AND 365), credit_days INTEGER NOT NULL CHECK (credit_days BETWEEN 0 AND 365),
+      discount_satang INTEGER NOT NULL DEFAULT 0 CHECK (discount_satang >= 0), note TEXT NOT NULL DEFAULT '',
+      ordered_by TEXT NOT NULL, created_at TEXT NOT NULL)`);
+    await tx.execute(`CREATE TABLE IF NOT EXISTS purchase_order_lines (
+      po_id INTEGER NOT NULL REFERENCES purchase_orders(id), position INTEGER NOT NULL CHECK (position >= 0),
+      part_code TEXT NOT NULL REFERENCES part_stock(code), description TEXT NOT NULL, unit TEXT NOT NULL,
+      quantity INTEGER NOT NULL CHECK (quantity > 0), unit_price_satang INTEGER NOT NULL CHECK (unit_price_satang >= 0),
+      discount_satang INTEGER NOT NULL DEFAULT 0 CHECK (discount_satang >= 0),
+      status TEXT NOT NULL DEFAULT 'ordered' CHECK (status IN ('ordered','received','cancelled')),
+      closed_by TEXT, closed_at TEXT, PRIMARY KEY (po_id, position))`);
+    await tx.execute("CREATE INDEX IF NOT EXISTS purchase_order_lines_open ON purchase_order_lines(status, part_code)");
     await tx.commit();
   } finally { await tx.close(); }
 }
