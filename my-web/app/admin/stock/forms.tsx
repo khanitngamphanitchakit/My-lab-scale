@@ -1,0 +1,212 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState, useMemo, useState, type ReactNode } from "react";
+import {
+  adjustAction, createOrderAction, createPartAction, issueAction, orderDecisionAction, receiveAction,
+  requestDecisionAction, updatePartAction, type FormState,
+} from "./actions";
+import type { Part } from "./store";
+
+type Action = (state: FormState, form: FormData) => Promise<FormState>;
+const initial: FormState = {ok:false, message:""};
+
+// Wraps a server action: disables the fields while saving, shows the result, and clears the form after success.
+function ActionForm({ action, submit, children, className = "repair-form", danger, confirm, decision }: {
+  action: Action; submit: ReactNode; children?: ReactNode; className?: string; danger?: ReactNode; confirm?: string; decision?: string;
+}) {
+  const [state, run, pending] = useActionState(action, initial);
+  return <form key={state.at} action={run} className={className}
+    onSubmit={e => { if (confirm && !window.confirm(confirm)) e.preventDefault(); }}>
+    <fieldset disabled={pending}>
+      {children}
+      <div className="stock-buttons">
+        <button className="button" type="submit" name={decision && "decision"} value={decision}>{pending ? "กำลังบันทึก…" : submit}</button>
+        {danger}
+      </div>
+      {state.message && <p role="status" className={state.ok ? "stock-ok" : "repair-error"}>{state.message}</p>}
+    </fieldset>
+  </form>;
+}
+
+const Hidden = ({ values }: { values: Record<string, string | number> }) =>
+  <>{Object.entries(values).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}</>;
+
+function SerialPicker({ serials, quantity }: { serials: string[]; quantity: number }) {
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [filter, setFilter] = useState("");
+  if (!serials.length) return null;
+  const shown = serials.filter(s => s.toLowerCase().includes(filter.toLowerCase())).slice(0, 200);
+  return <div className="serial-picker">
+    <div className="serial-head"><strong>เลือก S/N ที่จ่ายออก</strong>
+      <span>เลือกแล้ว {chosen.length}/{quantity} · ไม่เลือกก็ได้ถ้าไม่ต้องติดตาม S/N</span></div>
+    {serials.length > 12 && <input type="search" placeholder="ค้นหา S/N" value={filter} onChange={e => setFilter(e.target.value)} />}
+    <div className="serial-options">{shown.map(serial => <label key={serial} className={chosen.includes(serial) ? "picked" : undefined}>
+      <input type="checkbox" name="serial" value={serial} checked={chosen.includes(serial)}
+        onChange={e => setChosen(e.target.checked ? [...chosen, serial] : chosen.filter(s => s !== serial))} /> {serial}
+    </label>)}</div>
+  </div>;
+}
+
+export function IssueForm({ part, serials, today }: { part: Part; serials: string[]; today: string }) {
+  const [quantity, setQuantity] = useState("1");
+  return <ActionForm action={issueAction} submit="เบิกและตัดสต็อก">
+    <Hidden values={{code: part.code, shownStock: part.on_hand}} />
+    <div className="stock-grid">
+      <label>จำนวน ({part.unit})<input name="quantity" type="number" min="1" max={part.on_hand} required value={quantity}
+        onChange={e => setQuantity(e.target.value)} /></label>
+      <label>วันที่เบิก<input name="movedOn" type="date" defaultValue={today} /></label>
+      <label>เลข Job (ถ้ามี)<input name="job" inputMode="numeric" placeholder="เช่น 125" /></label>
+      <label>ชื่อบริษัทลูกค้า / ผู้รับ<input name="party" maxLength={200} /></label>
+      <label>ชื่อผู้จ่าย<input name="handledBy" maxLength={200} /></label>
+      <label>ชื่อฝ่ายขาย MLS<input name="sales" maxLength={200} /></label>
+    </div>
+    <SerialPicker serials={serials} quantity={Number(quantity) || 0} />
+    <label>หมายเหตุ<textarea name="note" rows={2} maxLength={1000} /></label>
+  </ActionForm>;
+}
+
+export function ReceiveForm({ part, today }: { part: Part; today: string }) {
+  return <ActionForm action={receiveAction} submit="รับเข้าสต็อก">
+    <Hidden values={{code: part.code, shownStock: part.on_hand}} />
+    <div className="stock-grid">
+      <label>จำนวน ({part.unit})<input name="quantity" type="number" min="1" required defaultValue="1" /></label>
+      <label>วันที่รับ<input name="movedOn" type="date" defaultValue={today} /></label>
+      <label>ชื่อผู้รับ<input name="handledBy" maxLength={200} /></label>
+      <label>ชื่อบริษัทผู้ขาย<input name="party" maxLength={200} /></label>
+      <label>เลขที่ PO MLS<input name="poNumber" maxLength={200} /></label>
+    </div>
+    <label>S/N (ถ้ามี · หนึ่งหมายเลขต่อบรรทัด จำนวนต้องเท่ากับที่รับ)<textarea name="serials" rows={3} /></label>
+    <label>หมายเหตุ<textarea name="note" rows={2} maxLength={1000} /></label>
+  </ActionForm>;
+}
+
+export function AdjustForm({ part }: { part: Part }) {
+  return <ActionForm action={adjustAction} submit="ปรับยอด" confirm="ยืนยันปรับยอดคงเหลือตามที่นับได้จริง?">
+    <Hidden values={{code: part.code, shownStock: part.on_hand}} />
+    <p className="info-note">ในระบบคงเหลือ <strong>{part.on_hand} {part.unit}</strong> ใส่ยอดที่นับได้จริง ระบบจะบันทึกส่วนต่างไว้ในประวัติ</p>
+    <label>ยอดที่นับได้จริง<input name="counted" type="number" min="0" required /></label>
+    <label>เหตุผล<input name="note" required maxLength={1000} placeholder="เช่น ตรวจนับประจำเดือน" /></label>
+  </ActionForm>;
+}
+
+export function PartForm({ part }: { part?: Part }) {
+  return <ActionForm action={part ? updatePartAction : createPartAction} submit={part ? "บันทึกข้อมูล" : "เพิ่มอะไหล่"}>
+    {part && <Hidden values={{code: part.code}} />}
+    <div className="stock-grid">
+      <label>ชื่อสินค้า<input name="name" required maxLength={200} defaultValue={part?.name} /></label>
+      <label>ยี่ห้อ<input name="brand" maxLength={200} defaultValue={part?.brand} /></label>
+      <label>รุ่น<input name="model" maxLength={200} defaultValue={part?.model} /></label>
+      <label>ชั้นวาง<input name="shelf" maxLength={200} defaultValue={part?.shelf} /></label>
+      <label>หน่วยนับ<input name="unit" maxLength={20} defaultValue={part?.unit ?? "ชิ้น"} /></label>
+      <label>สต็อกขั้นต่ำ<input name="minStock" type="number" min="0" defaultValue={part?.min_stock ?? 0} /></label>
+      <label>ราคาทุน/หน่วย (บาท)<input name="unitCost" inputMode="decimal"
+        defaultValue={part?.unit_cost_satang == null ? "" : (part.unit_cost_satang / 100).toString()} /></label>
+    </div>
+  </ActionForm>;
+}
+
+export function RequestDecision({ requestKey, shownStock, quantity, serials, canIssue }: {
+  requestKey: string; shownStock: number; quantity: number; serials: string[]; canIssue: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  if (!open) return <button className="ghost-button" type="button" onClick={() => setOpen(true)}>ดำเนินการ</button>;
+  return <ActionForm action={requestDecisionAction} className="repair-form request-decision"
+    submit={canIssue ? "ตัดสต็อก" : "ปฏิเสธคำขอ"} decision={canIssue ? "issue" : "reject"}
+    danger={canIssue && <button className="ghost-button" type="submit" name="decision" value="reject">ปฏิเสธคำขอ</button>}>
+    <Hidden values={{key: requestKey, shownStock}} />
+    {!canIssue && <p className="repair-error">สต็อกไม่พอสำหรับคำขอนี้ สั่งซื้อเพิ่มหรือปฏิเสธคำขอ</p>}
+    {canIssue && <SerialPicker serials={serials} quantity={quantity} />}
+    <label>หมายเหตุ<input name="note" maxLength={1000} /></label>
+  </ActionForm>;
+}
+
+export function OrderForm({ parts, preset }: { parts: Pick<Part, "code" | "name" | "brand" | "model" | "on_hand" | "min_stock">[]; preset?: string }) {
+  const [code, setCode] = useState(preset ?? "");
+  const [search, setSearch] = useState("");
+  const options = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return parts.filter(p => !q || p.code === code || `${p.code} ${p.name} ${p.brand} ${p.model}`.toLowerCase().includes(q));
+  }, [parts, search, code]);
+  const chosen = parts.find(p => p.code === code);
+  return <ActionForm action={createOrderAction} submit="บันทึกใบสั่งซื้อ">
+    <label>ค้นหาอะไหล่<input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="พิมพ์ชื่อ ยี่ห้อ หรือรุ่น" /></label>
+    <label>อะไหล่<select name="code" value={code} onChange={e => setCode(e.target.value)}>
+      <option value="">— อะไหล่ใหม่ที่ยังไม่มีในระบบ —</option>
+      {options.map(p => <option key={p.code} value={p.code}>{p.code} · {p.name} {p.brand} {p.model} (คงเหลือ {p.on_hand})</option>)}
+    </select></label>
+    {chosen ? <p className="info-note">คงเหลือ {chosen.on_hand} · สต็อกขั้นต่ำ {chosen.min_stock}</p> : <div className="stock-grid">
+      <label>ชื่อสินค้าใหม่<input name="name" maxLength={200} required /></label>
+      <label>ยี่ห้อ<input name="brand" maxLength={200} /></label>
+      <label>รุ่น<input name="model" maxLength={200} /></label>
+    </div>}
+    <div className="stock-grid">
+      <label>จำนวนที่สั่ง<input name="quantity" type="number" min="1" required
+        defaultValue={chosen ? Math.max(1, chosen.min_stock - chosen.on_hand) : 1} key={code} /></label>
+      <label>บริษัทผู้ขาย<input name="supplier" maxLength={200} /></label>
+      <label>เลขที่ PO MLS<input name="poNumber" maxLength={200} /></label>
+      <label>สำหรับเลข Job (ถ้ามี)<input name="job" inputMode="numeric" /></label>
+    </div>
+    <label>หมายเหตุ<textarea name="note" rows={2} maxLength={1000} /></label>
+  </ActionForm>;
+}
+
+export function OrderDecision({ id, quantity, poNumber, today, canReceive }: { id: number; quantity: number; poNumber: string; today: string; canReceive: boolean }) {
+  const [open, setOpen] = useState(false);
+  if (!open) return <button className="ghost-button" type="button" onClick={() => setOpen(true)}>{canReceive ? "รับของ / ยกเลิก" : "ยกเลิก"}</button>;
+  return <ActionForm action={orderDecisionAction} className="repair-form request-decision"
+    submit={canReceive ? `รับเข้าสต็อก ${quantity} ชิ้น` : "ยกเลิกใบสั่งซื้อ"} decision={canReceive ? "receive" : "cancel"}
+    danger={canReceive && <button className="ghost-button" type="submit" name="decision" value="cancel">ยกเลิกใบสั่งซื้อ</button>}>
+    <Hidden values={{id}} />
+    {canReceive ? <>
+      <div className="stock-grid">
+        <label>วันที่รับ<input name="movedOn" type="date" defaultValue={today} /></label>
+        <label>ชื่อผู้รับ<input name="handledBy" maxLength={200} /></label>
+        <label>เลขที่ PO MLS<input name="poNumber" maxLength={200} defaultValue={poNumber} /></label>
+      </div>
+      <label>S/N (ถ้ามี · หนึ่งหมายเลขต่อบรรทัด)<textarea name="serials" rows={3} /></label>
+    </> : null}
+  </ActionForm>;
+}
+
+type Row = Part & { ordered: number };
+export function StockTable({ parts }: { parts: Row[] }) {
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"all" | "low" | "out" | "in">("all");
+  const rows = useMemo(() => {
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return parts.filter(p => {
+      const low = p.min_stock > 0 && p.on_hand <= p.min_stock;
+      if (filter === "low" && !low) return false;
+      if (filter === "out" && p.on_hand > 0) return false;
+      if (filter === "in" && p.on_hand < 1) return false;
+      const text = `${p.code} ${p.name} ${p.brand} ${p.model} ${p.shelf}`.toLowerCase();
+      return words.every(w => text.includes(w));
+    });
+  }, [parts, query, filter]);
+  return <section className="surface">
+    <div className="stock-toolbar">
+      <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="ค้นหารหัส ชื่อ ยี่ห้อ รุ่น หรือชั้นวาง" aria-label="ค้นหาอะไหล่" />
+      <div className="stock-filters" role="group" aria-label="กรองรายการ">
+        {([["all","ทั้งหมด"],["in","มีของ"],["low","ต่ำกว่าขั้นต่ำ"],["out","หมดสต็อก"]] as const).map(([id, label]) =>
+          <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>)}
+      </div>
+    </div>
+    <p className="surface-lead">แสดง {rows.length} จาก {parts.length} รายการ</p>
+    <div className="queue-table stock-table"><table>
+      <thead><tr><th>รหัส</th><th>อะไหล่</th><th>ชั้นวาง</th><th className="num">คงเหลือ</th><th className="num">ขั้นต่ำ</th><th className="num">กำลังสั่ง</th></tr></thead>
+      <tbody>{rows.map(p => {
+        const tone = p.on_hand < 1 ? "out" : p.min_stock > 0 && p.on_hand <= p.min_stock ? "low" : "ok";
+        return <tr key={p.code}>
+          <td><Link href={`/admin?view=stock&part=${encodeURIComponent(p.code)}`}>{p.code}</Link></td>
+          <td><Link href={`/admin?view=stock&part=${encodeURIComponent(p.code)}`}><strong>{p.name}</strong>
+            <small>{[p.brand, p.model].filter(Boolean).join(" · ") || "—"}</small></Link></td>
+          <td>{p.shelf || "—"}</td>
+          <td className="num"><span className={`stock-pill ${tone}`}>{p.on_hand} {p.unit}</span></td>
+          <td className="num">{p.min_stock || "—"}</td>
+          <td className="num">{p.ordered || "—"}</td>
+        </tr>;
+      })}</tbody>
+    </table>{!rows.length && <p className="queue-empty">ไม่พบอะไหล่ตามเงื่อนไข</p>}</div>
+  </section>;
+}
