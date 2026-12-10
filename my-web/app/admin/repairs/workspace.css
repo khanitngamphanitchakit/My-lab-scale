@@ -92,6 +92,7 @@
 .queue-table :is(th, td) { padding: .8rem; border-top: 1px solid var(--rule); }
 .queue-table th { background: var(--paper); font-size: .9rem; }
 .queue-table td { overflow-wrap: anywhere; }
+.queue-response { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
 .queue-table td a { display: block; color: var(--navy); }
 .queue-table td strong { display: block; }
 .queue-table td a:hover strong { text-decoration: underline; }

@@ -100,9 +100,14 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
         <thead><tr><th>ใบงาน / เครื่องมือ</th><th>ลูกค้า</th><th>{statusOnly ? "สถานะการตอบรับ" : "สถานะล่าสุด"}</th><th>อัปเดต</th>{actions && <th>จัดการ</th>}</tr></thead>
         <tbody>{visible.map(job => {
           const jobLabel = <><span className="job-number">{jobNumber(job.id)}</span><strong>{job.equipment}</strong></>;
+          const showPartsRequest = statusOnly && hasAccess(actor, "parts") && canRequestParts(actor, job.status, job.quotationStatus);
           return <tr key={job.id}>
           <td>{statusOnly ? jobLabel : <Link href={`/admin?job=${job.id}${partsQueue ? "&queue=parts#part-request" : documentQueue ? "&queue=" + filter : ""}`}>{jobLabel}</Link>}</td>
-          <td>{job.customer}</td><td><span className="repair-status">{statusOnly ? quotationResponseLabel(job.status, job.quotationStatus) : job.status}</span></td>
+          <td>{job.customer}</td>
+          <td><div className="queue-response">
+            <span className="repair-status">{statusOnly ? quotationResponseLabel(job.status, job.quotationStatus) : job.status}</span>
+            {showPartsRequest && <Link className="ghost-button" href={`/admin?job=${job.id}&queue=parts#part-request`}>ขอเบิกอะไหล่</Link>}
+          </div></td>
           <td><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>
           {actions && <td><div className="page-actions queue-actions">
             {partsQueue && <Link className="ghost-button" href={`/admin?job=${job.id}&queue=parts#part-request`}>ขอเบิกอะไหล่</Link>}
