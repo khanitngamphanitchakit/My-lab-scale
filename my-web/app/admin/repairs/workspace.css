@@ -312,3 +312,5 @@
 .part-cell .part-photo-link img { width: 48px; height: 48px; }
 .part-photo-link.large img { width: 200px; height: 200px; }
 .part-photo-detail { margin: .25rem 0 1rem; }
+.part-photo-field { display: grid; gap: .5rem; margin: .75rem 0; }
+.part-photo-label { font-weight: 700; }

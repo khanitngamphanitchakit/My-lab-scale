@@ -9,6 +9,7 @@ import { changeIntake, jobQuotation, readJob, saveRepair, saveCustomerReview, sa
 import { calculateQuote, parseQuotation, quotationProblem } from "./quotation";
 import { canDecideQuotation, canOpenJob } from "./permissions";
 import { addRequestedPart, requestParts, type PartRequestLine } from "./parts-store";
+import { cleanPhoto } from "./photo-server";
 import { parseFindings } from "./findings";
 
 export async function submitPartRequest(job: number, lines: PartRequestLine[]) {
@@ -19,16 +20,6 @@ export async function submitPartRequest(job: number, lines: PartRequestLine[]) {
   const error = await requestParts(actor, job, clean);
   revalidatePath("/admin");
   return error;
-}
-
-/** One JPEG photo, re-encoded the same way as the repair photos. */
-async function cleanPhoto(file: FormDataEntryValue | null): Promise<Buffer | string> {
-  if (!(file instanceof File) || !file.size || file.size > maxPhotoBytes) return "กรุณาถ่ายรูปอะไหล่ 1 รูป";
-  try {
-    const image = sharp(Buffer.from(await file.arrayBuffer()), {limitInputPixels: 16_000_000});
-    if ((await image.metadata()).format !== "jpeg") return "รูปภาพไม่ใช่ JPEG ที่อ่านได้";
-    return await image.rotate().resize({width: 1600, height: 1600, fit: "inside", withoutEnlargement: true}).jpeg({quality: 84}).toBuffer();
-  } catch { return "อ่านรูปภาพไม่ได้ กรุณาถ่ายรูปอีกครั้ง"; }
 }
 
 // A part the stock list does not have yet: added with its photo, then picked in the request line.

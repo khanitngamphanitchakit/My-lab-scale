@@ -8,6 +8,7 @@ import {
 } from "./actions";
 import type { Part } from "./store";
 import { matchParts, PartPicker } from "./pickers";
+import { PartPhotoField } from "./part-photo-field";
 
 type Action = (state: FormState, form: FormData) => Promise<FormState>;
 const initial: FormState = {ok:false, message:""};
@@ -91,7 +92,7 @@ export function AdjustForm({ part }: { part: Part }) {
   </ActionForm>;
 }
 
-export function PartForm({ part, existing }: { part?: Part; existing?: Part[] }) {
+export function PartForm({ part, existing, photo }: { part?: Part; existing?: Part[]; /** URL of the current photo, if any. */ photo?: string }) {
   const [typed, setTyped] = useState({name: "", brand: "", model: ""});
   // While adding a new part, show parts that already look like it so nobody creates a second entry by mistake.
   const similar = existing && typed.name.trim().length >= 2
@@ -109,6 +110,7 @@ export function PartForm({ part, existing }: { part?: Part; existing?: Part[] })
       <label>ราคาทุน/หน่วย (บาท)<input name="unitCost" inputMode="decimal"
         defaultValue={part?.unit_cost_satang == null ? "" : (part.unit_cost_satang / 100).toString()} /></label>
     </div>
+    <PartPhotoField current={photo} />
     {similar.length > 0 && <div className="info-note similar-parts">
       <strong>มีอะไหล่ที่คล้ายกันอยู่แล้ว ถ้าเป็นตัวเดียวกันให้กดเข้าไปรับเข้าสต็อกแทนการเพิ่มใหม่</strong>
       <ul>{similar.map(p => <li key={p.code}><Link href={`/admin?view=stock&part=${encodeURIComponent(p.code)}`}>

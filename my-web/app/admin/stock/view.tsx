@@ -153,7 +153,7 @@ async function PartDetail({ actor, code, nav }: { actor: Operator; code: string;
         {part.on_hand > 0 ? <IssueForm part={part} serials={serials.map(s => s.serial)} today={today()} /> : <p className="repair-error">สต็อกหมด สั่งซื้อหรือรับเข้าก่อน</p>}</details>
       <details className="surface" open={part.on_hand < 1}><summary>รับเข้าสต็อก</summary><ReceiveForm part={part} today={today()} /></details>
       <details className="surface"><summary>ปรับยอดตามการนับจริง</summary><AdjustForm part={part} /></details>
-      <details className="surface"><summary>แก้ไขข้อมูลอะไหล่</summary><PartForm part={part} /></details>
+      <details className="surface"><summary>แก้ไขข้อมูล / เปลี่ยนรูปอะไหล่</summary><PartForm part={part} photo={photo ? `/admin/photos?part=${encodeURIComponent(part.code)}` : undefined} /></details>
     </div>}
     {serials.length > 0 && <section className="surface"><h2>S/N ที่อยู่ในสต็อก ({serials.length})</h2>
       <ul className="serial-chips">{serials.map(s => <li key={s.serial}>{s.serial}{s.quantity > 1 && ` ×${s.quantity}`}</li>)}</ul></section>}

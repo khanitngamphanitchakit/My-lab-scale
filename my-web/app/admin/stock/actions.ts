@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { currentOperator } from "../session";
+import { cleanPhoto } from "../repairs/photo-server";
 import {
   adjustStock, cancelOrder, createOrder, createPart, handleRequest, issueStock, receiveOrder, receiveStock, updatePart,
   type MoveInput, type PartFields,
@@ -84,11 +85,20 @@ function partFields(form: FormData): PartFields | string {
   return fields;
 }
 
+/** The part photo is optional: an empty file field means "keep the photo as it is". */
+async function optionalPhoto(form: FormData): Promise<Buffer | string | undefined> {
+  const file = form.get("photo");
+  if (!(file instanceof File) || !file.size) return undefined;
+  return cleanPhoto(file);
+}
+
 export async function createPartAction(_: FormState, form: FormData): Promise<FormState> {
   const actor = await operator();
   const fields = partFields(form);
   if (typeof fields === "string") return {ok:false, message:fields};
-  const result = await createPart(actor, fields);
+  const photo = await optionalPhoto(form);
+  if (typeof photo === "string") return {ok:false, message:photo};
+  const result = await createPart(actor, fields, photo);
   if (typeof result === "string") return {ok:false, message:result};
   revalidatePath("/admin");
   redirect(`/admin?view=stock&part=${encodeURIComponent(result.code)}`);
@@ -98,7 +108,9 @@ export async function updatePartAction(_: FormState, form: FormData): Promise<Fo
   const actor = await operator();
   const fields = partFields(form);
   if (typeof fields === "string") return {ok:false, message:fields};
-  return done(await updatePart(actor, field(form, "code"), fields), "บันทึกข้อมูลอะไหล่แล้ว");
+  const photo = await optionalPhoto(form);
+  if (typeof photo === "string") return {ok:false, message:photo};
+  return done(await updatePart(actor, field(form, "code"), fields, photo), photo ? "บันทึกข้อมูลและรูปอะไหล่แล้ว" : "บันทึกข้อมูลอะไหล่แล้ว");
 }
 
 export async function requestDecisionAction(_: FormState, form: FormData): Promise<FormState> {

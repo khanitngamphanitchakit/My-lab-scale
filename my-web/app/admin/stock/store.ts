@@ -3,7 +3,7 @@ import { refreshOperator } from "../accounts/staff";
 import { hasAccess, operatorName, type Operator } from "../repairs/permissions";
 import { repairDatabase } from "../repairs/store";
 import type { AppTransaction } from "../../../lib/postgres.mjs";
-import { returnJobWhenPartsIssued } from "../repairs/parts-store";
+import { returnJobWhenPartsIssued, storePartPhoto } from "../repairs/parts-store";
 
 export type Part = {
   code: string; name: string; brand: string; model: string; shelf: string; unit: string;
@@ -232,22 +232,24 @@ export async function nextPartCode(tx: AppTransaction) {
   return `SP-${String(next).padStart(4, "0")}`;
 }
 
-export function createPart(actor: Operator, fields: PartFields) {
-  return write<{code: string}>(actor, canManageStock, async tx => {
+export function createPart(actor: Operator, fields: PartFields, photo?: Buffer) {
+  return write<{code: string}>(actor, canManageStock, async (tx, _active, name) => {
     const code = await nextPartCode(tx);
     await tx.execute({sql:`INSERT INTO part_stock(code,name,brand,model,shelf,unit,min_stock,unit_cost_satang,on_hand,updated_at,source)
       VALUES (?,?,?,?,?,?,?,?,0,?,?)`, args:[code, fields.name, fields.brand, fields.model, fields.shelf, fields.unit, fields.minStock,
       fields.unitCostSatang, new Date().toISOString(), "เพิ่มในระบบ"]});
+    if (photo) await storePartPhoto(tx, code, photo, name);
     return {code};
   });
 }
 
-export function updatePart(actor: Operator, code: string, fields: PartFields) {
-  return write<null>(actor, canManageStock, async tx => {
+export function updatePart(actor: Operator, code: string, fields: PartFields, photo?: Buffer) {
+  return write<null>(actor, canManageStock, async (tx, _active, name) => {
     const result = await tx.execute({sql:`UPDATE part_stock SET name=?,brand=?,model=?,shelf=?,unit=?,min_stock=?,unit_cost_satang=? WHERE code=?`,
       args:[fields.name, fields.brand, fields.model, fields.shelf, fields.unit, fields.minStock, fields.unitCostSatang, code]});
     if (!result.rowsAffected) return "ไม่พบอะไหล่รายการนี้";
     await tx.execute({sql:"UPDATE part_requests SET part_name=? WHERE part_code=? AND status='pending'", args:[fields.name, code]});
+    if (photo) await storePartPhoto(tx, code, photo, name);
     return null;
   });
 }
