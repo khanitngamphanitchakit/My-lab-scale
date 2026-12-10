@@ -145,7 +145,7 @@ export async function addRequestedPart(actor: Operator, job: number, fields: New
     await tx.execute({sql:`INSERT INTO part_stock(code,name,brand,model,shelf,unit,min_stock,unit_cost_satang,on_hand,updated_at,source)
       VALUES (?,?,?,?,'','ชิ้น',0,NULL,0,?,?)`, args:[code, fields.name, fields.brand, fields.model, now, `ช่างเพิ่มจากใบงาน ${jobNumber(job)}`]});
     try {
-      await tx.execute({sql:"INSERT INTO part_photos(part_code,image,taken_by,taken_at) VALUES (?,?,?,?)", args:[code, image, operatorName(active), now]});
+      await storePartPhoto(tx, code, image, operatorName(active));
     } catch { return "ระบบยังไม่พร้อมเก็บรูปอะไหล่ กรุณาแจ้งผู้ดูแลระบบ"; }
     await tx.commit();
     return {code, name:[fields.name, fields.brand, fields.model].filter(Boolean).join(" · "), on_hand:0, updated_at:now};
@@ -155,7 +155,14 @@ export async function addRequestedPart(actor: Operator, job: number, fields: New
 export async function readPartPhoto(actor: Operator, code: string) {
   if (!actor.owner && !hasAccess(actor, "stock") && !actor.roles.includes("technician")) return undefined;
   try {
-    const row = (await (await repairDatabase()).execute({sql:"SELECT image FROM part_photos WHERE part_code=?", args:[code]})).rows[0];
-    return row ? row.image as ArrayBuffer : undefined;
+    const row = (await (await repairDatabase()).execute({sql:"SELECT image,taken_at FROM part_photos WHERE part_code=?", args:[code]})).rows[0];
+    return row ? {image: row.image as ArrayBuffer, stamp: String(row.taken_at)} : undefined;
   } catch { return undefined; }
+}
+
+/** Adds or replaces the photo of a part, inside the caller's transaction. */
+export async function storePartPhoto(tx: AppTransaction, code: string, image: Buffer, takenBy: string) {
+  await tx.execute({sql:`INSERT INTO part_photos(part_code,image,taken_by,taken_at) VALUES (?,?,?,?)
+    ON CONFLICT(part_code) DO UPDATE SET image=excluded.image, taken_by=excluded.taken_by, taken_at=excluded.taken_at`,
+    args:[code, image, takenBy, new Date().toISOString()]});
 }
