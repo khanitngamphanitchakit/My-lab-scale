@@ -250,3 +250,16 @@
 .queue-note { color: var(--muted); font-size: .88rem; white-space: nowrap; }
 
 
+
+/* Technician analysis: parts to replace */
+.findings-editor { display: grid; gap: .6rem; padding: .9rem; border: 1px solid var(--rule); border-radius: 8px; }
+.findings-editor legend { padding: 0 .35rem; font-weight: 700; }
+.findings-editor > p { margin: 0; color: var(--muted); font-size: .85rem; }
+.finding-row { display: grid; grid-template-columns: minmax(0, 1fr) 6rem auto; gap: .6rem; align-items: end; }
+.finding-row label { min-width: 0; }
+.finding-row .repair-link { padding-bottom: .65rem; }
+.finding-stock { display: block; margin-top: .2rem; color: #127c7c; font-size: .8rem; font-weight: 600; }
+.finding-stock.out { color: #b5540c; }
+.findings-editor > .ghost-button { justify-self: start; }
+@media (max-width: 560px) { .finding-row { grid-template-columns: minmax(0, 1fr) 5rem; } .finding-row .repair-link { grid-column: 1 / -1; justify-self: start; padding: 0; } }
+.history-findings { margin: .35rem 0 0; padding-left: 1.2rem; font-size: .9rem; }

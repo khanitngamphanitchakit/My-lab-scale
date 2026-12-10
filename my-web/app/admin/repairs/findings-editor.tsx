@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId } from "react";
 import { maxFindings, stockLabel, type Finding, type StockChoice } from "./findings";
 
 type Row = { text: string; quantity: string };

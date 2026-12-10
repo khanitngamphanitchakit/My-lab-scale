@@ -64,6 +64,8 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
           <div className="timeline-meta"><time dateTime={entry.created_at}>{stamp(entry.created_at)}</time>
             {entry.username && <span>· {entry.username}</span>}</div>
           <h3>{entry.status}</h3>{!!entry.is_override && <strong>ผู้จัดการย้อนสถานะ</strong>}<p>{entry.note}</p>
+          {detail.findings.some(f => f.update_id === entry.id) && <ul className="history-findings">{detail.findings.filter(f => f.update_id === entry.id)
+            .map(f => <li key={f.position}>{f.description}{f.part_code && ` (${f.part_code})`} × {f.quantity}</li>)}</ul>}
           {entry.amount_satang !== null && <p>จำนวนเงินสำหรับใบเสนอราคา {baht.format(entry.amount_satang / 100)} บาท</p>}
           {entry.reference && <p className="history-reference"><strong>{entry.kind}</strong> · {entry.reference}</p>}
           <div className="repair-thumbs">{photos.filter(p => p.update_id === entry.id).map((photo, i) =>

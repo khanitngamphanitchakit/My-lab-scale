@@ -5,6 +5,7 @@ import Image from "next/image";
 import { recordQuotation } from "./actions";
 import { canEditQuotation, hasAccess, type Operator } from "./permissions";
 import { additionalFields, bahtWords, calculateQuote, contactFields, documentFields, emptyLine, isFlatFee, lineFields, lineHasVat, money, parseQuotation, quotationColumns, quotationCompany, quotationCondition, showsQuoteField, type Quotation, type QuoteLine, type QuoteTextField, type QuoteVersion } from "./quotation";
+import type { Finding } from "./findings";
 import "./quotation.css";
 
 type Draft = {
@@ -105,7 +106,7 @@ function QuotePaper({quote}: {quote: Quotation}) {
   </article>;
 }
 
-export function QuotationPanel({job, actor, intakeNote, decision, readOnly}: {job:number; actor:Operator; intakeNote?: string; decision?: ReactNode; readOnly?: boolean}) {
+export function QuotationPanel({job, actor, findings = [], decision, readOnly}: {job:number; actor:Operator; findings?: Finding[]; decision?: ReactNode; readOnly?: boolean}) {
   const {quote: sent} = useQuoteDraft()!;
   // Parts requests only need the quotation the customer received, not the editor.
   if (readOnly) return <section id="quotation" className="surface quote-panel">
@@ -114,10 +115,10 @@ export function QuotationPanel({job, actor, intakeNote, decision, readOnly}: {jo
     {hasAccess(actor,"printQuote") && <div className="page-actions quote-actions">
       <button className="ghost-button" type="button" onClick={() => window.print()}>พิมพ์ใบเสนอราคา</button></div>}
   </section>;
-  return <EditableQuotation job={job} actor={actor} intakeNote={intakeNote} decision={decision} />;
+  return <EditableQuotation job={job} actor={actor} findings={findings} decision={decision} />;
 }
 
-function EditableQuotation({job, actor, intakeNote, decision}: {job:number; actor:Operator; intakeNote?: string; decision?: ReactNode}) {
+function EditableQuotation({job, actor, findings, decision}: {job:number; actor:Operator; findings: Finding[]; decision?: ReactNode}) {
   const editable = canEditQuotation(actor);
   const exportable = hasAccess(actor,"exportQuote");
   const {quote, change, dirty, saved, version} = useQuoteDraft()!;
@@ -133,11 +134,11 @@ function EditableQuotation({job, actor, intakeNote, decision}: {job:number; acto
         onChange={event => change({...quote,[key]:event.target.value})} /></label>;
     })}</div>;
   }
-  // Each non-empty line of the intake note becomes one quotation item the quoter then prices.
-  const intakeItems = (intakeNote ?? "").split(/\r?\n/).map(text => text.trim()).filter(Boolean);
-  const addIntakeItems = () => change({...quote, lines:[...quote.lines,
-    ...intakeItems.filter(text => !quote.lines.some(line => line.description === text))
-      .map(text => ({...emptyLine(), description:text}))]});
+  // The technician's list of parts to replace becomes quotation lines the quoter then prices.
+  const findingText = (item: Finding) => item.part_code ? `${item.description} (${item.part_code})` : item.description;
+  const addFindings = () => change({...quote, lines:[...quote.lines,
+    ...findings.filter(item => !quote.lines.some(line => line.description === findingText(item)))
+      .map(item => ({...emptyLine(), description:findingText(item), quantity:String(item.quantity), unit:"ชิ้น"}))]});
   const updateLine = <K extends keyof QuoteLine,>(index:number, key:K, value:QuoteLine[K]) =>
     change({...quote,lines:quote.lines.map((line,i) => i === index ? {...line,[key]:value} : line)});
   async function save() {
@@ -165,10 +166,10 @@ function EditableQuotation({job, actor, intakeNote, decision}: {job:number; acto
   }
   return <section id="quotation" className="surface quote-panel">
     <div className="surface-head"><h2>ใบเสนอราคา</h2></div>
-    {intakeItems.length > 0 && <div className="quote-intake">
-      <div><strong>รายละเอียดงาน / ของที่ต้องเปลี่ยน (จากตอนรับเครื่อง)</strong>
-        <ul>{intakeItems.map((text,i) => <li key={i}>{text}</li>)}</ul></div>
-      {editable && <button type="button" className="ghost-button" onClick={addIntakeItems}>+ เพิ่มเป็นรายการในใบเสนอราคา</button>}
+    {findings.length > 0 && <div className="quote-intake">
+      <div><strong>อะไหล่ / สิ่งที่ต้องเปลี่ยน (จากช่างเทคนิค)</strong>
+        <ul>{findings.map((item,i) => <li key={i}>{findingText(item)} × {item.quantity}</li>)}</ul></div>
+      {editable && <button type="button" className="ghost-button" onClick={addFindings}>+ เพิ่มเป็นรายการในใบเสนอราคา</button>}
     </div>}
     <div className={editable ? "quote-layout quote-layout-editable" : "quote-layout"}>
     {editable ? <fieldset className="quote-editor" disabled={busy}>
