@@ -271,3 +271,15 @@
 .findings-editor > .ghost-button { justify-self: start; }
 @media (max-width: 560px) { .finding-row { grid-template-columns: minmax(0, 1fr) 5rem; } .finding-row .repair-link { grid-column: 1 / -1; justify-self: start; padding: 0; } }
 .history-findings { margin: .35rem 0 0; padding-left: 1.2rem; font-size: .9rem; }
+
+/* Job list row: keep every cell and action on one tidy line, all actions the same height and shape. */
+.queue-table :is(time, .repair-status) { white-space: nowrap; }
+.queue-actions { align-items: center; gap: .5rem; }
+.queue-actions .quote-decision-inline .page-actions { gap: .5rem; }
+.queue-actions :is(.button, .ghost-button):not(.queue-icon-button) {
+  display: inline-flex; align-items: center; justify-content: center; height: 44px; min-height: 0;
+  padding: 0 1rem; border-radius: 8px; font-size: .9rem; white-space: nowrap;
+}
+.queue-actions .button { border: 1px solid var(--brand); }
+.queue-actions .quote-cancel { background: white; }
+.queue-actions .quote-cancel:hover { background: #fef3f2; color: #b42318; }
