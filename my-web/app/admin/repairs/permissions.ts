@@ -95,6 +95,7 @@ export const handoffAfter = ["รับเครื่องแล้ว","อ�
 export const waitingStatus = (index: number) => "รอเริ่มขั้นตอน " + workflow[index].title;
 
 export function canSet(actor: Operator, status: string) {
+  if ((status === approvedStatus || status === cancelledStatus) && tracksQuotationResponses(actor)) return false;
   if (status === "รับเครื่องแล้ว") return hasAccess(actor, "intake");
   if (status === invoicedStatus) return hasAccess(actor, "invoice");
   if (status === chargedStatus && !canEditQuotation(actor)) return false;
@@ -109,10 +110,10 @@ export function canEditQuotation(actor: Operator) {
   return hasAccess(actor, "editQuote");
 }
 export function canPreviewQuotation(actor: Operator) {
-  return !tracksQuotationResponses(actor);
+  return actor.roles.includes("sales") || !tracksQuotationResponses(actor);
 }
 export function tracksQuotationResponses(actor: Operator) {
-  return !actor.owner && actor.roles.includes("technician") && !actor.roles.includes("sales");
+  return !actor.owner && actor.roles.includes("technician");
 }
 export function quotationResponseLabel(status: string, quotationStatus: string | null) {
   if (status === chargedStatus) return "รอตอบรับ";
@@ -160,8 +161,7 @@ export function availableStatuses(actor: Operator, current: string) {
   }
   return options.filter(status => {
     if (status === invoicedStatus || status === "รับเครื่องแล้ว") return canSet(actor,status);
-    if (status === chargedStatus && !canSet(actor, status)) return false;
-    return rights[status]?.some(role => actor.roles.includes(role) && turn.includes(role));
+    return canSet(actor, status) && rights[status]?.some(role => actor.roles.includes(role) && turn.includes(role));
   });
 }
 export function canWork(actor: Operator, current: string) {
