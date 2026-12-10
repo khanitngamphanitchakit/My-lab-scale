@@ -7,7 +7,7 @@ import { approvedStatus, billingStage, jobNumber, cancelledStatus, chargedStatus
 import { useQuoteDraft } from "./quotation-panel";
 import { calculateQuote, money } from "./quotation";
 
-// Step 1 (technician): assess cost. Step 2 (sales): customer accepts or declines the quotation.
+// Step 1 (technician or sales): assess cost. Step 2 (sales): customer accepts or declines the quotation.
 type Choice = "free" | "warranty" | "charged" | "approve" | "cancel";
 const feePattern = /^\d{1,12}(?:\.\d{1,2})?$/;
 const titles: Record<Choice, string> = {

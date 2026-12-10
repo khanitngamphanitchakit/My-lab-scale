@@ -80,7 +80,7 @@ export function correctionTargets(current: string) {
 
 const rights: Record<string, Role[]> = {
   "รับเครื่องแล้ว": ["cs", "technician"],
-  "กำลังตรวจอาการ": ["technician"], "วิเคราะห์อาการแล้ว": ["technician"], "ประเมินเสร็จ ไม่มีค่าใช้จ่าย": ["technician"], "รออนุมัติราคา": ["sales","technician"], "อนุมัติราคาแล้ว": ["sales","technician"], "ลูกค้ายกเลิกซ่อม": ["sales","technician"],
+  "กำลังตรวจอาการ": ["technician"], "วิเคราะห์อาการแล้ว": ["technician"], "ประเมินเสร็จ ไม่มีค่าใช้จ่าย": ["sales","technician"], "รออนุมัติราคา": ["sales","technician"], "อนุมัติราคาแล้ว": ["sales","technician"], "ลูกค้ายกเลิกซ่อม": ["sales","technician"],
   "ตรวจสต็อก": ["purchasing"], "ขอจัดซื้ออะไหล่": ["purchasing"], "รออะไหล่": ["purchasing"], "ได้รับอะไหล่แล้ว": ["purchasing"], "เบิกอะไหล่แล้ว": ["purchasing"],
   "กำลังซ่อม": ["technician"], "กำลังสอบเทียบ": ["technician"], "ทดสอบหลังซ่อม": ["technician"],
   "ผ่าน QC": ["technician"], "ส่งกลับแก้ไข": ["technician"], "พร้อมส่งคืน": ["cs"], "นัดส่งมอบแล้ว": ["cs"],
@@ -119,11 +119,14 @@ export function availableStatuses(actor: Operator, current: string) {
   if (!stage || (!actor.owner && current === "ปิดงานแล้ว")) return [];
   if (actor.owner) return stage.options;
   let turn: Role[] = actor.roles;
-  if (stage === workflow[1]) {
-    // Once a job is marked as charged, whoever priced it (technician) or sales can record the customer's answer.
-    turn = ["วิเคราะห์อาการแล้ว","รออนุมัติราคา","อนุมัติราคาแล้ว","ลูกค้ายกเลิกซ่อม"].includes(current) ? ["sales","technician"] : ["technician"];
-  }
   let options = stage.options;
+  if (stage === workflow[1]) {
+    // Sales assesses the cost (free / warranty / charged) and records the customer's answer, like the technician.
+    turn = ["sales","technician"];
+    const answering = ["วิเคราะห์อาการแล้ว","รออนุมัติราคา","อนุมัติราคาแล้ว","ลูกค้ายกเลิกซ่อม"].includes(current);
+    // Before the analysis is recorded, sales may only make the cost assessment.
+    if (!answering && !actor.roles.includes("technician")) options = options.filter(status => status === noChargeStatus || status === chargedStatus);
+  }
   if (stage === workflow[2]) {
     const ordering = ["ขอจัดซื้ออะไหล่","รออะไหล่"].includes(current);
     options = options.filter(status => ["รออะไหล่","ได้รับอะไหล่แล้ว"].includes(status) === ordering);
@@ -144,8 +147,8 @@ export function canRecordEstimate(actor: Operator, current: string, target: stri
   if (stageOf(target) === workflow[0] || ["ผ่าน QC","ส่งกลับแก้ไข"].includes(target) || !rights[target]?.includes("technician")) return false;
   if (!actor.owner && ["ทดสอบหลังซ่อม","ผ่าน QC"].includes(current)) return false;
   if (actor.owner) return true;
-  return actor.roles.includes("technician") &&
-    availableStatuses({ ...actor, roles: ["technician"] }, current).includes(target);
+  const roles = actor.roles.filter(role => role === "technician" || role === "sales");
+  return roles.length > 0 && availableStatuses({ ...actor, roles }, current).includes(target);
 }
 
 export const invoicedStatus = "ออกใบแจ้งหนี้แล้ว";
