@@ -10,8 +10,6 @@ import { AdminShell } from "./shell";
 import { listJobs, readDashboard } from "./repairs/store";
 import { Dashboard } from "./repairs/dashboard";
 import { ManagerOverview } from "./repairs/manager-overview";
-import { readStock } from "./repairs/stock-store";
-import { StockPanel } from "./repairs/stock-panel";
 import { canViewOverview, hasAccess, roleNames, type QueueFilter } from "./repairs/permissions";
 
 export const metadata: Metadata = {
@@ -61,7 +59,6 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   if (view === "profile" && !hasAccess(actor,"profile")) redirect("/admin");
   const dashboard = view === "dashboard";
   if (dashboard && !hasAccess(actor,"dashboard")) redirect("/admin");
-  if (view === "stock" && !hasAccess(actor,"stock")) redirect("/admin");
   if ((queue === "all" || queue === "mine" || queue === "closed" || queue === "billing" || queue === "quotation" || queue === "parts") && !hasAccess(actor,queue)) redirect("/admin");
   if (home && !overview && !firstQueue) {
     if (hasAccess(actor,"intake")) redirect("/admin?job=new");
@@ -74,12 +71,8 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   const section = selected && filter !== "billing" && filter !== "quotation" && filter !== "parts" ? "job" : filter;
   const jobs = await listJobs();
   const dashboardData = dashboard ? await readDashboard() : null;
-  const stock = view === "stock" ? await readStock() : null;
-  return <AdminShell actor={actor} jobs={jobs} section={overview ? "overview" : dashboardData ? "dashboard" : stock ? "stock" : view === "accounts" || view === "profile" ? view : section}>
-    {overview ? <ManagerOverview jobs={jobs} showAll={hasAccess(actor,"all")} /> : dashboardData ? <Dashboard actor={actor} jobs={jobs} data={dashboardData} /> : stock ? <section className="repair-work stock-page">
-        <header className="page-head"><div><h1>สต็อกอะไหล่</h1><p>ยอดคงเหลือที่ช่างเห็นตอนขอเบิกอะไหล่ นำเข้าหรืออัปเดตจากไฟล์ Excel</p></div></header>
-        <StockPanel stock={stock} />
-      </section> : view === "accounts" ? <AccountsPanel editable={actor.owner} result={typeof result === "string" ? result : undefined} edit={typeof edit === "string" ? edit : undefined} />
+  return <AdminShell actor={actor} jobs={jobs} section={overview ? "overview" : dashboardData ? "dashboard" : view === "accounts" || view === "profile" ? view : section}>
+    {overview ? <ManagerOverview jobs={jobs} showAll={hasAccess(actor,"all")} /> : dashboardData ? <Dashboard actor={actor} jobs={jobs} data={dashboardData} /> : view === "accounts" ? <AccountsPanel editable={actor.owner} result={typeof result === "string" ? result : undefined} edit={typeof edit === "string" ? edit : undefined} />
       : view === "profile" ? <section className="accounts-page">
         <header className="accounts-head"><h1>บัญชีของฉัน</h1></header>
         <dl className="account-editor profile-details">

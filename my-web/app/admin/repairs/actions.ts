@@ -9,19 +9,6 @@ import { changeIntake, jobQuotation, readJob, saveRepair, saveCustomerReview, sa
 import { calculateQuote, parseQuotation } from "./quotation";
 import { canDecideQuotation, canOpenJob } from "./permissions";
 import { requestPart } from "./parts-store";
-import { importStock } from "./stock-store";
-import { validStockRows } from "./stock";
-
-export async function saveStockImport(raw: string) {
-  const actor = await currentOperator();
-  if (!actor) redirect("/admin");
-  let rows;
-  try { rows = validStockRows(JSON.parse(raw)); } catch { rows = null; }
-  if (!rows) return { error: "ข้อมูลสต็อกไม่ถูกต้อง กรุณาเลือกไฟล์ใหม่" };
-  const result = await importStock(actor, rows);
-  if (!("error" in result)) revalidatePath("/admin");
-  return result;
-}
 
 export async function submitPartRequest(job: number, code: string, quantity: number, shownStock: number, key: string) {
   const actor = await currentOperator();

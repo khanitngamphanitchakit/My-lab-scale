@@ -19,7 +19,7 @@ export function Icon({ d, size = 18 }: { d: string; size?: number }) {
 }
 
 export function AdminShell({ actor, jobs, section, children }: {
-  actor: Operator; jobs: RepairJob[]; section: QueueFilter | "job" | "accounts" | "profile" | "overview" | "dashboard" | "stock"; children: ReactNode;
+  actor: Operator; jobs: RepairJob[]; section: QueueFilter | "job" | "accounts" | "profile" | "overview" | "dashboard"; children: ReactNode;
 }) {
   const roleLabel = actor.owner ? "ผู้ดูแลระบบ" : actor.roles.map(role => roleNames[role]).join(" / ") || "พนักงาน";
 
@@ -33,7 +33,6 @@ export function AdminShell({ actor, jobs, section, children }: {
       {hasAccess(actor,"parts") && <Link href="/admin?queue=parts" className="shell-create" aria-current={section === "parts" ? "page" : undefined}>+ ขอเบิกอะไหล่</Link>}
       <nav className="shell-queues" aria-label="คิวงานซ่อม">
         {hasAccess(actor,"dashboard") && <Link href="/admin?view=dashboard" aria-current={section === "dashboard" ? "page" : undefined}>แดชบอร์ด</Link>}
-        {hasAccess(actor,"stock") && <Link href="/admin?view=stock" aria-current={section === "stock" ? "page" : undefined}>สต็อกอะไหล่</Link>}
         {canViewOverview(actor) && <Link href="/admin?view=overview" aria-current={section === "overview" ? "page" : undefined}>ภาพรวมงานซ่อม</Link>}
         {queues.filter(({ id }) => hasAccess(actor,id)).map(({ id, label }) => <Link key={id} href={`/admin?queue=${id}`} aria-current={id === section ? "page" : undefined}>
           <span>{id === "all" && canManageIntake(actor) ? "จัดการใบงานทั้งหมด" : label}</span><span>{jobs.filter(job => matchesQueue(actor, job.status, id)).length}</span>
