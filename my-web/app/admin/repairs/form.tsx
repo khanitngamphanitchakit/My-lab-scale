@@ -132,7 +132,8 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
       {job > 0 && actor.owner && !lockStage && !analysis && <label>ขั้นตอนงาน<select value={stageTitle} onChange={event => { setStageTitle(event.target.value); setChosen(""); }}>
         {workflow.map((item, i) => <option key={item.title} value={item.title}>{i + 1}. {item.title}</option>)}
       </select></label>}
-      <div className="stage-guide"><strong>{stage.role}</strong><p>{stage.activity}</p></div>
+      {analysis ? <div className="stage-guide"><strong>ช่างเทคนิค</strong><p>บันทึกอาการที่ตรวจพบและอะไหล่ที่ต้องเปลี่ยน จากนั้นฝ่ายขายจะทำใบเสนอราคา</p></div>
+      : <div className="stage-guide"><strong>{stage.role}</strong><p>{stage.activity}</p></div>}
       {analysis ? <input type="hidden" name="status" value={analysisStatus} />
       : stage === workflow[0] ? <label>สถานะงานซ่อม<input name="status" value="รับเครื่องแล้ว" readOnly /></label> :
       <label>สถานะงานซ่อม<select key={stageTitle} name="status" value={selectedStatus} onChange={event => setChosen(event.target.value)}>
