@@ -180,7 +180,8 @@ export function OrderDecision({ id, quantity, poNumber, today, canReceive }: { i
 }
 
 type Row = Part & { ordered: number };
-export function StockTable({ parts }: { parts: Row[] }) {
+export function StockTable({ parts, photos = [] }: { parts: Row[]; photos?: string[] }) {
+  const pictured = useMemo(() => new Set(photos), [photos]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "low" | "out" | "in">("all");
   const rows = useMemo(() => {
@@ -204,10 +205,13 @@ export function StockTable({ parts }: { parts: Row[] }) {
     </div>
     <p className="surface-lead">แสดง {rows.length} จาก {parts.length} รายการ</p>
     <div className="queue-table stock-table"><table>
-      <thead><tr><th>รหัส</th><th>อะไหล่</th><th>ชั้นวาง</th><th className="num">คงเหลือ</th><th className="num">ขั้นต่ำ</th><th className="num">กำลังสั่ง</th></tr></thead>
+      <thead><tr><th className="stock-photo-cell">รูป</th><th>รหัส</th><th>อะไหล่</th><th>ชั้นวาง</th><th className="num">คงเหลือ</th><th className="num">ขั้นต่ำ</th><th className="num">กำลังสั่ง</th></tr></thead>
       <tbody>{rows.map(p => {
         const tone = p.on_hand < 1 ? "out" : p.min_stock > 0 && p.on_hand <= p.min_stock ? "low" : "ok";
         return <tr key={p.code}>
+          <td className="stock-photo-cell"><Link href={`/admin?view=stock&part=${encodeURIComponent(p.code)}`} aria-label={`ดูอะไหล่ ${p.code}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {pictured.has(p.code) ? <img src={`/admin/photos?part=${encodeURIComponent(p.code)}`} alt="" loading="lazy" /> : <span>ไม่มีรูป</span>}</Link></td>
           <td className="nowrap"><Link href={`/admin?view=stock&part=${encodeURIComponent(p.code)}`}>{p.code}</Link></td>
           <td><Link href={`/admin?view=stock&part=${encodeURIComponent(p.code)}`}><strong>{p.name}</strong>
             <small>{[p.brand, p.model].filter(Boolean).join(" · ") || "—"}</small></Link></td>

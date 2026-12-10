@@ -11,5 +11,7 @@ export async function GET(request: Request) {
   const id = Number(params.get("id"));
   const image = part ? await readPartPhoto(actor, part.slice(0, 100)) : Number.isSafeInteger(id) && id > 0 ? await readPhoto(id,actor) : null;
   if (!image) return new Response(null, { status: 404, headers });
-  return new Response(image, { headers: { ...headers, "Content-Type": "image/jpeg" } });
+  // Part photos rarely change, so the stock list can reuse them for a while.
+  const cache = part ? { "Cache-Control": "private, max-age=600" } : {};
+  return new Response(image, { headers: { ...headers, ...cache, "Content-Type": "image/jpeg" } });
 }

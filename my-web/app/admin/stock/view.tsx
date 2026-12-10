@@ -122,7 +122,7 @@ async function StockContent({ actor, tab, code, orderFor, po }: ViewProps) {
       <div className={overview.pendingRequests ? "warn" : undefined}><dt>คำขอรอตัดสต็อก</dt><dd>{overview.pendingRequests}</dd></div>
       {value > 0 && <div><dt>มูลค่าตามทุน (ที่มีราคา)</dt><dd>{baht.format(value / 100)}</dd></div>}
     </dl>
-    {parts.length ? <StockTable parts={parts} /> : <section className="surface"><p>ยังไม่มีข้อมูลอะไหล่ นำเข้าจาก Excel ด้วยคำสั่ง <code>npm run parts:import</code> หรือเพิ่มอะไหล่ใหม่</p></section>}
+    {parts.length ? <StockTable parts={parts} photos={await photographedParts()} /> : <section className="surface"><p>ยังไม่มีข้อมูลอะไหล่ นำเข้าจาก Excel ด้วยคำสั่ง <code>npm run parts:import</code> หรือเพิ่มอะไหล่ใหม่</p></section>}
   </section>;
 }
 
