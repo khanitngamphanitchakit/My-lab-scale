@@ -108,6 +108,9 @@ export function canManageIntake(actor: Operator) {
 export function canEditQuotation(actor: Operator) {
   return hasAccess(actor, "editQuote");
 }
+export function canPreviewQuotation(actor: Operator) {
+  return actor.owner || actor.roles.includes("sales") || !actor.roles.includes("technician");
+}
 /** Jobs still waiting for the technician's analysis. Nobody prices or assesses them until it is recorded. */
 export function needsAnalysis(status: string) {
   return stageOf(status) === workflow[0] || status === waitingStatus(1) || status === "กำลังตรวจอาการ";

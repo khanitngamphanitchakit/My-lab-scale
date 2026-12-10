@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { recordQuotation } from "./actions";
-import { canEditQuotation, hasAccess, type Operator } from "./permissions";
+import { canEditQuotation, canPreviewQuotation, hasAccess, type Operator } from "./permissions";
 import { additionalFields, bahtWords, calculateQuote, contactFields, documentFields, emptyLine, isFlatFee, lineFields, lineHasVat, money, parseQuotation, quotationColumns, quotationCompany, quotationCondition, showsQuoteField, type Quotation, type QuoteLine, type QuoteTextField, type QuoteVersion } from "./quotation";
 import type { Finding } from "./findings";
 import "./quotation.css";
@@ -109,6 +109,7 @@ function QuotePaper({quote}: {quote: Quotation}) {
 export function QuotationPanel({job, actor, findings = [], decision, readOnly}: {job:number; actor:Operator; findings?: Finding[]; decision?: ReactNode; readOnly?: boolean}) {
   const {quote: sent} = useQuoteDraft()!;
   // Parts requests only need the quotation the customer received, not the editor.
+  if (readOnly && !canPreviewQuotation(actor)) return null;
   if (readOnly) return <section id="quotation" className="surface quote-panel">
     <div className="surface-head"><div><h2>ใบเสนอราคาที่ส่งให้ลูกค้า</h2><p>ใช้ตรวจรายการอะไหล่ก่อนขอเบิก</p></div></div>
     <div className="quote-preview"><div className="quote-table-preview"><QuotePaper quote={sent}/></div></div>
@@ -120,6 +121,7 @@ export function QuotationPanel({job, actor, findings = [], decision, readOnly}: 
 
 function EditableQuotation({job, actor, findings, decision}: {job:number; actor:Operator; findings: Finding[]; decision?: ReactNode}) {
   const editable = canEditQuotation(actor);
+  const showPreview = canPreviewQuotation(actor);
   const exportable = hasAccess(actor,"exportQuote");
   const {quote, change, dirty, saved, version} = useQuoteDraft()!;
   const [message,setMessage] = useState("");
@@ -202,17 +204,17 @@ function EditableQuotation({job, actor, findings, decision}: {job:number; actor:
         {fields({promotion:additionalFields.promotion, warranty:additionalFields.warranty})}
       </details>
     </fieldset> : null}
-      <div className="quote-preview">
+      {showPreview && <div className="quote-preview">
         <h3>ตัวอย่างใบเสนอราคา</h3>
         {editable && !totals && <p role="status">กรอกจำนวนและราคาให้ครบ โดยส่วนลดต้องไม่เกินมูลค่ารายการ</p>}
         <div className="quote-table-preview"><QuotePaper quote={quote}/></div>
-      </div>
+      </div>}
     </div>
     <div className="page-actions quote-actions">
       {(editable || exportable) && <button className="button" type="button" disabled={busy || (!exportable && !dirty && version > 0)} onClick={save}>
         {editable && (dirty || version === 0 || !exportable) ? (exportable ? "บันทึกใบเสนอราคาและดาวน์โหลด Excel" : "บันทึกใบเสนอราคา") : "ดาวน์โหลดใบเสนอราคา Excel"}
       </button>}
-      {hasAccess(actor,"printQuote") && <button className="ghost-button" type="button" onClick={() => window.print()}>พิมพ์ใบเสนอราคา</button>}
+      {showPreview && hasAccess(actor,"printQuote") && <button className="ghost-button" type="button" onClick={() => window.print()}>พิมพ์ใบเสนอราคา</button>}
       {(editable || exportable) && <span role="status">{dirty && (!message || message === "เริ่มดาวน์โหลดไฟล์ Excel แล้ว" || message === "บันทึกใบเสนอราคาแล้ว") ? "มีข้อมูลรอบันทึก" : message}</span>}
     </div>
     {decision}
