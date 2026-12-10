@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { jobNumber } from "../repairs/model";
 import type { Operator } from "../repairs/permissions";
 import { AdjustForm, IssueForm, OrderDecision, OrderForm, PartForm, ReceiveForm, RequestDecision, StockTable } from "./forms";
-import { canManageStock, canOrderParts, readOrders, readPart, readRequests, readSerials, readStockOverview, readSuggestions, type Movement } from "./store";
+import { canManageStock, canOrderParts, requestsInMine, readOrders, readPart, readRequests, readSerials, readStockOverview, readSuggestions, type Movement } from "./store";
 import { SuggestionLists } from "./pickers";
 import "../repairs/workspace.css";
 import "./stock.css";
@@ -23,12 +23,37 @@ function Head({ title, lead, children }: { title: string; lead: string; children
 }
 
 function Tabs({ tab, pending, orders, actor }: { tab: StockTab | "part"; pending: number; orders: number; actor: Operator }) {
-  const items: [StockTab, string, number?][] = [["list","รายการสต็อก"],["requests","คำขอเบิกจากช่าง",pending],["orders","สั่งซื้ออะไหล่",orders]];
+  // Purchasing handles requests from "หน้าที่ของฉัน" instead.
+  const items: [StockTab, string, number?][] = [["list","รายการสต็อก"],
+    ...(requestsInMine(actor) ? [] : [["requests","คำขอเบิกจากช่าง",pending] as [StockTab, string, number]]),["orders","สั่งซื้ออะไหล่",orders]];
   if (canManageStock(actor)) items.push(["new","+ เพิ่มอะไหล่ใหม่"]);
   return <nav className="stock-tabs" aria-label="เมนูสต็อก">{items.map(([id, label, count]) =>
     <Link key={id} href={id === "list" ? "/admin?view=stock" : `/admin?view=stock&tab=${id}`} aria-current={tab === id ? "page" : undefined}>
       {label}{count ? <span className="count-pill">{count}</span> : null}
     </Link>)}</nav>;
+}
+
+/** Technicians' part requests. Shown in the stock menu, and in purchasing's "หน้าที่ของฉัน". */
+export async function PartRequests({ actor }: { actor: Operator }) {
+  const requests = await readRequests();
+  const serials = await readSerials([...new Set(requests.filter(r => r.status === "pending").map(r => r.part_code))]);
+  const manage = canManageStock(actor);
+  return <section className="surface"><div className="queue-table"><table>
+        <thead><tr><th>Job</th><th>อะไหล่</th><th className="num">จำนวน</th><th className="num">คงเหลือ</th><th>ผู้ขอ</th><th>สถานะ</th></tr></thead>
+        <tbody>{requests.map(r => <tr key={r.request_key}>
+          <td className="nowrap"><Link href={`/admin?job=${r.job_id}`}><strong>{jobNumber(r.job_id)}</strong><small>{r.customer}</small></Link></td>
+          <td><Link href={`/admin?view=stock&part=${encodeURIComponent(r.part_code)}`}><strong>{r.part_name}</strong><small>{r.part_code}</small></Link></td>
+          <td className="num">{r.quantity}</td>
+          <td className="num">{r.on_hand ?? "—"}</td>
+          <td>{r.requested_by}<small>{stamp.format(new Date(r.requested_at))}</small></td>
+          <td>
+            <span className={`stock-pill ${r.status === "pending" ? "low" : r.status === "issued" ? "ok" : "out"}`}>{requestLabels[r.status]}</span>
+            {r.handled_by && <small>{r.handled_by} · {r.handled_at && stamp.format(new Date(r.handled_at))}</small>}
+            {r.status === "pending" && manage && r.on_hand != null && <RequestDecision requestKey={r.request_key} partCode={r.part_code} shownStock={r.on_hand}
+              quantity={r.quantity} serials={serials[r.part_code] ?? []} canIssue={r.on_hand >= r.quantity} />}
+          </td>
+        </tr>)}</tbody>
+      </table>{!requests.length && <p className="queue-empty">ยังไม่มีคำขอเบิกอะไหล่</p>}</div></section>;
 }
 
 type ViewProps = { actor: Operator; tab: StockTab; code?: string; orderFor?: string };
@@ -47,30 +72,10 @@ async function StockContent({ actor, tab, code, orderFor }: ViewProps) {
     <div className="surface form-card"><PartForm existing={overview.parts} /></div>
   </section>;
 
-  if (tab === "requests") {
-    const requests = await readRequests();
-    const serials = await readSerials([...new Set(requests.filter(r => r.status === "pending").map(r => r.part_code))]);
-    const manage = canManageStock(actor);
-    return <section className="repair-work stock-page">
-      <Head title="คำขอเบิกจากช่าง" lead="คำขอเบิกอะไหล่จากใบงานซ่อม ฝ่ายจัดซื้อตรวจสต็อกแล้วตัดสต็อกหรือปฏิเสธ" />{nav}
-      <section className="surface"><div className="queue-table"><table>
-        <thead><tr><th>Job</th><th>อะไหล่</th><th className="num">จำนวน</th><th className="num">คงเหลือ</th><th>ผู้ขอ</th><th>สถานะ</th></tr></thead>
-        <tbody>{requests.map(r => <tr key={r.request_key}>
-          <td className="nowrap"><Link href={`/admin?job=${r.job_id}`}><strong>{jobNumber(r.job_id)}</strong><small>{r.customer}</small></Link></td>
-          <td><Link href={`/admin?view=stock&part=${encodeURIComponent(r.part_code)}`}><strong>{r.part_name}</strong><small>{r.part_code}</small></Link></td>
-          <td className="num">{r.quantity}</td>
-          <td className="num">{r.on_hand ?? "—"}</td>
-          <td>{r.requested_by}<small>{stamp.format(new Date(r.requested_at))}</small></td>
-          <td>
-            <span className={`stock-pill ${r.status === "pending" ? "low" : r.status === "issued" ? "ok" : "out"}`}>{requestLabels[r.status]}</span>
-            {r.handled_by && <small>{r.handled_by} · {r.handled_at && stamp.format(new Date(r.handled_at))}</small>}
-            {r.status === "pending" && manage && r.on_hand != null && <RequestDecision requestKey={r.request_key} partCode={r.part_code} shownStock={r.on_hand}
-              quantity={r.quantity} serials={serials[r.part_code] ?? []} canIssue={r.on_hand >= r.quantity} />}
-          </td>
-        </tr>)}</tbody>
-      </table>{!requests.length && <p className="queue-empty">ยังไม่มีคำขอเบิกอะไหล่</p>}</div></section>
-    </section>;
-  }
+  if (tab === "requests") return <section className="repair-work stock-page">
+    <Head title="คำขอเบิกจากช่าง" lead="คำขอเบิกอะไหล่จากใบงานซ่อม ฝ่ายจัดซื้อตรวจสต็อกแล้วตัดสต็อกหรือปฏิเสธ" />{nav}
+    <PartRequests actor={actor} />
+  </section>;
 
   if (tab === "orders") {
     const orders = await readOrders();

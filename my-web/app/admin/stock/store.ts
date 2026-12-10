@@ -38,6 +38,13 @@ function toPart(row: Record<string, unknown>): Part {
 export const canViewStock = (actor: Operator) => hasAccess(actor, "stock");
 export const canManageStock = (actor: Operator) => hasAccess(actor, "stock") && hasAccess(actor, "manageStock");
 export const canOrderParts = (actor: Operator) => hasAccess(actor, "stock") && hasAccess(actor, "orderParts");
+/** Purchasing sees technicians' part requests inside "หน้าที่ของฉัน". */
+export const requestsInMine = (actor: Operator) => !actor.owner && actor.roles.includes("purchasing") && hasAccess(actor, "stock");
+
+export async function countPendingRequests() {
+  const {rows} = await (await repairDatabase()).execute("SELECT COUNT(*) AS n FROM part_requests WHERE status='pending'");
+  return Number(rows[0]?.n ?? 0);
+}
 
 export async function readStockOverview() {
   const db = await repairDatabase();
