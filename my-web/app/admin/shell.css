@@ -43,8 +43,13 @@
 .staff-login { display: grid; grid-template-columns: 4fr 5fr; min-height: 100dvh; }
 .login-intro, .login-pane { display: grid; align-items: center; }
 .login-intro { padding: clamp(1.5rem, 4.5vw, 5rem); background: var(--side); color: white; }
-.login-intro > div { width: min(100%, 24rem); }
-.login-intro h2 { margin: 0 0 1rem; font-size: clamp(1.25rem, 1.9vw, 1.65rem); font-weight: 750; }
+.login-intro > div { width: 100%; }
+.login-intro-logo {
+  display: block; width: min(100%, 18rem); height: auto;
+  margin: 0 auto 1.5rem;
+  filter: drop-shadow(0 0 1px #fff);
+}
+.login-intro h2 { max-width: 24rem; margin: 0 0 1rem; font-size: clamp(1.25rem, 1.9vw, 1.65rem); font-weight: 750; }
 .login-intro p { color: #d0deeb; font-size: .94rem; line-height: 1.7; }
 .login-progress { display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; align-items: end; height: 18px; margin: 1.35rem 0 1rem; border-bottom: 2px solid var(--brand-strong); }
 .login-progress span { height: 6px; border-left: 2px solid #a8bed5; justify-self: center; }
@@ -119,6 +124,7 @@
 @media (max-width: 700px) {
   .staff-login, .admin-shell { grid-template-columns: 1fr; }
   .login-intro { padding: 1.5rem; }
+  .login-intro-logo { width: min(100%, 9rem); margin-bottom: .75rem; }
   .login-pane { align-items: start; }
   .shell-side { position: static; height: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: .65rem; }
   .shell-side:has(> .shell-create + .shell-create) > .shell-brand { grid-column: 1 / -1; }
