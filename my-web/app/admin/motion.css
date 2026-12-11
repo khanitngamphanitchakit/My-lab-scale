@@ -3,16 +3,15 @@
 
 /* 1. Pages and cards ease in when they appear. */
 @keyframes mls-rise { from { opacity: 0; transform: translateY(6px); } }
-.shell-content > * > :is(.surface, .job-summary, .page-head, .queue-panel, .workflow-rail),
-.repair-work :is(.surface, .job-summary),
-.handover-card { animation: mls-rise .28s ease-out both; }
+.shell-content :is(.surface, .job-summary, .page-head, .queue-panel, .workflow-rail) { animation: mls-rise .28s ease-out both; }
+.shell-content :is(.surface, .queue-panel) :is(.surface, .queue-panel) { animation: none; }
 .repair-work > :nth-child(2) { animation-delay: .03s; }
 .repair-work > :nth-child(3) { animation-delay: .06s; }
 .repair-work > :nth-child(n+4) { animation-delay: .09s; }
 
 /* 2. Folded sections (quotation, edit intake) slide open. */
 @keyframes mls-unfold { from { opacity: 0; transform: translateY(-4px); } }
-details[open] > :not(summary) { animation: mls-unfold .22s ease-out; }
+.admin-page details[open] > :not(summary) { animation: mls-unfold .22s ease-out; }
 details > summary { transition: color .15s ease; }
 details > summary:hover { color: var(--brand); }
 
@@ -30,8 +29,7 @@ details > summary:hover { color: var(--brand); }
 
 /* 5. Busy buttons show a small spinner beside "กำลังบันทึก…". */
 @keyframes mls-spin { to { transform: rotate(360deg); } }
-.admin-page button[aria-busy=true]::before,
-.admin-page .button:disabled:has(.action-label [aria-hidden=false]:last-child)::before {
+.admin-page button[aria-busy=true]::before {
   content: ""; display: inline-block; width: .9em; height: .9em; margin-right: .5em; vertical-align: -.12em;
   border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: mls-spin .7s linear infinite;
 }
