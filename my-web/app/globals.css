@@ -14,7 +14,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; color: var(--ink); background: var(--paper); font-family: var(--sans); }
 a { color: inherit; }
-:focus-visible { outline: 3px solid #1977aa; outline-offset: 4px; }
+:focus-visible { outline: 3px solid #28568c; outline-offset: 2px; }
 .container, .masthead { width: min(1180px, 90%); margin-inline: auto; }
 .masthead {
   position: relative;
@@ -27,11 +27,12 @@ a { color: inherit; }
   clip-path: inset(0 -100vmax);
   border-bottom: 1px solid var(--rule);
 }
-.masthead a { text-decoration: none; font-weight: 650; }
+.masthead a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; border-radius: 8px; text-decoration: none; font-weight: 650; }
 .masthead a:hover { text-decoration: underline; text-underline-offset: .3em; }
 .brand { display: inline-flex; align-items: center; gap: .34em; color: var(--navy); font-size: clamp(1.65rem, 3vw, 2.05rem); letter-spacing: -.055em; }
 .mark { color: var(--orange); font-family: sans-serif; font-size: 1.3em; line-height: 1; }
-.masthead a:last-child { border-bottom: 3px solid var(--aqua); padding-block: .3rem; }
+.masthead a:last-child { padding: .45rem .8rem; color: var(--navy); }
+.masthead a:last-child:is(:hover, :active) { background: var(--paper); }
 
 .hero {
   display: grid;
@@ -54,32 +55,21 @@ a { color: inherit; }
   min-height: 46px;
   padding: .7rem 1.5rem;
   border: 0;
-  border-radius: 6px;
-  background: var(--orange);
-  color: #11233d;
+  min-width: 44px;
+  border-radius: 8px;
+  background: var(--navy);
+  color: white;
   text-decoration: none;
   cursor: pointer;
   font: inherit;
   font-weight: 700;
 }
-.button:hover { background: #ff9242; }
-.hero .button { background: #33d1cb; }
+.button:hover { background: #284d7c; }
+.hero .button { background: white; color: var(--navy); }
 .hero .button:focus-visible { outline-color: white; }
 
-.hero .button:hover {
-  background: #33d1cb;
-  box-shadow: 0 8px 16px #081a3680;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .hero .button {
-    transition: transform 180ms ease, box-shadow 180ms ease;
-  }
-
-  .hero .button:hover:not(:active) {
-    transform: translateY(-2px);
-  }
-}
+.hero .button:hover { background: #e8edf3; }
+.hero .button:active { background: #cdd8e5; }
 
 .print {
   padding: clamp(.7rem, 1.25vw, 1.1rem);
