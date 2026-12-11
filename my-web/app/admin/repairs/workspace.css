@@ -32,7 +32,6 @@
 .handover-meta { display: flex; flex-wrap: wrap; gap: .45rem; }
 .handover-chip { display: inline-flex; align-items: center; padding: .3rem .75rem; border-radius: 999px; background: var(--paper, #f1f5f9); color: var(--muted); font-size: .82rem; font-weight: 600; }
 .handover-chip.date { background: var(--brand-soft); color: var(--brand); }
-.handover-chip.date::before { content: "📅"; margin-right: .4rem; font-size: .8rem; }
 .handover-form fieldset { gap: 1.1rem; }
 .handover-form label { font-size: .9rem; color: var(--ink); }
 .handover-form label small { color: var(--muted); font-weight: 400; }
