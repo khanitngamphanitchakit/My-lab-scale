@@ -104,7 +104,10 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
           const jobLabel = <><span className="job-number">{jobNumber(job.id)}</span><strong>{job.equipment}</strong></>;
           const approved = statusOnly && quotationResponseLabel(job.status, job.quotationStatus) === "ได้รับการยืนยันแล้ว";
           const jobStage = stageOf(job.status), stageIndex = jobStage ? workflow.indexOf(jobStage) : -1;
-          const workAction = !approved ? null
+          // Start and finish of the repair show in every list, also for jobs assessed as free of charge.
+          const workAction = canBeginWork(actor, job.status) ? <WorkStep job={job.id} latest={job.latest} step="begin" />
+            : canFinishWork(actor, job.status) ? <><span className="queue-note">{statusLabel(job.status)}</span><WorkStep job={job.id} latest={job.latest} step="finish" /></>
+            : !approved ? null
             : stageIndex === 2 ? <>{hasAccess(actor, "parts") && canRequestParts(actor, job.status, job.quotationStatus) &&
                 <Link className="ghost-button" href={`/admin?job=${job.id}&queue=parts#part-request`}>ขอเบิกอะไหล่</Link>}
                 <span className="queue-note">รอฝ่ายจัดซื้อเบิกอะไหล่</span></>

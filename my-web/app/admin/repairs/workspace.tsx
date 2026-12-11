@@ -12,7 +12,8 @@ import { DeliverStep, HandoverHead, NotifyStep } from "./handover";
 import { ExtraCost } from "./extra-cost";
 import { QuoteDecision } from "./quote-decision";
 import { StartRepair } from "./start-repair";
-import { canAssessCharge, canDecideQuotation, canStartRepair, canSet, canManageIntake, canWork, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
+import { WorkStep } from "./work-step";
+import { canAssessCharge, canDecideQuotation, canFinishWork, canStartRepair, canSet, canManageIntake, canWork, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
 import { IntakeEditor } from "./intake-editor";
 import { JobQueue, type RequestsMenu } from "./job-queue";
 import { CustomerReview } from "./customer-review";
@@ -158,6 +159,11 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
       </article>
 
       {!customerReview && canStartRepair(actor, job.status) && <StartRepair job={id} latest={latest.id} />}
+      {!customerReview && canFinishWork(actor, job.status) && <section className="surface form-card finish-work">
+        <h2>ซ่อมและตรวจคุณภาพ</h2>
+        <p className="surface-lead">ซ่อม สอบเทียบ และทดสอบเรียบร้อยแล้ว กดปุ่มด้านล่างเพื่อบันทึกว่าผ่าน QC และส่งใบงานให้ฝ่ายบริการลูกค้าแจ้งลูกค้า</p>
+        <div className="request-actions"><WorkStep job={id} latest={latest.id} step="finish" /></div>
+      </section>}
 
       {quotationMenu || awaitingResponse ? <>
         {preAnalysis ? beforeQuotation : <QuotationPanel job={id} actor={actor} findings={findings} decision={decision} />}
