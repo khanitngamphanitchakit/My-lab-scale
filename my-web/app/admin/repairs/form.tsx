@@ -7,6 +7,7 @@ import { billingStage, cancelledStatus, depositMethods, maxPhotos, noChargeStatu
 import { availableStatuses, canEditQuotation, canRecordEstimate, correctionTargets, handoffAfter, hasAccess, invoicedStatus, type Operator } from "./permissions";
 import { preparePhoto } from "./photo";
 import { RepairCamera } from "./camera";
+import { ActionLabel } from "../action-label";
 import { IntakeContactFields, useQuoteDraft } from "./quotation-panel";
 import { analysisStatus, type StockChoice } from "./findings";
 import { FindingsEditor, rowsToFindings } from "./findings-editor";
@@ -105,7 +106,8 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
       <label>เลขที่ใบแจ้งหนี้<input name="reference" maxLength={200} /></label>
       <label>รายละเอียด<textarea name="note" rows={2} required maxLength={3000} defaultValue={inspectionFee ? "ออกใบแจ้งหนี้ค่าตรวจเช็ค (ลูกค้ายกเลิกการซ่อม)" : invoicedStatus} /></label>
       {error && <p className="repair-error" role="alert">{error}</p>}
-      <button className="button" type="submit">{busy || (inspectionFee ? "บันทึกการออกบิลค่าตรวจเช็ค" : "บันทึกการออกบิล")}</button>
+      <button className="button" type="submit"><ActionLabel busy={Boolean(busy)} pendingText={busy || undefined}>
+        {inspectionFee ? "บันทึกการออกบิลค่าตรวจเช็ค" : "บันทึกการออกบิล"}</ActionLabel></button>
     </fieldset>
   </form>;
 
@@ -118,7 +120,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
       </select></label>
       <label>เหตุผลที่ย้อนสถานะ<textarea name="note" required maxLength={3000} rows={3} /></label>
       {error && <p className="repair-error" role="alert">{error}</p>}
-      <button className="button" type="submit">{busy || "ยืนยันการย้อนสถานะ"}</button>
+      <button className="button" type="submit"><ActionLabel busy={Boolean(busy)} pendingText={busy || undefined}>ยืนยันการย้อนสถานะ</ActionLabel></button>
     </fieldset>
   </form>;
 
@@ -177,7 +179,8 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
       {selectedStatus === cancelledStatus && <p className="info-note">ระบบจะส่งใบงานไปขั้น {workflow[returnStage].title} เพื่อส่งคืนเครื่อง แล้วจึงไปขั้น {workflow[billingStage].title} เพื่อออกบิลค่าตรวจเช็ค</p>}
       {next > 1 && hasAccess(actor,"handoff") && <label className="handoff-option" key={selectedStatus}><input type="checkbox" name="handoff" /> ส่งต่อไปขั้น {workflow[next].title} · {workflow[next].role}</label>}
       {error && <p className="repair-error" role="alert">{error}</p>}
-      <button className="button" type="submit">{busy || (analysis ? "บันทึกผลวิเคราะห์และส่งให้ฝ่ายขาย" : job ? "บันทึกภายใน" : "รับเครื่องและออกเลข Job")}</button>
+      <button className="button" type="submit"><ActionLabel busy={Boolean(busy)} pendingText={busy || undefined}>
+        {analysis ? "บันทึกผลวิเคราะห์และส่งให้ฝ่ายขาย" : job ? "บันทึกภายใน" : "รับเครื่องและออกเลข Job"}</ActionLabel></button>
     </fieldset>
   </form>;
 }

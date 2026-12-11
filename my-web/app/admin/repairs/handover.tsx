@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionLabel } from "../action-label";
+
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
@@ -88,7 +90,7 @@ export function NotifyStep({ job, latest, status, appointment, contact, summary,
         {error && <p className="repair-error" role="alert">{error}</p>}
         <div className="handover-actions">
           {appointment && <button type="button" className="ghost-button" onClick={() => setEditing(false)}>ยกเลิก</button>}
-          <button className="button handover-submit" type="submit">{busy ? "กำลังบันทึก…" : "บันทึกวันนัดส่งมอบ"}</button>
+          <button className="button handover-submit" type="submit"><ActionLabel busy={busy}>บันทึกวันนัดส่งมอบ</ActionLabel></button>
         </div>
       </fieldset>
     </form> : <div className="handover-form">
@@ -98,7 +100,7 @@ export function NotifyStep({ job, latest, status, appointment, contact, summary,
           if (window.confirm(`นัดหมายเสร็จแล้ว ส่งงานต่อให้ ${workflow[5].role} ใช่ไหม`)) {
             void save({status: appointedStatus, note: `นัดหมายเสร็จ (${appointment}) ส่งงานต่อขั้น${workflow[5].title}`, handoff: "on"});
           }
-        }}>{busy ? "กำลังบันทึก…" : `ส่งงานต่อ → ${workflow[5].title}`}</button>}
+        }}><ActionLabel busy={busy}>{`ส่งงานต่อ → ${workflow[5].title}`}</ActionLabel></button>}
       </div>
       {error && <p className="repair-error" role="alert">{error}</p>}
       {canHandoff && <p className="handover-foot">ส่งต่อแล้ว ใบงานจะไปอยู่ที่{workflow[5].role}</p>}
@@ -157,7 +159,7 @@ export function DeliverStep({ job, latest, status, appointment, canHandoff, retu
             placeholder={method === "carrier" ? "เช่น Kerry TH123456789" : "เช่น DO-2569-0012"} /></label>
         <label><span>หมายเหตุ <small>(ถ้ามี)</small></span><textarea name="note" rows={2} maxLength={2000} placeholder="เช่น ผู้รับเครื่อง, เวลาที่ส่ง…" /></label>
         {error && <p className="repair-error" role="alert">{error}</p>}
-        <button className="button handover-submit" type="submit">{busy ? "กำลังบันทึก…" : `ยืนยัน${verb}แล้ว · ${label}`}</button>
+        <button className="button handover-submit" type="submit"><ActionLabel busy={busy}>{`ยืนยัน${verb}แล้ว · ${label}`}</ActionLabel></button>
         {canHandoff && <p className="handover-foot">ยืนยันแล้ว ระบบจะส่งใบงานไปขั้น{workflow[6].title}อัตโนมัติ</p>}
       </fieldset>
     </form>

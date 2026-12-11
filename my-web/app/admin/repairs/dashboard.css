@@ -64,7 +64,7 @@
 .dash-stale-top i { width: .6rem; height: .6rem; border-radius: 2px; flex: none; }
 .dash-stale-card strong { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dash-stale-card small { color: var(--muted); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dash-more { display: block; margin-top: .9rem; padding: .65rem; border-radius: 10px; background: var(--paper); text-align: center; font-weight: 650; font-size: .9rem; color: var(--brand); text-decoration: none; }
+.dash-more { display: grid; place-items: center; min-height: 44px; margin-top: .9rem; padding: .65rem; border-radius: 8px; background: var(--paper); text-align: center; font-weight: 650; font-size: .9rem; color: var(--brand); text-decoration: none; }
 .dash-more:hover { text-decoration: underline; }
 
 /* Quotation figures for the month. */

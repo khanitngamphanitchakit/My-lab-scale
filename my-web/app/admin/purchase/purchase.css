@@ -92,9 +92,9 @@
   width: 100%; min-height: 44px; padding: .6rem .75rem; background: #fff; border: 1px solid #b8c9c1; border-radius: 8px;
   font: inherit; font-weight: 400; color: inherit;
 }
-:is(.po-form, .po-line-table) :is(input, textarea, select):focus { border-color: var(--aqua); outline: 3px solid #2f8f7826; outline-offset: 0; }
+:is(.po-form, .po-line-table) :is(input, textarea, select):focus-visible { border-color: var(--brand); outline: 3px solid #28568c; outline-offset: 2px; }
 .po-form textarea { resize: vertical; }
 .po-form input[type=checkbox] { width: 1.15rem; height: 1.15rem; margin-top: .2rem; accent-color: var(--brand); flex: none; }
 .po-short li { padding: .55rem .7rem; border: 1px solid var(--rule); border-radius: 8px; background: #fff; }
 .po-short li:has(:checked) { border-color: var(--aqua); background: #e7f6f3; }
-.po-line-table td form input { width: auto; min-height: 38px; }
+.po-line-table td form input { width: auto; min-height: 44px; }

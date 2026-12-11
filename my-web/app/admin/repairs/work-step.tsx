@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionLabel } from "../action-label";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
@@ -40,7 +42,7 @@ export function WorkStep({ job, latest, step }: { job: number; latest: number; s
 
   return <>
     <button type="button" className={step === "begin" ? "ghost-button" : "button"} disabled={busy} onClick={run}>
-      {busy ? "กำลังบันทึก…" : label}</button>
+      <ActionLabel busy={busy}>{label}</ActionLabel></button>
     {error && <span className="repair-error" role="alert">{error}</span>}
   </>;
 }

@@ -3,7 +3,7 @@
 .admin-page {
   --brand: #1d375b;
   --brand-strong: #172e4a;
-  --brand-soft: #daf2f2;
+  --brand-soft: #e9eff6;
   --brand-line: #cbd9e8;
   --side: #395779;
   --surface: #fff;
@@ -23,8 +23,18 @@
 }
 .admin-page :is(button, input, select, textarea) { font-family: inherit; }
 .admin-loading { padding: 1rem; }
-.admin-page .button { background: var(--brand); color: white; border-radius: 999px; min-height: 40px; padding: .6rem 1.2rem; }
-.admin-page .button:hover { background: var(--brand-strong); }
+.admin-page :where(button, summary, [role=option], .file-button, nav a) { min-width: 44px; min-height: 44px; border-radius: 8px; }
+.admin-page summary { padding-block: .6rem; cursor: pointer; }
+.admin-page label:has(> :is([type=checkbox], [type=radio])) { min-height: 44px; min-width: 44px; }
+.admin-page .button { background: var(--brand); color: white; border-radius: 8px; min-height: 44px; padding: .6rem 1.2rem; }
+.admin-page .button:hover:not(:disabled) { background: #2b4e78; }
+.admin-page .button:active:not(:disabled) { background: #122843; }
+.admin-page :is(button, a) > svg { width: 18px; height: 18px; flex: none; }
+.admin-page button:disabled { background: #eaedf0; border-color: #c1c7ce; color: #495461; cursor: not-allowed; opacity: 1; }
+.admin-page button[aria-busy=true] { cursor: progress; }
+.action-label { display: inline-grid; place-items: center; }
+.action-label > span { grid-area: 1 / 1; }
+.action-label > [aria-hidden=true] { visibility: hidden; }
 
 .staff-login { display: grid; grid-template-columns: 4fr 5fr; min-height: 100dvh; }
 .login-intro, .login-pane { display: grid; align-items: center; }
@@ -44,7 +54,7 @@
 .login-content > p { margin-top: .35rem; color: var(--muted); font-size: .82rem; }
 .login-content .login-form { margin: 1.4rem 0 1.15rem; gap: .5rem; font-size: .86rem; }
 .login-content label { font-weight: 600; }
-.login-content .login-form input { min-height: 42px; margin-bottom: .35rem; padding: .6rem .85rem; border: 1px solid #c5d2e4; border-radius: 7px; }
+.login-content .login-form input { min-height: 44px; margin-bottom: .35rem; padding: .6rem .85rem; border: 1px solid #9ca9b7; border-radius: 8px; }
 .login-content input::placeholder { color: #657892; }
 .login-content .login-form .button { margin-top: .4rem; }
 
@@ -52,26 +62,28 @@
 .shell-side {
   position: sticky; top: 0; height: 100dvh; overflow-y: auto;
   display: flex; flex-direction: column; gap: 1.1rem;
-  padding: .8rem; background: var(--side); color: #e8f1fc;
+  padding: .8rem; background: #f7f8fa; color: #263343; border-inline-end: 1px solid var(--rule);
 }
-.shell-brand { display: grid; place-items: center; min-height: 48px; padding: .4rem; background: white; border-radius: 9px; }
-.shell-create { display: grid; place-items: center; min-height: 36px; padding: .4rem; border-radius: 999px; background: var(--aqua); color: #11304b; text-decoration: none; font-size: .85rem; font-weight: 700; }
-.shell-create:hover { background: #68d5d7; }
-.shell-create[aria-current=page] { box-shadow: inset 0 0 0 2px #11304b; }
+.shell-brand { display: grid; place-items: center; min-height: 48px; padding: .4rem; background: white; border-radius: 8px; }
+.shell-create { display: grid; place-items: center; min-height: 44px; padding: .5rem; border: 1px solid var(--brand-line); border-radius: 8px; background: white; color: var(--brand); text-decoration: none; text-align: center; font-size: .85rem; font-weight: 650; }
 .shell-side nav { display: grid; gap: .2rem; }
 .shell-side nav a {
   display: flex; align-items: center; justify-content: space-between; gap: .5rem;
-  padding: .6rem; border-radius: 7px; text-decoration: none; font-size: .85rem;
+  padding: .6rem .75rem; border-radius: 8px; text-decoration: none; font-size: .9rem;
 }
 .shell-queues { margin-bottom: 1rem; }
-.shell-side nav a:hover, .shell-side nav a[aria-current=page] { background: #29486b; color: white; }
-.shell-user { margin-top: auto; display: flex; align-items: center; gap: .35rem; padding: .55rem; border-radius: 7px; background: var(--brand-strong); }
+.shell-side :is(nav a, .shell-create):hover { background: #e5e9ee; }
+.shell-side :is(nav a, .shell-create):active { background: #d4dbe3; }
+.shell-side :is(nav a, .shell-create)[aria-current=page],
+.admin-shell:has(.intake-create) .shell-create[href="/admin?job=new"] { background: var(--brand); color: white; font-weight: 700; }
+.shell-user { margin-top: auto; display: flex; align-items: center; gap: .35rem; padding: .55rem; border-radius: 8px; background: #e8ebef; }
 .shell-who { min-width: 0; flex: 1; }
 .shell-who strong, .shell-who small { display: block; overflow-wrap: anywhere; }
 .shell-who strong { font-size: .8rem; font-weight: 600; }
-.shell-who small { color: #cad9ea; font-size: .73rem; }
-.shell-user button { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 6px; cursor: pointer; }
-.shell-user button:hover { background: #ffffff20; }
+.shell-who small { color: #475362; font-size: .8rem; }
+.shell-user button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; cursor: pointer; }
+.shell-user button:hover { background: white; }
+.shell-user button:active { background: #d4dbe3; }
 .shell-content { min-width: 0; padding: clamp(1rem, 2.2vw, 2rem); }
 
 .accounts-head { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; margin-bottom: 1.15rem; }

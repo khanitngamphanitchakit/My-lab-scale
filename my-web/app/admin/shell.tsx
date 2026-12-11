@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { logout } from "./actions";
+import { PendingSubmit } from "./pending-submit";
 import { canSet, canManageIntake, canViewOverview, canViewReceiving, hasAccess, matchesQueue, menuLabels, roleNames, type Operator, type QueueFilter } from "./repairs/permissions";
 import type { RepairJob } from "./repairs/store";
 import "./shell.css";
@@ -48,9 +49,9 @@ export function AdminShell({ actor, jobs, section, children }: {
       </nav>
       <div className="shell-user">
         <span className="shell-who"><strong>{actor.displayName || actor.username}</strong><small>{roleLabel}</small></span>
-        <form action={logout}><button type="submit" title="ออกจากระบบ" aria-label="ออกจากระบบ">
+        <form action={logout}><PendingSubmit type="submit" title="ออกจากระบบ" aria-label="ออกจากระบบ">
           <Icon d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4m7 14 5-5-5-5m5 5H9" size={16} />
-        </button></form>
+        </PendingSubmit></form>
       </div>
     </aside>
     <div className="shell-content">{children}</div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionLabel } from "../action-label";
+
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
@@ -48,7 +50,7 @@ export function ExtraCost({ job, latest }: { job: number; latest: number }) {
         {error && <p className="repair-error" role="alert">{error}</p>}
         <div className="request-actions">
           <button type="button" className="ghost-button" onClick={() => { setOpen(false); setError(""); }}>ยกเลิก</button>
-          <button className="button" type="submit">{busy ? "กำลังบันทึก…" : "ส่งกลับไปออกใบเสนอราคา"}</button>
+          <button className="button" type="submit"><ActionLabel busy={busy}>ส่งกลับไปออกใบเสนอราคา</ActionLabel></button>
         </div>
       </fieldset>
     </form> : <button type="button" className="ghost-button" onClick={() => setOpen(true)}>พบค่าใช้จ่ายเพิ่ม</button>}

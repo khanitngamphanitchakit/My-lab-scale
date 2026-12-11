@@ -51,7 +51,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
   const partsMenu = filter === "parts";
   const analysisMenu = filter === "analysis";
   if (selected === "new" && !canOpen) return <section className="repair-work"><PageHead title="บัญชีนี้เปิดใบงานไม่ได้" lead="ติดต่อผู้ดูแลระบบเพื่อขอสิทธิ์ฝ่ายบริการลูกค้า" /></section>;
-  if (selected === "new") return <section className="repair-work">
+  if (selected === "new") return <section className="repair-work intake-create">
     <PageHead title="รับเครื่องเข้าซ่อม" lead="กรอกข้อมูลลูกค้า เครื่อง และรายละเอียดงานที่ต้องเปลี่ยน ระบบจะออกเลข Job อัตโนมัติเมื่อบันทึกสำเร็จ" />
     <div className="surface form-card"><RepairForm actor={actor} /></div>
   </section>;

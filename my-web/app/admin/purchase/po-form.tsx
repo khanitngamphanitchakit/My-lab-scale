@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionLabel } from "../action-label";
+
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { PartPicker } from "../stock/pickers";
@@ -126,7 +128,7 @@ export function PoForm({ short, stock, contacts, preset, orderedBy, today, nextN
 
       {error && <p className="repair-error" role="alert">{error}</p>}
       <div className="po-actions">
-        <button className="button" type="submit" disabled={busy}>{busy ? "กำลังบันทึก…" : "บันทึกใบสั่งซื้อ"}</button>
+        <button className="button" type="submit" disabled={busy}><ActionLabel busy={busy}>บันทึกใบสั่งซื้อ</ActionLabel></button>
       </div>
     </form>
     <div className="po-preview"><PoPaper po={paper} /></div>

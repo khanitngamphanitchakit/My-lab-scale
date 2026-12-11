@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionLabel } from "../action-label";
+
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { previewQueueDecision, recordRepair } from "./actions";
@@ -148,7 +150,7 @@ export function QuoteDecision({ step, job, latest, compact = false, allowApprove
           {error && <p className="repair-error" role="alert">{error}</p>}
           <div className="job-actions">
             <button type="button" className="file-button" onClick={() => dialog.current?.close()}>กลับ</button>
-            <button type="submit" className="button" disabled={compact && !preview}>{busy ? (compact && !preview ? "กำลังโหลด…" : "กำลังบันทึก…") : submitLabel[choice]}</button>
+            <button type="submit" className="button" disabled={compact && !preview}><ActionLabel busy={busy} pendingText={compact && !preview ? "กำลังโหลด…" : "กำลังบันทึก…"}>{submitLabel[choice]}</ActionLabel></button>
           </div>
         </fieldset>
       </form>

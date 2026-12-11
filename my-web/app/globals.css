@@ -14,7 +14,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; color: var(--ink); background: var(--paper); font-family: var(--sans); }
 a { color: inherit; }
-:focus-visible { outline: 3px solid #1977aa; outline-offset: 4px; }
+:focus-visible { outline: 3px solid #28568c; outline-offset: 2px; }
 .container, .masthead { width: min(1180px, 90%); margin-inline: auto; }
 .masthead {
   position: relative;
@@ -27,11 +27,12 @@ a { color: inherit; }
   clip-path: inset(0 -100vmax);
   border-bottom: 1px solid var(--rule);
 }
-.masthead a { text-decoration: none; font-weight: 650; }
+.masthead a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; border-radius: 8px; text-decoration: none; font-weight: 650; }
 .masthead a:hover { text-decoration: underline; text-underline-offset: .3em; }
 .brand { display: inline-flex; align-items: center; gap: .34em; color: var(--navy); font-size: clamp(1.65rem, 3vw, 2.05rem); letter-spacing: -.055em; }
 .mark { color: var(--orange); font-family: sans-serif; font-size: 1.3em; line-height: 1; }
-.masthead a:last-child { border-bottom: 3px solid var(--aqua); padding-block: .3rem; }
+.masthead a:last-child { padding: .45rem .8rem; color: var(--navy); }
+.masthead a:last-child:is(:hover, :active) { background: var(--paper); }
 
 .hero {
   display: grid;
@@ -45,7 +46,7 @@ a { color: inherit; }
   border-radius: 12px;
 }
 .hero h1 { margin: 0; font-size: clamp(3.5rem, 6.8vw, 6.25rem); font-weight: 750; line-height: 1.23; letter-spacing: -.05em; }
-.hero h1 span { color: var(--aqua); }
+.hero h1 span { color: #c0d5ec; }
 .hero-copy p { margin: .85rem 0 1.7rem; color: #e5f1f8; font-size: clamp(1.05rem, 1.6vw, 1.23rem); line-height: 1.75; }
 .button {
   display: inline-flex;
@@ -54,39 +55,27 @@ a { color: inherit; }
   min-height: 46px;
   padding: .7rem 1.5rem;
   border: 0;
-  border-radius: 6px;
-  background: var(--orange);
-  color: #11233d;
+  min-width: 44px;
+  border-radius: 8px;
+  background: var(--navy);
+  color: white;
   text-decoration: none;
   cursor: pointer;
   font: inherit;
   font-weight: 700;
 }
-.button:hover { background: #ff9242; }
-.hero .button { background: #33d1cb; }
+.button:hover { background: #284d7c; }
+.hero .button { background: white; color: var(--navy); }
 .hero .button:focus-visible { outline-color: white; }
 
-.hero .button:hover {
-  background: #33d1cb;
-  box-shadow: 0 8px 16px #081a3680;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .hero .button {
-    transition: transform 180ms ease, box-shadow 180ms ease;
-  }
-
-  .hero .button:hover:not(:active) {
-    transform: translateY(-2px);
-  }
-}
+.hero .button:hover { background: #e8edf3; }
+.hero .button:active { background: #cdd8e5; }
 
 .print {
   padding: clamp(.7rem, 1.25vw, 1.1rem);
   background: white;
   color: var(--navy);
-  box-shadow: 6px 7px 0 var(--aqua);
-  transform: rotate(1.5deg);
+  border-radius: 8px;
 }
 .print-art { overflow: hidden; position: relative; aspect-ratio: 2.02; background: linear-gradient(155deg, #c4f1ef, var(--aqua)); }
 .sun, .hill { position: absolute; display: block; border-radius: 50%; }
@@ -101,7 +90,7 @@ a { color: inherit; }
 .collection { padding: 0 0 4rem; scroll-margin-top: 1rem; }
 .collection h2, .panel h2 { font-weight: 700; font-size: 1.6rem; margin-bottom: 1rem; }
 .collection h2 { display: flex; align-items: center; gap: .75rem; color: var(--navy); }
-.collection h2::before { content: ""; width: .32rem; height: 1.2em; background: var(--orange); border-radius: 2px; }
+.collection h2::before { content: ""; width: .32rem; height: 1.2em; background: var(--navy); border-radius: 2px; }
 .palette-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.3rem; }
 .palette-grid article { background: white; border: 1px solid var(--rule); border-radius: 9px; overflow: hidden; }
 .swatches, .mini-swatches { display: flex; overflow: hidden; }
@@ -132,7 +121,7 @@ a { color: inherit; }
   .masthead { min-height: 64px; }
   .hero, .palette-grid { grid-template-columns: 1fr; }
   .hero { gap: 2rem; padding: clamp(1.35rem, 5.5vw, 2.6rem); margin-block: 1.15rem 2rem; }
-  .hero h1 { font-size: clamp(3.25rem, 10vw, 4.6rem); }
+  .hero h1 { font-size: clamp(2rem, 9vw, 4.6rem); }
   .print { max-width: 32rem; width: 98%; justify-self: center; }
   .palette-grid { gap: 1rem; }
   .caption { flex-wrap: wrap; }
