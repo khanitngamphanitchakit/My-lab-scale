@@ -140,7 +140,7 @@ export async function repairDatabase() {
       job_id INTEGER PRIMARY KEY REFERENCES repair_jobs(id), update_id INTEGER NOT NULL REFERENCES repair_updates(id),
       amount_satang INTEGER NOT NULL CHECK (amount_satang > 0), method TEXT NOT NULL CHECK (method IN ('เงินสด','โอน')))`,
     `CREATE TABLE IF NOT EXISTS repair_contact_channels (
-      job_id INTEGER PRIMARY KEY REFERENCES repair_jobs(id), channel TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '')`,
+      job_id INTEGER PRIMARY KEY REFERENCES repair_jobs(id), channel TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', via TEXT NOT NULL DEFAULT '')`,
   ], "write").then(() => upgradeSqliteParts(db)).catch(error => { initialization = undefined; throw error; });
   await initialization;
   return db;
@@ -248,8 +248,10 @@ let channelsWarned = false;
 // Read on its own so a database without the repair_contact_channels table still opens jobs.
 async function readContactChannel(db: AppDatabase, job: number): Promise<ContactChannel | null> {
   try {
-    const {rows} = await db.execute({sql:"SELECT channel,detail FROM repair_contact_channels WHERE job_id=?", args:[job]});
-    return rows[0] ? {channel:String(rows[0].channel), detail:String(rows[0].detail ?? "")} : null;
+    // The via column comes with a later migration; read without it until then.
+    const {rows} = await db.execute({sql:"SELECT channel,detail,via FROM repair_contact_channels WHERE job_id=?", args:[job]})
+      .catch(() => db.execute({sql:"SELECT channel,detail,'' AS via FROM repair_contact_channels WHERE job_id=?", args:[job]}));
+    return rows[0] ? {channel:String(rows[0].channel), detail:String(rows[0].detail ?? ""), via:String(rows[0].via ?? "")} : null;
   } catch (error) {
     if (!channelsWarned) console.warn("repair_contact_channels is not readable; apply migration 20261214090000_repair_contact_channels.sql:", String(error));
     channelsWarned = true;
@@ -260,6 +262,12 @@ async function readContactChannel(db: AppDatabase, job: number): Promise<Contact
 /** Whether the contact channel can be recorded: false until the repair_contact_channels migration is applied. */
 export async function contactChannelsReady() {
   try { await (await repairDatabase()).execute("SELECT 1 FROM repair_contact_channels WHERE 1=0"); return true; }
+  catch { return false; }
+}
+
+/** Whether the "อื่น ๆ" channel name has its own column: false until the repair_contact_via migration is applied. */
+export async function contactViaReady() {
+  try { await (await repairDatabase()).execute("SELECT via FROM repair_contact_channels WHERE 1=0"); return true; }
   catch { return false; }
 }
 
@@ -483,8 +491,9 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     // The contact channel is chosen only at check-in.
     if (input.contactChannel) {
       if (current) return "forbidden";
-      await tx.execute({sql:"INSERT INTO repair_contact_channels(job_id,channel,detail) VALUES (?,?,?)",
-        args:[jobId, input.contactChannel.channel, input.contactChannel.detail]});
+      const {channel, detail, via} = input.contactChannel;
+      await tx.execute(via ? {sql:"INSERT INTO repair_contact_channels(job_id,channel,detail,via) VALUES (?,?,?,?)", args:[jobId, channel, detail, via]}
+        : {sql:"INSERT INTO repair_contact_channels(job_id,channel,detail) VALUES (?,?,?)", args:[jobId, channel, detail]});
     }
     let estimateSatang = input.estimateSatang;
     if (estimateSatang == null && !noCharge && current && !correction && canRecordEstimate(actor,current,input.status)) {

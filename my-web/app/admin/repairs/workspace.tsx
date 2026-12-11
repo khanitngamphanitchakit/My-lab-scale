@@ -150,7 +150,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         </div>
         <dl className="job-facts">
           <div><dt>ลูกค้า</dt><dd>{job.customer}</dd></div>
-          {contactChannel && <div><dt>ลูกค้าติดต่อมาทาง</dt><dd>{contactChannel.channel}{contactChannel.detail && ` · ${contactChannel.detail}`}</dd></div>}
+          {contactChannel && <div><dt>ลูกค้าติดต่อมาทาง</dt><dd>{contactChannel.channel}{contactChannel.via && ` (${contactChannel.via})`}{contactChannel.detail && ` · ${contactChannel.detail}`}</dd></div>}
           {responseLabel && <div><dt>สถานะการตอบรับใบเสนอราคา</dt><dd>{responseLabel}</dd></div>}
           <div><dt>รายละเอียดงาน</dt><dd title={first.note}>{first.note}</dd></div>
           <div><dt>ผู้รับผิดชอบขั้นตอนนี้</dt><dd>{job.status === waitingStatus(1) ? "ช่างเทคนิค" : closed ? "ปิดงานแล้ว" : current.role}</dd></div>

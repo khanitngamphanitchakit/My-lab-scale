@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "r
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
 import { showToast } from "../toast";
-import { billingStage, cancelledStatus, contactChannels, contactDetailFields, depositMethods, jobNumber, maxPhotos, noChargeStatus, partsStage, returnStage, stageOf, statusLabel, workflow } from "./model";
+import { billingStage, cancelledStatus, contactChannels, contactDetailFields, depositMethods, otherChannel, jobNumber, maxPhotos, noChargeStatus, partsStage, returnStage, stageOf, statusLabel, workflow } from "./model";
 import { availableStatuses, canEditQuotation, canRecordEstimate, correctionTargets, handoffAfter, hasAccess, invoicedStatus, type Operator } from "./permissions";
 import { preparePhoto } from "./photo";
 import { RepairCamera } from "./camera";
@@ -198,6 +198,8 @@ function ContactChannelFields() {
       <option value="" disabled>เลือกช่องทาง</option>
       {contactChannels.map(option => <option key={option}>{option}</option>)}
     </select></label>
+    {channel === otherChannel && <label>ระบุช่องทาง<input name="contactVia" required maxLength={100}
+      placeholder="เช่น ตัวแทนจำหน่าย หรือ งานแสดงสินค้า" autoComplete="off" /></label>}
     {box && <label key={channel}>{box.label}<input name="contactDetail" type={box.type} required maxLength={200}
       placeholder={box.placeholder} autoComplete="off" /></label>}
   </>;

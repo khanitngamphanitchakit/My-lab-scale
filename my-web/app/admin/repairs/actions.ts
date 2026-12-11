@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { currentOperator, isAdmin } from "../session";
 import { contactChannelProblem, depositMethods, maxPhotoBytes, maxPhotos, stageOf, workflow } from "./model";
-import { changeIntake, contactChannelsReady, depositsReady, jobQuotation, readJob, saveRepair, saveCustomerReview, saveQuotation } from "./store";
+import { changeIntake, contactChannelsReady, contactViaReady, depositsReady, jobQuotation, readJob, saveRepair, saveCustomerReview, saveQuotation } from "./store";
 import { calculateQuote, parseQuotation, quotationProblem } from "./quotation";
 import { canDecideQuotation, canOpenJob } from "./permissions";
 import { addRequestedPart, requestParts, type PartRequestLine } from "./parts-store";
@@ -141,11 +141,16 @@ export async function recordRepair(form: FormData) {
     return { error: "กรุณาตรวจสอบชื่อลูกค้าและข้อมูลเครื่อง" };
   }
   // How the customer contacted us: required when the job is opened. Skipped until the table exists.
-  const channel = field("contactChannel"), channelDetail = field("contactDetail");
-  if (job && (channel || channelDetail)) return { error: "เลือกช่องทางติดต่อได้เฉพาะตอนรับเครื่อง" };
-  const channelProblem = job ? null : contactChannelProblem(channel, channelDetail);
+  const channel = field("contactChannel"), channelDetail = field("contactDetail"), channelVia = field("contactVia");
+  if (job && (channel || channelDetail || channelVia)) return { error: "เลือกช่องทางติดต่อได้เฉพาะตอนรับเครื่อง" };
+  const channelProblem = job ? null : contactChannelProblem(channel, channelDetail, channelVia);
   if (channelProblem) return { error: channelProblem };
-  const contactChannel = !job && await contactChannelsReady() ? { channel, detail: channelDetail } : null;
+  let contactChannel = !job && await contactChannelsReady() ? { channel, detail: channelDetail, via: channelVia } : null;
+  // Until the via column exists, keep the channel name inside the detail so nothing is lost.
+  if (contactChannel?.via && !await contactViaReady()) {
+    contactChannel = { channel, detail: `${channelVia} · ${channelDetail}`, via: "" };
+    if (contactChannel.detail.length > 200) return { error: "ข้อมูลช่องทางติดต่อยาวเกินไป" };
+  }
   // Deposit for the inspection fee: optional, and only when the job is opened.
   const depositAmount = field("depositAmount");
   let deposit: { amount_satang: number; method: string } | null = null;
