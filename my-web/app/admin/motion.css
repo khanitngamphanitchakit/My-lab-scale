@@ -55,3 +55,13 @@ details > summary:hover { color: var(--brand); }
   .admin-page *, .admin-page *::before { animation: none !important; transition: none !important; }
   .admin-page button[aria-busy=true]::before { animation: mls-spin 1.6s linear infinite !important; }
 }
+
+/* 8. Toast: a short confirmation after a save, bottom centre, gone after a few seconds. */
+@keyframes mls-toast-in { from { opacity: 0; transform: translateY(.75rem) scale(.98); } }
+@keyframes mls-toast-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.admin-toast-region { position: fixed; z-index: 60; left: 50%; bottom: 1.5rem; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 2rem); pointer-events: none; }
+.admin-page .admin-toast { position: relative; display: flex; align-items: center; gap: .6rem; min-height: 0; padding: .8rem 1.2rem; overflow: hidden;
+  border: 0; border-radius: 10px; background: var(--success, #1f7a4d); color: #fff; font: inherit; font-weight: 600; text-align: left;
+  box-shadow: 0 8px 28px rgb(21 41 65 / .25); cursor: pointer; pointer-events: auto; animation: mls-toast-in .22s ease-out; }
+.admin-toast svg { width: 18px; height: 18px; flex: none; }
+.admin-toast::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgb(255 255 255 / .45); transform-origin: left; animation: mls-toast-time 3.5s linear forwards; }
