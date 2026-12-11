@@ -191,7 +191,7 @@ details.ref .body{padding:0 1.25rem 1.1rem;color:var(--muted);font-size:14px}
   thead{display:none}
   tr{display:grid;grid-template-columns:1fr auto;gap:.2rem .75rem;padding:.85rem 1rem;border-bottom:1px solid #E7ECF0}
   td{padding:0;border:0}
-  td.mc{grid-column:1/-1}
+  td.mc,td.eq{grid-column:1/-1} td.eq{order:-1} td.jobno{order:-2;font-size:13px;color:var(--muted)}
   td:last-child{grid-column:1/-1;text-align:left;margin-top:.5rem}
   td:last-child .btn{width:100%}
   tr.turn{box-shadow:inset 4px 0 var(--amber)} tr.turn td:first-child{box-shadow:none}
