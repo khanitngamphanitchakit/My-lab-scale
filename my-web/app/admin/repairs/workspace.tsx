@@ -207,7 +207,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
             <DeliverStep key={latest.id} job={id} latest={latest.id} status={job.status} appointment={appointment} canHandoff={hasAccess(actor,"handoff")} returning={returning} />}
           {waitingOn && <section className="surface form-card handover-card" id="handover">
             <HandoverHead title={waitingOn.title} status={job.status} appointment={appointment} />
-            <p className="handover-waiting"><span aria-hidden="true">⏳</span>{waitingOn.lead}</p>
+            <p className="handover-waiting">{waitingOn.lead}</p>
           </section>}
           {hasAccess(actor,"history") && history}
         </div>

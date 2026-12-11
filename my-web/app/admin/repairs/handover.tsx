@@ -73,7 +73,7 @@ export function NotifyStep({ job, latest, status, appointment, contact, summary,
     </div>}
     <div className="handover-contact">
       <div><small>ผู้ติดต่อ</small><strong>{contact.name || "—"}</strong></div>
-      <div><small>โทรศัพท์</small>{contact.phone ? <a href={`tel:${phone}`}>📞 {contact.phone}</a> : <strong>—</strong>}</div>
+      <div><small>โทรศัพท์</small>{contact.phone ? <a href={`tel:${phone}`}>{contact.phone}</a> : <strong>—</strong>}</div>
       {contact.email && <div><small>อีเมล / ช่องทางติดต่อ</small><strong>{contact.email}</strong></div>}
     </div>
     {editing ? <form className="repair-form handover-form" onSubmit={submit}>

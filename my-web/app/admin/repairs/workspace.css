@@ -58,7 +58,7 @@
 .handover-actions .handover-submit { flex: 1 1 14rem; width: auto; }
 .handover-actions .ghost-button { min-height: 48px; padding-inline: 1.2rem; }
 div.handover-form { display: grid; gap: .8rem; }
-.handover-waiting { display: flex; gap: .6rem; margin: 0; padding: .9rem 1rem; border-radius: 10px; background: #fff8e6; color: #6b4e09; font-size: .9rem; line-height: 1.55; }
+.handover-waiting { margin: 0; padding: .9rem 1rem; border-radius: 10px; background: #fff8e6; color: #6b4e09; font-size: .9rem; line-height: 1.55; }
 .handover-foot { margin: 0; color: var(--muted); font-size: .82rem; text-align: center; }
 .photo-tools { gap: .6rem; }
 .photo-tools span { font-size: .9rem; }
