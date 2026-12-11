@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionLabel } from "../action-label";
+
 import { useEffect, useRef, useState } from "react";
 import { addPartForRequest } from "./actions";
 import { RepairCamera } from "./camera";
@@ -81,7 +83,7 @@ export function NewPartForm({ job, initialName, onAdded }: { job: number; initia
     <p className="info-note">อะไหล่ใหม่จะได้รหัส SP อัตโนมัติ ยอดคงเหลือ 0 ฝ่ายจัดซื้อจะเห็นรูปและสั่งซื้อให้</p>
     <div className="request-actions">
       <button type="button" className="ghost-button" onClick={() => setOpen(false)}>ยกเลิก</button>
-      <button type="button" className="button" onClick={save}>{busy ? "กำลังบันทึก…" : "บันทึกอะไหล่ใหม่"}</button>
+      <button type="button" className="button" onClick={save}><ActionLabel busy={busy}>บันทึกอะไหล่ใหม่</ActionLabel></button>
     </div>
   </fieldset>;
 }
