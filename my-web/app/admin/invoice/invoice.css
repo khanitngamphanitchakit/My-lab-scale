@@ -69,7 +69,15 @@
    the paper carries its own 10mm margin. The green bars print even when "background graphics" is off. */
 @page mls-iv { size: A4 portrait; margin: 0; }
 @media print {
-  .po-paper.iv-paper { page: mls-iv; padding: 9mm 10mm 7mm !important; font-size: 9.5pt !important; }
+  .po-paper.iv-paper { page: mls-iv; padding: 9mm 10mm 8mm !important; font-size: 9.5pt !important; aspect-ratio: auto; min-height: 296mm; }
   .iv-paper, .iv-paper * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .iv-paper :is(.po-bottom, .iv-signatures) { break-inside: avoid; }
 }
+
+/* Like the printed form: column lines only, no line under each row. */
+.iv-paper .po-items td { border-top: 0; border-bottom: 0; }
+
+/* The paper is always a whole A4 sheet: the item table grows and its last, empty row takes the spare height. */
+.po-paper.iv-paper { display: flex; flex-direction: column; box-sizing: border-box; aspect-ratio: 210 / 297; }
+.iv-paper .po-items { flex: 1 0 auto; }
+.iv-paper .po-items .iv-spacer td { height: 100%; padding: 0; }

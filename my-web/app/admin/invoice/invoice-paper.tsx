@@ -7,7 +7,6 @@ import "./invoice.css";
 
 export type InvoicePaperData = InvoiceInput & { issuedOn: string; deposit?: number | null };
 
-const minRows = 10;
 const show = (value: string) => {
   const n = Number(value);
   return value.trim() && Number.isFinite(n) ? money(Math.round(n * 100)) : "";
@@ -19,7 +18,6 @@ const show = (value: string) => {
 export function InvoicePaper({ invoice }: { invoice: InvoicePaperData }) {
   const totals = invoiceTotals(invoice.lines, invoice.discount);
   const credit = Number(invoice.creditDays) || 0;
-  const filler = Math.max(0, minRows - invoice.lines.length);
   const branch = invoice.branch.trim();
   return <article className="po-paper iv-paper" aria-label="ใบส่งสินค้า ใบแจ้งหนี้ ใบกำกับภาษี">
     <header className="iv-head">
@@ -67,7 +65,8 @@ export function InvoicePaper({ invoice }: { invoice: InvoicePaperData }) {
           <td className="po-num">{show(line.price)}</td><td className="po-num">{show(line.discount)}</td>
           <td className="po-num">{totals ? money(totals.amounts[i]) : ""}</td>
         </tr>)}
-        {Array.from({length: filler}, (_, i) => <tr key={"f" + i} className="po-filler"><td/><td/><td/><td/><td/><td/><td/></tr>)}
+        {/* Takes up the rest of the sheet so the paper always fills a whole A4 page. */}
+        <tr className="iv-spacer" aria-hidden="true"><td/><td/><td/><td/><td/><td/><td/></tr>
       </tbody>
     </table>
     <div className="po-bottom">
