@@ -327,3 +327,4 @@
 .quote-fold > summary small { margin-left: .5rem; color: var(--muted, #64748b); font-size: .82rem; font-weight: 500; }
 .quote-fold[open] > summary small { display: none; }
 .quote-fold > .surface { border: 0; box-shadow: none; margin: 0; }
+.quote-fold > .quote-panel > .surface-head { display: none; }
