@@ -60,3 +60,7 @@
 
 /* Job-page form cards are capped at 42rem for short forms; the invoice form and its A4 preview need the full width. */
 .form-card:has(.iv-billing) { max-width: none; }
+
+/* Keep the invoice number, dates and the net-total label on one line. */
+.iv-paper :is(.po-number dd, .iv-terms span) { white-space: nowrap; }
+.iv-paper .po-bottom { grid-template-columns: 1.25fr 1fr; }
