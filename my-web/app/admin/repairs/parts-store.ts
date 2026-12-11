@@ -49,6 +49,13 @@ export async function requestParts(actor: Operator, job: number, lines: PartRequ
     if (!active || !current || !canRequestParts(active, String(current.status), typeof current.quotationStatus === "string" ? current.quotationStatus : null)) {
       return "ขอเบิกได้เฉพาะใบงานที่ลูกค้ายืนยันใบเสนอราคาแล้วและบัญชีมีสิทธิ์เบิก";
     }
+    // Staff send one request per job; they may send again only after purchasing rejected every line.
+    // The admin may add parts later. A resend of this same form (same keys) is still accepted.
+    if (!active.owner) {
+      const earlier = await tx.execute({sql:`SELECT 1 FROM part_requests WHERE job_id=? AND status<>'rejected'
+        AND request_key NOT IN (${lines.map(() => "?").join(",")}) LIMIT 1`, args:[job, ...lines.map(line => line.key)]});
+      if (earlier.rows.length) return "ใบงานนี้ส่งคำขอเบิกอะไหล่ไปแล้ว ถ้าต้องการอะไหล่เพิ่มกรุณาแจ้งผู้ดูแลระบบ";
+    }
     const now = new Date().toISOString();
     let saved = 0;
     for (const {code, quantity, shownStock, key} of lines) {

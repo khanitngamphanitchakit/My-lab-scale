@@ -31,11 +31,16 @@ function suggestedLines(findings: Finding[], data: JobParts): Line[] {
   return lines;
 }
 
-export function PartsPanel({ job, data, canRequest, findings = [] }: { job: number; data: JobParts; canRequest: boolean; findings?: Finding[] }) {
+export function PartsPanel({ job, data, canRequest: allowed, canAddMore = false, findings = [] }: { job: number; data: JobParts; canRequest: boolean; canAddMore?: boolean; findings?: Finding[] }) {
   const suggested = suggestedLines(findings, data);
   const [lines, setLines] = useState<Line[]>(() => suggested.length ? suggested : [blankLine()]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [justSent, setJustSent] = useState(false);
+  // One request per job: once sent (and not wholly rejected by purchasing) only the admin may add more.
+  const sent = justSent || data.requests.some(r => r.status !== "rejected");
+  const allRejected = !sent && data.requests.length > 0;
+  const canRequest = allowed && (!sent || canAddMore);
   const [added, setAdded] = useState<AddedPart[]>([]);
   const stock = [...data.stock.filter(item => !added.some(a => a.code === item.code)), ...added];
   const photos = new Set([...data.photos, ...added.map(a => a.code)]);
@@ -62,13 +67,15 @@ export function PartsPanel({ job, data, canRequest, findings = [] }: { job: numb
         code: line.code, quantity: Number(line.quantity), shownStock: stockOf(line.code)!.on_hand, key: line.key,
       })));
       setMessage(error ?? `ส่งคำขอเบิกอะไหล่ ${keyed.length} รายการแล้ว`);
-      if (!error) setLines([blankLine()]);
+      if (!error) { setLines([blankLine()]); setJustSent(true); }
     } catch { setMessage("ส่งคำขอไม่ได้ กรุณาตรวจการเชื่อมต่อแล้วลองอีกครั้ง"); }
     finally { setBusy(false); }
   }
 
   return <section className="surface form-card" id="part-request">
     <h2>{canRequest ? "ขอเบิกอะไหล่" : "คำขอเบิกอะไหล่"}</h2>
+    {allowed && sent && <p className="info-note" role="status"><strong>✓ ส่งคำขอเบิกอะไหล่แล้ว</strong> · รอฝ่ายจัดซื้อดำเนินการ{canAddMore ? " · ผู้ดูแลระบบส่งคำขอเพิ่มได้" : " · ถ้าต้องการอะไหล่เพิ่มกรุณาแจ้งผู้ดูแลระบบ"}</p>}
+    {allowed && allRejected && <p className="info-note" role="status">ฝ่ายจัดซื้อปฏิเสธคำขอทั้งหมดของใบงานนี้ ส่งคำขอใหม่ได้</p>}
     {canRequest && findings.length > 0 && <div className="info-note">
       <strong>อะไหล่ / สิ่งที่ต้องเปลี่ยน (จากช่างเทคนิค)</strong>
       <ul>{findings.map((f, i) => <li key={i}>{f.part_code ? `${f.part_code} · ` : ""}{f.description} — {f.quantity} ชิ้น</li>)}</ul>
