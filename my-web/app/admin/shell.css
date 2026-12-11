@@ -25,6 +25,7 @@
 .admin-loading { padding: 1rem; }
 .admin-page :where(button, summary, [role=option], .file-button, nav a) { min-width: 44px; min-height: 44px; border-radius: 8px; }
 .admin-page summary { padding-block: .6rem; cursor: pointer; }
+.admin-page label:has(> :is([type=checkbox], [type=radio])) { min-height: 44px; min-width: 44px; }
 .admin-page .button { background: var(--brand); color: white; border-radius: 8px; min-height: 44px; padding: .6rem 1.2rem; }
 .admin-page .button:hover:not(:disabled) { background: #2b4e78; }
 .admin-page .button:active:not(:disabled) { background: #122843; }

@@ -185,7 +185,7 @@ div.handover-form { display: grid; gap: .8rem; }
 }
 .admin-page :is(.ghost-button, .file-button):hover:not(:disabled) { background: var(--paper); border-color: #738296; }
 .admin-page :is(.ghost-button, .file-button):active:not(:disabled) { background: #dce3eb; }
-.admin-page :is(.text-link, .repair-back, .repair-link, .staff-edit-link, .dash-more) { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 8px; }
+.admin-page :is(.text-link, .repair-back, .repair-link, .staff-edit-link) { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 8px; }
 .admin-page :is(.text-link, .repair-back, .repair-link, .staff-edit-link):hover:not(:disabled) { text-decoration: underline; text-underline-offset: .2em; }
 .admin-page :is(.text-link, .repair-back, .repair-link, .staff-edit-link):active:not(:disabled) { text-decoration-thickness: 2px; }
 
