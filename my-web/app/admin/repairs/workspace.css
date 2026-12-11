@@ -47,6 +47,20 @@
 .repair-form .handover-methods .method-option strong { font-size: .95rem; }
 .repair-form .handover-methods .method-option small { color: var(--muted); font-size: .8rem; font-weight: 400; line-height: 1.4; }
 .handover-submit { width: 100%; min-height: 48px; margin-top: .2rem; font-size: 1rem; }
+.handover-summary { margin-bottom: 1rem; padding: .9rem 1rem; border-left: 3px solid var(--aqua, #2f8f78); border-radius: 0 10px 10px 0; background: var(--paper, #f1f5f9); }
+.handover-summary h3 { margin: 0 0 .45rem; font-size: .9rem; }
+.handover-summary ul { display: grid; gap: .3rem; margin: 0; padding-left: 1.1rem; color: var(--ink); font-size: .86rem; line-height: 1.5; }
+.handover-contact { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .7rem 1rem; margin-bottom: 1.2rem; padding: .9rem 1rem; border: 1px solid var(--rule); border-radius: 10px; }
+.handover-contact div { display: grid; gap: .15rem; min-width: 0; }
+.handover-contact small { color: var(--muted); font-size: .78rem; }
+.handover-contact strong, .handover-contact a { font-size: .95rem; font-weight: 600; overflow-wrap: anywhere; }
+.handover-contact a { color: var(--brand); text-decoration: none; }
+.handover-contact a:hover { text-decoration: underline; }
+.handover-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.handover-actions .handover-submit { flex: 1 1 14rem; width: auto; }
+.handover-actions .ghost-button { min-height: 48px; padding-inline: 1.2rem; }
+div.handover-form { display: grid; gap: .8rem; }
+.handover-waiting { display: flex; gap: .6rem; margin: 0; padding: .9rem 1rem; border-radius: 10px; background: #fff8e6; color: #6b4e09; font-size: .9rem; line-height: 1.55; }
 .handover-foot { margin: 0; color: var(--muted); font-size: .82rem; text-align: center; }
 .photo-tools { gap: .6rem; }
 .photo-tools span { font-size: .9rem; }

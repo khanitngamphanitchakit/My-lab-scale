@@ -60,38 +60,61 @@ export function NotifyStep({ job, latest, status, appointment, contact, summary,
       note: `ติดต่อลูกค้าแล้ว ${when}` + (extra ? `\n${extra}` : "")}, () => setEditing(false));
   }
 
-  return <section className="surface form-card" id="handover">
-    <h2>แจ้งซ่อมเสร็จ</h2>
-    <p className="info-note" role="status"><strong>สถานะปัจจุบัน:</strong> {statusLabel(status)}
-      {appointment && <> · <strong>{appointment}</strong></>}</p>
-    {summary.length > 0 && <div className="stage-guide"><strong>{returning ? "สรุปงาน (ลูกค้ายกเลิกซ่อม ส่งคืนเครื่อง)" : "สรุปงานซ่อม"}</strong>
-      <ul>{summary.map((line, i) => <li key={i}>{line}</li>)}</ul></div>}
-    <dl className="job-facts">
-      <div><dt>ผู้ติดต่อ</dt><dd>{contact.name || "—"}</dd></div>
-      <div><dt>โทรศัพท์</dt><dd>{contact.phone ? <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}>{contact.phone}</a> : "—"}</dd></div>
-      {contact.email && <div><dt>อีเมล / ช่องทางติดต่อ</dt><dd>{contact.email}</dd></div>}
-    </dl>
-    {editing ? <form className="repair-form" onSubmit={submit}>
+  const [channel, setChannel] = useState<string>(channels[0]);
+  const phone = contact.phone.replace(/[^\d+]/g, "");
+
+  return <section className="surface form-card handover-card" id="handover">
+    <HandoverHead title="แจ้งซ่อมเสร็จ" status={status} appointment={appointment} />
+    {summary.length > 0 && <div className="handover-summary">
+      <h3>{returning ? "สรุปงาน · ลูกค้ายกเลิกซ่อม ส่งคืนเครื่อง" : "สรุปงานซ่อม"}</h3>
+      <ul>{summary.map((line, i) => <li key={i}>{line}</li>)}</ul>
+    </div>}
+    <div className="handover-contact">
+      <div><small>ผู้ติดต่อ</small><strong>{contact.name || "—"}</strong></div>
+      <div><small>โทรศัพท์</small>{contact.phone ? <a href={`tel:${phone}`}>📞 {contact.phone}</a> : <strong>—</strong>}</div>
+      {contact.email && <div><small>อีเมล / ช่องทางติดต่อ</small><strong>{contact.email}</strong></div>}
+    </div>
+    {editing ? <form className="repair-form handover-form" onSubmit={submit}>
       <fieldset disabled={busy}>
-        <label>ติดต่อลูกค้าทาง<select name="kind">{channels.map(kind => <option key={kind}>{kind}</option>)}</select></label>
-        <label>วันนัดส่งมอบ<input type="date" name="date" required min={today} /></label>
-        <label>หมายเหตุ (ถ้ามี)<textarea name="note" rows={2} maxLength={2000} placeholder="เช่น ลูกค้าสะดวกช่วงบ่าย, ให้ส่งที่สาขา…" /></label>
+        <fieldset className="handover-methods">
+          <legend>ติดต่อลูกค้าทาง</legend>
+          {channels.map(kind => <label key={kind} className="method-option">
+            <input type="radio" name="kind" value={kind} checked={channel === kind} onChange={() => setChannel(kind)} />
+            <span><strong>{kind.includes("LINE") ? "LINE" : "โทรศัพท์"}</strong><small>{kind}</small></span>
+          </label>)}
+        </fieldset>
+        <label><span>วันนัดส่งมอบ</span><input type="date" name="date" required min={today} /></label>
+        <label><span>หมายเหตุ <small>(ถ้ามี)</small></span><textarea name="note" rows={2} maxLength={2000} placeholder="เช่น ลูกค้าสะดวกช่วงบ่าย, ให้ส่งที่สาขา…" /></label>
         {error && <p className="repair-error" role="alert">{error}</p>}
-        <div className="request-actions">
+        <div className="handover-actions">
           {appointment && <button type="button" className="ghost-button" onClick={() => setEditing(false)}>ยกเลิก</button>}
-          <button className="button" type="submit">{busy ? "กำลังบันทึก…" : "บันทึกวันนัดส่งมอบ"}</button>
+          <button className="button handover-submit" type="submit">{busy ? "กำลังบันทึก…" : "บันทึกวันนัดส่งมอบ"}</button>
         </div>
       </fieldset>
-    </form> : <div className="request-actions">
-      <button type="button" className="ghost-button" disabled={busy} onClick={() => setEditing(true)}>เปลี่ยนวันนัด</button>
-      {canHandoff && <button type="button" className="button" disabled={busy} onClick={() => {
-        if (window.confirm(`นัดหมายเสร็จแล้ว ส่งงานต่อให้ ${workflow[5].role} ใช่ไหม`)) {
-          void save({status: appointedStatus, note: `นัดหมายเสร็จ (${appointment}) ส่งงานต่อขั้น${workflow[5].title}`, handoff: "on"});
-        }
-      }}>{busy ? "กำลังบันทึก…" : `ส่งงานต่อ → ${workflow[5].title}`}</button>}
+    </form> : <div className="handover-form">
+      <div className="handover-actions">
+        <button type="button" className="ghost-button" disabled={busy} onClick={() => setEditing(true)}>เปลี่ยนวันนัด</button>
+        {canHandoff && <button type="button" className="button handover-submit" disabled={busy} onClick={() => {
+          if (window.confirm(`นัดหมายเสร็จแล้ว ส่งงานต่อให้ ${workflow[5].role} ใช่ไหม`)) {
+            void save({status: appointedStatus, note: `นัดหมายเสร็จ (${appointment}) ส่งงานต่อขั้น${workflow[5].title}`, handoff: "on"});
+          }
+        }}>{busy ? "กำลังบันทึก…" : `ส่งงานต่อ → ${workflow[5].title}`}</button>}
+      </div>
       {error && <p className="repair-error" role="alert">{error}</p>}
+      {canHandoff && <p className="handover-foot">ส่งต่อแล้ว ใบงานจะไปอยู่ที่{workflow[5].role}</p>}
     </div>}
   </section>;
+}
+
+/** Title with the current status and the appointment, shared by the hand-over cards. */
+export function HandoverHead({ title, status, appointment }: { title: string; status: string; appointment: string | null }) {
+  return <header className="handover-head">
+    <h2>{title}</h2>
+    <div className="handover-meta" role="status">
+      <span className="handover-chip">{statusLabel(status)}</span>
+      {appointment && <span className="handover-chip date">{appointment}</span>}
+    </div>
+  </header>;
 }
 
 const methods = [
@@ -119,13 +142,7 @@ export function DeliverStep({ job, latest, status, appointment, canHandoff, retu
   }
 
   return <section className="surface form-card handover-card" id="handover">
-    <header className="handover-head">
-      <h2>{returning ? "ส่งคืนเครื่อง" : "ส่งมอบเครื่อง"}</h2>
-      <div className="handover-meta" role="status">
-        <span className="handover-chip">{statusLabel(status)}</span>
-        {appointment && <span className="handover-chip date">{appointment}</span>}
-      </div>
-    </header>
+    <HandoverHead title={returning ? "ส่งคืนเครื่อง" : "ส่งมอบเครื่อง"} status={status} appointment={appointment} />
     <form className="repair-form handover-form" onSubmit={submit}>
       <fieldset disabled={busy}>
         <fieldset className="handover-methods">

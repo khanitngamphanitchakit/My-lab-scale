@@ -8,7 +8,7 @@ import { canEditQuotation, canOpenJob, canRequestParts, hasAccess, operatorName,
 import { readJobParts } from "./parts-store";
 import { PartsPanel } from "./parts-panel";
 import { appointedStatus, appointmentPrefix, approvedStatus, billingStage, cancelledStatus, deliveredStatus, jobNumber, partsStage, stageOf, statusLabel, workflow } from "./model";
-import { DeliverStep, NotifyStep } from "./handover";
+import { DeliverStep, HandoverHead, NotifyStep } from "./handover";
 import { ExtraCost } from "./extra-cost";
 import { QuoteDecision } from "./quote-decision";
 import { StartRepair } from "./start-repair";
@@ -203,11 +203,9 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
               returning={returning} summary={summary} contact={{name: quotation.quote.recipient || job.customer, phone: quotation.quote.phone, email: quotation.quote.email}} />}
           {current === workflow[5] && job.status !== deliveredStatus && hasAccess(actor,"updateJob") && canSet(actor, deliveredStatus) &&
             <DeliverStep key={latest.id} job={id} latest={latest.id} status={job.status} appointment={appointment} canHandoff={hasAccess(actor,"handoff")} returning={returning} />}
-          {waitingOn && <section className="surface form-card" id="handover">
-            <h2>{waitingOn.title}</h2>
-            <p className="info-note" role="status"><strong>สถานะปัจจุบัน:</strong> {statusLabel(job.status)}
-              {appointment && <> · <strong>{appointment}</strong></>}</p>
-            <p className="surface-lead">{waitingOn.lead}</p>
+          {waitingOn && <section className="surface form-card handover-card" id="handover">
+            <HandoverHead title={waitingOn.title} status={job.status} appointment={appointment} />
+            <p className="handover-waiting"><span aria-hidden="true">⏳</span>{waitingOn.lead}</p>
           </section>}
           {hasAccess(actor,"history") && history}
         </div>
