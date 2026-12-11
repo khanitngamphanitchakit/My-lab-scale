@@ -128,8 +128,8 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
           <td><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>
           {billQueue && <td><div className="page-actions queue-actions">
             {/* Finance opens the job at the invoice form, the issued invoice, or the status form to close it. */}
-            <Link className="ghost-button" href={`/admin?job=${job.id}&queue=bill#${job.status === waitingStatus(6) ? "billing" : stageIndex === 7 ? "status" : "invoice"}`}>
-              {job.status === waitingStatus(6) ? "วางบิล" : stageIndex === 7 ? "ปิดงาน" : "เปิดใบงาน"}</Link>
+            <Link className="ghost-button" href={`/admin?job=${job.id}&queue=bill#${job.status === waitingStatus(6) ? "billing" : "closing"}`}>
+              {job.status === waitingStatus(6) ? "วางบิล" : stageIndex === 7 ? "ปิดงาน" : "รับชำระเงิน"}</Link>
           </div></td>}
           {handoverQueue && <td><div className="page-actions queue-actions">
             {/* Customer service and delivery open the job at its hand-over card. */}

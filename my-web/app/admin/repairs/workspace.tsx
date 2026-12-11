@@ -13,7 +13,7 @@ import { ExtraCost } from "./extra-cost";
 import { QuoteDecision } from "./quote-decision";
 import { StartRepair } from "./start-repair";
 import { WorkStep } from "./work-step";
-import { canAssessCharge, canDecideQuotation, canFinishWork, canStartRepair, canSet, canManageIntake, canWork, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
+import { availableStatuses, canAssessCharge, canDecideQuotation, canFinishWork, canStartRepair, canSet, canManageIntake, canWork, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
 import { IntakeEditor } from "./intake-editor";
 import { JobQueue, type RequestsMenu } from "./job-queue";
 import { CustomerReview } from "./customer-review";
@@ -216,6 +216,16 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
               returning={returning} summary={summary} contact={{name: quotation.quote.recipient || job.customer, phone: quotation.quote.phone, email: quotation.quote.email}} />}
           {current === workflow[5] && job.status !== deliveredStatus && hasAccess(actor,"updateJob") && canSet(actor, deliveredStatus) &&
             <DeliverStep key={latest.id} job={id} latest={latest.id} status={job.status} appointment={appointment} canHandoff={hasAccess(actor,"handoff")} returning={returning} />}
+          {/* After the invoice: finance records payment, then closes the job (the closing stage has its own wait). */}
+          {!customerReview && ((current === workflow[billingStage] && job.status !== waitingStatus(billingStage)) || (current === workflow[billingStage + 1] && job.status !== "ปิดงานแล้ว"))
+            && hasAccess(actor,"updateJob") && availableStatuses(actor, job.status).length > 0 &&
+            <section className="surface form-card" id="closing">
+              <h2>{current === workflow[billingStage] ? "รับชำระเงิน" : "ปิดงาน"}</h2>
+              <p className="surface-lead">{current === workflow[billingStage]
+                ? "ตรวจยอดที่ลูกค้าชำระให้ครบตามใบแจ้งหนี้ แล้วบันทึกรับชำระ ระบบจะส่งใบงานไปขั้นปิดงาน"
+                : "ตรวจว่ารับชำระครบถ้วนแล้ว จึงบันทึกปิดงาน"}</p>
+              <RepairForm key={latest.id} lockStage actor={actor} job={id} latest={latest.id} status={job.status} />
+            </section>}
           {waitingOn && <section className="surface form-card handover-card" id="handover">
             <HandoverHead title={waitingOn.title} status={job.status} appointment={appointment} />
             <p className="handover-waiting">{waitingOn.lead}</p>
