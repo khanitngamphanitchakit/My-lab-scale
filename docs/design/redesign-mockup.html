@@ -178,12 +178,30 @@ details.ref .body{padding:0 1.25rem 1.1rem;color:var(--muted);font-size:14px}
 .login-r .btn{margin-top:.6rem;min-height:46px}
 .login-r .help{margin-top:1rem;color:var(--muted);font-size:13px}
 
+
+/* tracking page */
+.track{min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto;background:var(--bench)}
+.track header{display:flex;justify-content:space-between;align-items:center;padding:1rem clamp(1rem,4vw,3rem);background:#fff}
+.track header a{font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.track main{width:min(100% - 2rem,46rem);margin:2.5rem auto}
+.track h1{font-size:31px;margin-bottom:.35rem}
+.track .lead{color:var(--muted);margin-bottom:1.5rem}
+.track form{display:grid;grid-template-columns:1fr 12rem auto;gap:.75rem;align-items:end;background:#fff;padding:1.25rem;border-radius:10px}
+.track form label{display:grid;gap:.3rem;font-weight:600;font-size:14px}
+.result{background:#fff;border-radius:10px;padding:1.5rem;margin-top:1rem}
+.result .eq{margin-bottom:1.4rem}
+.result .eq strong{font-size:21.6px}
+.result ol{list-style:none;padding:0;margin-top:1.5rem;border-top:1px solid var(--rule)}
+.result li{padding:.8rem 0;border-bottom:1px solid #E7ECF0}
+.result time{display:block;font-size:12.5px;color:var(--muted)}
+.track footer{padding:1.25rem;text-align:center;color:var(--muted);font-size:13px}
+@media (max-width:760px){.track form{grid-template-columns:1fr}}
+
 /* mobile */
-.tabbar{display:none}
 @media (max-width:760px){
   .shell{grid-template-columns:1fr}
   .side{display:none}
-  .main{padding:1rem 1rem 6rem}
+  .main{padding:1rem 1rem 3rem}
   .top{flex-direction:column;align-items:stretch}
   .grid{grid-template-columns:1fr}
   .tabs{flex-wrap:nowrap;overflow-x:auto}
@@ -196,17 +214,12 @@ details.ref .body{padding:0 1.25rem 1.1rem;color:var(--muted);font-size:14px}
   td:last-child .btn{width:100%}
   tr.turn{box-shadow:inset 4px 0 var(--amber)} tr.turn td:first-child{box-shadow:none}
   .scale .labels{font-size:0}.scale .labels .now{font-size:12.5px;grid-column:span 4}
-  .todo-foot{position:sticky;bottom:64px;background:#fff;margin:1.25rem -1.5rem -1.4rem;padding:1rem 1.5rem;border-radius:0 0 10px 10px}
+  .todo-foot{position:sticky;bottom:0;background:#fff;margin:1.25rem -1.5rem -1.4rem;padding:1rem 1.5rem;border-radius:0 0 10px 10px}
   .todo-foot .btn{flex:1}
-  .tabbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;height:64px;background:var(--ink);color:#E6EDF3;z-index:40}
-  .tabbar a{display:grid;place-items:center;text-decoration:none;font-size:12.5px}
-  .tabbar a[aria-current]{color:var(--amber);font-weight:600}
-  .fab{position:fixed;right:1rem;bottom:76px;z-index:41;width:56px;height:56px;border-radius:50%;background:var(--amber);color:var(--ink);display:grid;place-items:center;font-size:28px;text-decoration:none;box-shadow:0 6px 18px rgb(23 50 77/.3)}
   .login{grid-template-columns:1fr}
   .bars{height:140px}
   .ov-labels{font-size:0}.ov-labels b{font-size:15px}
 }
-@media (min-width:761px){.fab{display:none}}
 </style>
 </head>
 <body>
@@ -216,6 +229,7 @@ details.ref .body{padding:0 1.25rem 1.1rem;color:var(--muted);font-size:14px}
   <button aria-pressed="false" data-s="job">ใบงาน</button>
   <button aria-pressed="false" data-s="ov">ภาพรวม</button>
   <button aria-pressed="false" data-s="login">Login</button>
+  <button aria-pressed="false" data-s="track">ติดตามงานซ่อม</button>
 </div>
 
 <!-- ===================== QUEUE ===================== -->
@@ -438,8 +452,38 @@ details.ref .body{padding:0 1.25rem 1.1rem;color:var(--muted);font-size:14px}
 </div>
 </section>
 
-<nav class="tabbar" aria-label="เมนูหลัก"><a href="#" aria-current="page">งานของฉัน</a><a href="#">ใบงาน</a><a href="#">อะไหล่</a><a href="#">เพิ่มเติม</a></nav>
-<a class="fab" href="#" aria-label="รับเครื่องใหม่">+</a>
+
+<!-- ===================== TRACK (design only; lookup ships later) ===================== -->
+<section class="screen" id="track">
+<div class="track">
+  <header><div class="logo" style="color:var(--ink)"><i style="background:var(--ink);color:#fff">MLS</i>My Lab Scale</div><a href="#">เข้าสู่ระบบพนักงาน</a></header>
+  <main>
+    <h1>ติดตามงานซ่อม</h1>
+    <p class="lead">ใส่เลข Job จากใบรับซ่อม และเบอร์โทร 4 หลักท้ายที่ให้ไว้กับบริษัท</p>
+    <form onsubmit="return false">
+      <label>เลข Job<input class="input num" value="MLS-00142"></label>
+      <label>เบอร์โทร 4 หลักท้าย<input class="input num" value="4521" inputmode="numeric"></label>
+      <button class="btn" type="submit">ดูสถานะ</button>
+    </form>
+    <section class="result" aria-labelledby="r-t">
+      <div class="eq"><span class="jobno num" style="color:var(--muted);font-size:14px">MLS-00142</span><br><strong id="r-t">Ohaus Pioneer PX224</strong></div>
+      <div class="scale" style="--pos:31.25%">
+        <div class="rail">
+          <div class="seg done"></div><div class="seg done"></div><div class="seg"></div><div class="seg"></div><div class="seg"></div><div class="seg"></div><div class="seg"></div><div class="seg"></div>
+          <div class="needle" aria-hidden="true"></div>
+        </div>
+        <div class="labels"><span>รับเครื่องแล้ว</span><span>ประเมินราคา</span><span class="now">เตรียมอะไหล่</span><span>กำลังซ่อม</span><span>ซ่อมเสร็จ</span><span>ส่งคืนเครื่อง</span><span>ออกใบแจ้งหนี้</span><span>เสร็จสิ้น</span></div>
+      </div>
+      <ol>
+        <li><time class="num">11 ธ.ค. 2569</time>ลูกค้าอนุมัติใบเสนอราคาแล้ว กำลังเตรียมอะไหล่ คาดว่าจะเริ่มซ่อมภายใน 3 วันทำการ</li>
+        <li><time class="num">10 ธ.ค. 2569</time>ส่งใบเสนอราคาให้ลูกค้าทางอีเมลแล้ว</li>
+        <li><time class="num">9 ธ.ค. 2569</time>รับเครื่องเข้าศูนย์บริการแล้ว</li>
+      </ol>
+    </section>
+  </main>
+  <footer>สอบถามสถานะ โทร 0x-xxx-xxxx · LINE @mylabscale (รอข้อมูลจริง)</footer>
+</div>
+</section>
 
 <script>
 const btns=document.querySelectorAll('.switch button');
