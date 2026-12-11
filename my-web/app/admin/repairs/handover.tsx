@@ -94,6 +94,11 @@ export function NotifyStep({ job, latest, status, appointment, contact, summary,
   </section>;
 }
 
+const methods = [
+  {id: "self", title: "ส่งเอง", hint: "เจ้าหน้าที่นำไปส่ง หรือลูกค้ามารับที่บริษัท"},
+  {id: "carrier", title: "ส่งทางขนส่ง", hint: "ส่งผ่านบริษัทขนส่ง ต้องระบุเลขพัสดุ"},
+] as const;
+
 /** Delivery: confirm the hand-over, either delivered by the company itself or sent by carrier. */
 export function DeliverStep({ job, latest, status, appointment, canHandoff, returning }: {
   job: number; latest: number; status: string; appointment: string | null; canHandoff: boolean; returning: boolean;
@@ -113,23 +118,30 @@ export function DeliverStep({ job, latest, status, appointment, canHandoff, retu
       ...(reference ? {kind: "ใบส่งของ", reference} : {}), ...(canHandoff ? {handoff: "on"} : {})});
   }
 
-  return <section className="surface form-card" id="handover">
-    <h2>{returning ? "ส่งคืนเครื่อง" : "ส่งมอบเครื่อง"}</h2>
-    <p className="info-note" role="status"><strong>สถานะปัจจุบัน:</strong> {statusLabel(status)}
-      {appointment && <> · <strong>{appointment}</strong></>}</p>
-    <form className="repair-form" onSubmit={submit}>
+  return <section className="surface form-card handover-card" id="handover">
+    <header className="handover-head">
+      <h2>{returning ? "ส่งคืนเครื่อง" : "ส่งมอบเครื่อง"}</h2>
+      <div className="handover-meta" role="status">
+        <span className="handover-chip">{statusLabel(status)}</span>
+        {appointment && <span className="handover-chip date">{appointment}</span>}
+      </div>
+    </header>
+    <form className="repair-form handover-form" onSubmit={submit}>
       <fieldset disabled={busy}>
         <fieldset className="handover-methods">
           <legend>วิธีส่งมอบ</legend>
-          <label><input type="radio" name="method" checked={method === "self"} onChange={() => setMethod("self")} /> ส่งเอง</label>
-          <label><input type="radio" name="method" checked={method === "carrier"} onChange={() => setMethod("carrier")} /> ส่งทางขนส่ง</label>
+          {methods.map(option => <label key={option.id} className="method-option">
+            <input type="radio" name="method" value={option.id} checked={method === option.id} onChange={() => setMethod(option.id)} />
+            <span><strong>{option.title}</strong><small>{option.hint}</small></span>
+          </label>)}
         </fieldset>
-        <label>{method === "carrier" ? "บริษัทขนส่ง / เลขพัสดุ" : "เลขที่ใบส่งของ (ถ้ามี)"}
-          <input name="reference" maxLength={200} required={method === "carrier"} /></label>
-        <label>หมายเหตุ (ถ้ามี)<textarea name="note" rows={2} maxLength={2000} /></label>
+        <label>{method === "carrier" ? "บริษัทขนส่ง / เลขพัสดุ" : <>เลขที่ใบส่งของ <small>(ถ้ามี)</small></>}
+          <input name="reference" maxLength={200} required={method === "carrier"}
+            placeholder={method === "carrier" ? "เช่น Kerry TH123456789" : "เช่น DO-2569-0012"} /></label>
+        <label>หมายเหตุ <small>(ถ้ามี)</small><textarea name="note" rows={2} maxLength={2000} placeholder="เช่น ผู้รับเครื่อง, เวลาที่ส่ง…" /></label>
         {error && <p className="repair-error" role="alert">{error}</p>}
-        <button className="button" type="submit">{busy ? "กำลังบันทึก…" : `ยืนยัน${verb}แล้ว · ${label}`}</button>
-        {canHandoff && <p className="info-note">ยืนยันแล้วระบบจะส่งใบงานไปขั้น {workflow[6].title} อัตโนมัติ</p>}
+        <button className="button handover-submit" type="submit">{busy ? "กำลังบันทึก…" : `ยืนยัน${verb}แล้ว · ${label}`}</button>
+        {canHandoff && <p className="handover-foot">ยืนยันแล้ว ระบบจะส่งใบงานไปขั้น{workflow[6].title}อัตโนมัติ</p>}
       </fieldset>
     </form>
   </section>;

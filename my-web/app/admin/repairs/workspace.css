@@ -26,9 +26,28 @@
 .repair-form .deposit-fields { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); padding: .8rem 1rem 1rem; border: 1px solid var(--rule); border-radius: 8px; }
 .repair-form .deposit-fields legend { padding: 0 .35rem; font-weight: 650; }
 .repair-form fieldset:disabled .deposit-fields { opacity: 1; }
-.repair-form .handover-methods { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; padding: .8rem 1rem; border: 1px solid var(--rule); border-radius: 8px; }
-.repair-form .handover-methods legend { padding: 0 .35rem; font-weight: 650; }
-.repair-form .handover-methods label { display: flex; align-items: center; gap: .4rem; font-weight: 600; }
+/* Delivery step: header chips, method cards and a calmer form. */
+.handover-head { display: grid; gap: .6rem; margin-bottom: 1.1rem; }
+.handover-head h2 { margin: 0; }
+.handover-meta { display: flex; flex-wrap: wrap; gap: .45rem; }
+.handover-chip { display: inline-flex; align-items: center; padding: .3rem .75rem; border-radius: 999px; background: var(--paper, #f1f5f9); color: var(--muted); font-size: .82rem; font-weight: 600; }
+.handover-chip.date { background: var(--brand-soft); color: var(--brand); }
+.handover-chip.date::before { content: "📅"; margin-right: .4rem; font-size: .8rem; }
+.handover-form fieldset { gap: 1.1rem; }
+.handover-form label { font-size: .9rem; color: var(--ink); }
+.handover-form label small { color: var(--muted); font-weight: 400; }
+.handover-form ::placeholder { color: #9aa9bb; }
+.repair-form .handover-methods { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .7rem; margin: 0; padding: 0; border: 0; }
+.repair-form .handover-methods legend { margin-bottom: .45rem; padding: 0; font-size: .9rem; font-weight: 600; }
+.repair-form .handover-methods .method-option { display: flex; align-items: flex-start; gap: .7rem; padding: .85rem 1rem; border: 1.5px solid var(--rule); border-radius: 10px; background: #fff; cursor: pointer; transition: border-color .15s, background .15s; }
+.repair-form .handover-methods .method-option:hover { border-color: #9fb7d1; }
+.repair-form .handover-methods .method-option:has(input:checked) { border-color: var(--brand); background: #f3f8fd; box-shadow: 0 0 0 3px #1d375b14; }
+.repair-form .handover-methods input[type=radio] { flex: none; width: 1.1rem; height: 1.1rem; min-height: 0; margin: .15rem 0 0; padding: 0; accent-color: var(--brand); }
+.repair-form .handover-methods .method-option span { display: grid; gap: .15rem; }
+.repair-form .handover-methods .method-option strong { font-size: .95rem; }
+.repair-form .handover-methods .method-option small { color: var(--muted); font-size: .8rem; font-weight: 400; line-height: 1.4; }
+.handover-submit { width: 100%; min-height: 48px; margin-top: .2rem; font-size: 1rem; }
+.handover-foot { margin: 0; color: var(--muted); font-size: .82rem; text-align: center; }
 .photo-tools { gap: .6rem; }
 .photo-tools span { font-size: .9rem; }
 .file-button { position: relative; border: 1px solid var(--navy); border-radius: 5px; padding: .55rem .9rem; overflow: hidden; }
