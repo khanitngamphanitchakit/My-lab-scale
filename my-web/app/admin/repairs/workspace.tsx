@@ -100,6 +100,16 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
       ...findings.map(f => `อะไหล่ที่เปลี่ยน: ${f.description}${f.part_code ? ` (${f.part_code})` : ""} × ${f.quantity}`),
       ...oldestFirst.filter(entry => stageOf(entry.status) === workflow[3]).map(entry => `${entry.status}: ${entry.note}`),
     ].slice(-8);
+    // Someone in the hand-over queue who cannot act on this step yet sees who the job is waiting for.
+    const notifies = hasAccess(actor,"updateJob") && canSet(actor, appointedStatus);
+    const delivers = hasAccess(actor,"updateJob") && canSet(actor, deliveredStatus);
+    const waitingOn = !hasAccess(actor,"handover") || closed ? null
+      : current === workflow[4] && !notifies ? {title: "รอฝ่ายบริการลูกค้านัดส่งมอบ",
+        lead: appointment ? `ฝ่ายบริการลูกค้านัดลูกค้าแล้ว รอส่งงานต่อมาขั้น${workflow[5].title} เมื่อส่งต่อแล้วจะบันทึก${returning ? "การส่งคืน" : "การส่งมอบ"}ได้ที่หน้านี้`
+          : `ช่างทำงานและผ่าน QC แล้ว รอฝ่ายบริการลูกค้าติดต่อลูกค้าเพื่อนัดวันส่งมอบ เมื่อส่งงานต่อมาขั้น${workflow[5].title} จะบันทึก${returning ? "การส่งคืน" : "การส่งมอบ"}ได้ที่หน้านี้`}
+      : current === workflow[5] && job.status !== deliveredStatus && !delivers ? {title: "รอฝ่ายจัดส่งส่งมอบเครื่อง",
+        lead: "ฝ่ายบริการลูกค้านัดลูกค้าแล้ว รอฝ่ายจัดส่ง / เจ้าหน้าที่รับมอบยืนยันการส่งมอบ"}
+      : null;
     // The technician records the analysis and the parts to replace; sales then prices them.
     const preAnalysis = needsAnalysis(job.status);
     const analysing = !customerReview && canAnalyse(actor, job.status);
@@ -188,6 +198,12 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
               returning={returning} summary={summary} contact={{name: quotation.quote.recipient || job.customer, phone: quotation.quote.phone, email: quotation.quote.email}} />}
           {current === workflow[5] && job.status !== deliveredStatus && hasAccess(actor,"updateJob") && canSet(actor, deliveredStatus) &&
             <DeliverStep key={latest.id} job={id} latest={latest.id} status={job.status} appointment={appointment} canHandoff={hasAccess(actor,"handoff")} returning={returning} />}
+          {waitingOn && <section className="surface form-card" id="handover">
+            <h2>{waitingOn.title}</h2>
+            <p className="info-note" role="status"><strong>สถานะปัจจุบัน:</strong> {statusLabel(job.status)}
+              {appointment && <> · <strong>{appointment}</strong></>}</p>
+            <p className="surface-lead">{waitingOn.lead}</p>
+          </section>}
           {hasAccess(actor,"history") && history}
         </div>
 
