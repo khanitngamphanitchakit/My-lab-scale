@@ -257,3 +257,7 @@ export function canFinishWork(actor: Operator, status: string) {
 export function canStartRepair(actor: Operator, status: string) {
   return status === waitingStatus(3) && hasAccess(actor, "updateJob") && availableStatuses(actor, status).includes("กำลังซ่อม");
 }
+
+/** Purchasing gets its own "สั่งซื้ออะไหล่" button in the side menu; others who may order use the stock menu's tab. */
+export const hasOrderButton = (actor: Operator) =>
+  hasAccess(actor, "stock") && hasAccess(actor, "orderParts") && (actor.owner || actor.roles.includes("purchasing"));

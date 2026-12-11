@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { jobNumber } from "../repairs/model";
-import type { Operator } from "../repairs/permissions";
+import { hasOrderButton, type Operator } from "../repairs/permissions";
 import { AdjustForm, ClosedJobRequest, IssueForm, OrderDecision, PartForm, ReceiveForm, RequestDecision, StockTable } from "./forms";
 import { canManageStock, canOrderParts, requestsInMine, readOrders, readPart, readRequests, readSerials, readStockOverview, readSuggestions, type Movement } from "./store";
 import { SuggestionLists } from "./pickers";
@@ -28,8 +28,8 @@ function Tabs({ tab, pending, orders, actor }: { tab: StockTab | "part"; pending
   // Purchasing handles requests from "หน้าที่ของฉัน" instead.
   const items: [StockTab, string, number?][] = [["list","รายการสต็อก"],
     ...(requestsInMine(actor) ? [] : [["requests","คำขอเบิกจากช่าง",pending] as [StockTab, string, number]]),
-    // Whoever can order has its own "สั่งซื้ออะไหล่" button in the side menu; others still see the orders here.
-    ...(canOrderParts(actor) ? [] : [["orders","สั่งซื้ออะไหล่",orders] as [StockTab, string, number]])];
+    // Purchasing has its own "สั่งซื้ออะไหล่" button in the side menu; others still see the orders here.
+    ...(hasOrderButton(actor) ? [] : [["orders","สั่งซื้ออะไหล่",orders] as [StockTab, string, number]])];
   if (canManageStock(actor)) items.push(["new","+ เพิ่มอะไหล่ใหม่"]);
   return <nav className="stock-tabs" aria-label="เมนูสต็อก">{items.map(([id, label, count]) =>
     <Link key={id} href={id === "list" ? "/admin?view=stock" : `/admin?view=stock&tab=${id}`} aria-current={tab === id ? "page" : undefined}>
