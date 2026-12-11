@@ -28,7 +28,8 @@ export function operatorName(actor: Operator) {
 }
 
 export function canRequestParts(actor: Operator, status: string, quotationStatus: string | null) {
-  return (quotationStatus ?? status) === approvedStatus && status !== "ปิดงานแล้ว" &&
+  // Parts are requested once the customer approved the quotation, or the job was assessed as free of charge.
+  return [approvedStatus, noChargeStatus].includes(quotationStatus ?? status) && status !== "ปิดงานแล้ว" &&
     (actor.owner || actor.roles.includes("technician") || actor.roles.includes("purchasing")) && hasAccess(actor, "updateJob") && canOpenJob(actor, status);
 }
 

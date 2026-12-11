@@ -47,7 +47,7 @@ export async function requestParts(actor: Operator, job: number, lines: PartRequ
     const active = await refreshOperator(tx, actor);
     const current = (await tx.execute(jobSummaryQuery(job))).rows[0];
     if (!active || !current || !canRequestParts(active, String(current.status), typeof current.quotationStatus === "string" ? current.quotationStatus : null)) {
-      return "ขอเบิกได้เฉพาะใบงานที่ลูกค้ายืนยันใบเสนอราคาแล้วและบัญชีมีสิทธิ์เบิก";
+      return "ขอเบิกได้เฉพาะใบงานที่ลูกค้ายืนยันใบเสนอราคาแล้วหรือไม่มีค่าใช้จ่าย และบัญชีมีสิทธิ์เบิก";
     }
     // Staff send one request per job; they may send again only after purchasing rejected every line.
     // The admin may add parts later. A resend of this same form (same keys) is still accepted.
