@@ -77,7 +77,8 @@
 
 @page mls-po { size: A4 portrait; margin: 10mm; }
 @media print {
-  body:has(.po-paper) *:not(.po-paper):not(.po-paper *):not(:has(.po-paper)) { display: none !important; }
+  /* On a repair job the quotation is printed unless the tax invoice's print button asked for the invoice. */
+  html:is([data-print=invoice], :not(:has(.quotation-paper))) body:has(.po-paper) *:not(.po-paper):not(.po-paper *):not(:has(.po-paper)) { display: none !important; }
   html:has(.po-paper), body:has(.po-paper), body :has(.po-paper) {
     display: block !important; position: static !important; overflow: visible !important;
     height: auto !important; min-height: 0 !important; width: auto !important; max-width: none !important;

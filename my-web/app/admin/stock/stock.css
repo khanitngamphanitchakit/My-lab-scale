@@ -82,7 +82,7 @@
 .po-paper table { width: 100%; border-collapse: collapse; }
 .po-paper :is(th, td) { text-align: start; padding: .55rem; border: 1px solid var(--rule); overflow-wrap: anywhere; }
 @media print {
-  body:has(.po-paper) *:not(.po-paper):not(.po-paper *):not(:has(.po-paper)) { display: none !important; }
+  html:is([data-print=invoice], :not(:has(.quotation-paper))) body:has(.po-paper) *:not(.po-paper):not(.po-paper *):not(:has(.po-paper)) { display: none !important; }
   body:has(.po-paper), body :has(.po-paper) { display: block !important; overflow: visible !important; height: auto !important; min-height: 0 !important; width: auto !important; margin: 0 !important; padding: 0 !important; }
   .po-paper { width: 100%; border: none; box-shadow: none; }
   .po-paper tr { break-inside: avoid; }

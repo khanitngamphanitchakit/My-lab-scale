@@ -74,7 +74,7 @@
 
 @page mls-quotation { size: A4 portrait; margin: 12mm; }
 @media print {
-  body:has(.quotation-paper) *:not(.quotation-paper):not(.quotation-paper *):not(:has(.quotation-paper)) { display: none !important; }
+  html:not([data-print=invoice]) body:has(.quotation-paper) *:not(.quotation-paper):not(.quotation-paper *):not(:has(.quotation-paper)) { display: none !important; }
   html:has(.quotation-paper), body:has(.quotation-paper), body :has(.quotation-paper) {
     display: block !important; position: static !important; overflow: visible !important;
     height: auto !important; min-height: 0 !important; width: auto !important; max-width: none !important;

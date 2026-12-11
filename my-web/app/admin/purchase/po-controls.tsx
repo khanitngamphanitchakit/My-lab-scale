@@ -4,12 +4,15 @@ import { useActionState, useState } from "react";
 import { poLineAction } from "./actions";
 
 /** Print, and "Save as PDF" through the browser's print dialog; the PO number becomes the PDF's file name. */
-export function PrintButtons({ number }: { number: string }) {
+export function PrintButtons({ number, document: kind }: { number: string; document?: "invoice" }) {
   function print(pdf: boolean) {
-    const title = document.title;
+    const title = document.title, root = document.documentElement;
     document.title = number;
+    // On a repair job page the quotation is printed by default; this asks the print styles for the tax invoice instead.
+    if (kind) root.dataset.print = kind;
     if (pdf) alert("ในหน้าต่างพิมพ์ ช่อง \"ปลายทาง\" ให้เลือก \"บันทึกเป็น PDF\" แล้วกดบันทึก");
     window.print();
+    delete root.dataset.print;
     document.title = title;
   }
   return <>

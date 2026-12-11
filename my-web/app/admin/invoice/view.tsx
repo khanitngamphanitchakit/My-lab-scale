@@ -31,7 +31,7 @@ export async function InvoiceDocument({ job, deposit }: { job: number; deposit: 
   return <section className="surface iv-document" id="invoice">
     <div className="surface-head"><div><h2>ใบส่งสินค้า / ใบแจ้งหนี้ / ใบกำกับภาษี {invoice.number}</h2>
       <p>ออกเมื่อ {invoice.issuedOn} โดย {invoice.issuedBy}</p></div>
-      <div className="page-actions"><PrintButtons number={invoice.number} /></div></div>
+      <div className="page-actions"><PrintButtons number={invoice.number} document="invoice" /></div></div>
     <div className="po-preview"><InvoicePaper invoice={{...invoice, deposit}} /></div>
   </section>;
 }
