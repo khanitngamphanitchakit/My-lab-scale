@@ -1,0 +1,37 @@
+import type { ReactNode } from "react";
+import { PrintButtons } from "../purchase/po-controls";
+import type { Quotation } from "../repairs/quotation";
+import { defaultCreditDays, headOffice, linesFromQuotation, type InvoiceInput } from "./model";
+import { InvoiceForm } from "./invoice-form";
+import { InvoicePaper } from "./invoice-paper";
+import { bangkokToday, invoicesReady, nextInvoiceNumber, readInvoice, readTaxCustomer } from "./store";
+
+/** The billing step: the tax-invoice form, or `fallback` (record a number only) until the invoice tables exist. */
+export async function InvoiceBilling({ job, latest, customer, quote, inspectionFee, deposit, fallback }: {
+  job: number; latest: number; customer: string; quote: Quotation; inspectionFee: boolean; deposit: number | null; fallback: ReactNode;
+}) {
+  if (!await invoicesReady()) return fallback;
+  const today = bangkokToday();
+  const name = (quote.company || customer).trim();
+  const known = await readTaxCustomer(name);
+  const preset: InvoiceInput = {
+    number: await nextInvoiceNumber(today), customer: name, taxId: known?.taxId ?? "", branch: known?.branch || headOffice,
+    address: quote.address || known?.address || "", customerCode: known?.customerCode ?? "", creditDays: String(defaultCreditDays),
+    reference: quote.number, salesman: quote.seller, remark: "", discount: inspectionFee ? "" : quote.discount,
+    lines: inspectionFee || !quote.lines.length ? [{description: "ค่าตรวจเช็ค", quantity: "1", unit: "งาน", price: "", discount: ""}]
+      : linesFromQuotation(quote),
+  };
+  return <InvoiceForm job={job} latest={latest} today={today} preset={preset} deposit={deposit} />;
+}
+
+/** The issued tax invoice with print buttons, for anyone who can open the job. */
+export async function InvoiceDocument({ job, deposit }: { job: number; deposit: number | null }) {
+  const invoice = await readInvoice(job);
+  if (!invoice) return null;
+  return <section className="surface iv-document" id="invoice">
+    <div className="surface-head"><div><h2>ใบส่งสินค้า / ใบแจ้งหนี้ / ใบกำกับภาษี {invoice.number}</h2>
+      <p>ออกเมื่อ {invoice.issuedOn} โดย {invoice.issuedBy}</p></div>
+      <div className="page-actions"><PrintButtons number={invoice.number} /></div></div>
+    <div className="po-preview"><InvoicePaper invoice={{...invoice, deposit}} /></div>
+  </section>;
+}

@@ -21,6 +21,7 @@ import { jobQuotation, readJob, readStockChoices, type RepairJob } from "./store
 import { latestFindings } from "./findings";
 import { canAnalyse, canReportExtraCost, needsAnalysis } from "./permissions";
 import { Icon } from "../shell";
+import { InvoiceBilling, InvoiceDocument } from "../invoice/view";
 import "./workspace.css";
 
 const dayFormat = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium" });
@@ -189,8 +190,11 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
           <h2>{inspectionOnly ? "ออกบิลค่าตรวจเช็ค" : "ออกบิล"}</h2>
           {inspectionOnly && <p className="info-note">{inspectionOnly.note}</p>}
           {depositText && <p className="info-note">ลูกค้าชำระมัดจำค่าตรวจเช็คตอนรับเครื่องแล้ว {depositText} หักออกจากยอดบิล</p>}
-          <RepairForm key={latest.id} billing inspectionFee={Boolean(inspectionOnly)} actor={actor} job={id} latest={latest.id} status={job.status} />
+          <InvoiceBilling job={id} latest={latest.id} customer={job.customer} quote={quotation.quote} inspectionFee={Boolean(inspectionOnly)}
+            deposit={deposit?.amount_satang ?? null}
+            fallback={<RepairForm key={latest.id} billing inspectionFee={Boolean(inspectionOnly)} actor={actor} job={id} latest={latest.id} status={job.status} />} />
         </section>}
+      {!customerReview && <InvoiceDocument job={id} deposit={deposit?.amount_satang ?? null} />}
 
       {customerReview ? <div className="surface">
         <CustomerReview key={`${id}-${revisions[0]?.id ?? 0}`} editable={actor.owner} job={id} source={latest.id}

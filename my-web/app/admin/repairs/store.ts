@@ -139,6 +139,12 @@ export async function repairDatabase() {
     `CREATE TABLE IF NOT EXISTS repair_deposits (
       job_id INTEGER PRIMARY KEY REFERENCES repair_jobs(id), update_id INTEGER NOT NULL REFERENCES repair_updates(id),
       amount_satang INTEGER NOT NULL CHECK (amount_satang > 0), method TEXT NOT NULL CHECK (method IN ('เงินสด','โอน')))`,
+    `CREATE TABLE IF NOT EXISTS repair_invoices (
+      job_id INTEGER PRIMARY KEY REFERENCES repair_jobs(id), update_id INTEGER NOT NULL REFERENCES repair_updates(id),
+      number TEXT NOT NULL UNIQUE, issued_on TEXT NOT NULL, contents TEXT NOT NULL, total_satang INTEGER NOT NULL,
+      issued_by TEXT NOT NULL, created_at TEXT NOT NULL)`,
+    `CREATE TABLE IF NOT EXISTS repair_tax_customers (customer TEXT PRIMARY KEY, tax_id TEXT NOT NULL DEFAULT '',
+      branch TEXT NOT NULL DEFAULT '', address TEXT NOT NULL DEFAULT '', customer_code TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS repair_contact_channels (
       job_id INTEGER PRIMARY KEY REFERENCES repair_jobs(id), channel TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', via TEXT NOT NULL DEFAULT '')`,
   ], "write").then(() => upgradeSqliteParts(db)).catch(error => { initialization = undefined; throw error; });
