@@ -61,7 +61,7 @@ export function NotifyStep({ job, latest, status, appointment, contact, summary,
     const when = appointmentPrefix + thaiDate.format(new Date(date + "T12:00:00+07:00"));
     const extra = String(form.get("note") ?? "").trim();
     void save({status: appointedStatus, kind: String(form.get("kind")), reference: when,
-      note: `ติดต่อลูกค้าแล้ว ${when}` + (extra ? `\n${extra}` : "")}, `บันทึก${when}แล้ว`, () => setEditing(false));
+      note: `ติดต่อลูกค้าแล้ว ${when}` + (extra ? `\n${extra}` : "")}, `บันทึก${when} แล้ว`, () => setEditing(false));
   }
 
   const [channel, setChannel] = useState<string>(channels[0]);
