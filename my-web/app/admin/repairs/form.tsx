@@ -94,7 +94,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
       else if (job === 0 && actor.roles.includes("cs")) destination = hasAccess(actor, "mine") ? "/admin?queue=mine" : "/admin";
       else if (job === 0 && hasAccess(actor, "quotation")) destination = "/admin?queue=quotation";
       showToast(billing ? "บันทึกการออกบิลแล้ว" : analysis ? "บันทึกผลวิเคราะห์อาการแล้ว"
-        : job === 0 ? `เปิดใบงาน ${jobNumber(result.id)} แล้ว` : data.get("status") ? `บันทึกสถานะ "${statusLabel(String(data.get("status")))}" แล้ว` : "บันทึกแล้ว");
+        : job === 0 && result.id ? `เปิดใบงาน ${jobNumber(result.id)} แล้ว` : data.get("status") ? `บันทึกสถานะ "${statusLabel(String(data.get("status")))}" แล้ว` : "บันทึกแล้ว");
       router.replace(destination);
       router.refresh();
     } catch {
