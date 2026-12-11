@@ -33,11 +33,13 @@ export function InvoiceForm({ job, latest, today, preset, deposit }: {
     const check = () => {
       const box = paper.getBoundingClientRect();
       const em = parseFloat(getComputedStyle(paper).fontSize);
-      setTooLong(box.height > box.width * 297 / 210 + 1 || spacer.getBoundingClientRect().height < em);
+      setTooLong(box.height > box.width * 297 / 210 + 1 || spacer.getBoundingClientRect().height < em / 2);
     };
     check();
     const watch = new ResizeObserver(check);
     watch.observe(paper);
+    // The spare row shrinks and grows as lines are added or removed, even while the sheet itself keeps its A4 size.
+    if (spacer.firstElementChild) watch.observe(spacer.firstElementChild);
     return () => watch.disconnect();
   }, []);
 
