@@ -86,11 +86,16 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   const filter = queue === "mine" || queue === "closed" || queue === "billing" || queue === "handover" || queue === "quotation" || queue === "analysis" || queue === "parts" || queue === "all"
     ? queue : selected ? "all" : firstQueue ?? "mine";
   const section = selected && filter !== "billing" && filter !== "quotation" && filter !== "analysis" && filter !== "parts" ? "job" : filter;
-  const jobs = await listJobs();
-  const dashboardData = dashboard ? await readDashboard() : null;
   const requestsOnly = actor.roles.every(role => role === "purchasing");
-  const requests = !selected && filter === "mine" && requestsInMine(actor) ? {
-    count: await countPendingRequests(), only: requestsOnly,
+  const showRequests = !selected && filter === "mine" && requestsInMine(actor);
+  // Independent reads: run them together instead of waiting on each in turn.
+  const [jobs, dashboardData, pendingCount] = await Promise.all([
+    listJobs(),
+    dashboard ? readDashboard() : null,
+    showRequests ? countPendingRequests() : 0,
+  ]);
+  const requests = showRequests ? {
+    count: pendingCount, only: requestsOnly,
     content: tab === "requests" || requestsOnly ? <PartRequests actor={actor} /> : undefined,
   } : undefined;
   return <AdminShell actor={actor} jobs={jobs} section={overview ? "overview" : dashboardData ? "dashboard" : view === "accounts" || view === "profile" ? view : section}>

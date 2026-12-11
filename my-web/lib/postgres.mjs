@@ -23,8 +23,10 @@ function connectionOptions(connectionString) {
 
 export function createPostgresDatabase(connectionString) {
   const pool = new pg.Pool({
-    ...connectionOptions(connectionString), max: 2, idleTimeoutMillis: 10000, connectionTimeoutMillis: 10000,
-    allowExitOnIdle: true,
+    // Opening a TLS connection to the pooler costs 1-3 s, so keep idle connections for 5 minutes.
+    // keepAlive stops routers from silently dropping those idle sockets.
+    ...connectionOptions(connectionString), max: 5, idleTimeoutMillis: 5 * 60 * 1000, connectionTimeoutMillis: 10000,
+    allowExitOnIdle: true, keepAlive: true,
     types: {getTypeParser(oid, format) {
       if (oid === 1184) return value => new Date(value).toISOString();
       if (oid === 20) return value => {
@@ -35,15 +37,18 @@ export function createPostgresDatabase(connectionString) {
       return pg.types.getTypeParser(oid, format);
     }},
   });
+  // An idle connection closed by the server must not crash the process; the pool drops it and opens a new one.
+  pool.on("error", () => {});
 
   async function transaction(mode) {
     const connection = await pool.connect();
     try {
-      await connection.query(mode === "read" ? "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY" : "BEGIN");
-      await connection.query("SET LOCAL search_path = mls_private, pg_catalog");
+      // One round trip: without parameters, pg sends these as a single simple query.
       // Multi-step writes check the latest job/version before appending history.
       // Serialize writers across serverless instances, as in SQLite write transactions.
-      if (mode !== "read") await connection.query("SELECT pg_advisory_xact_lock(1735819981,1)");
+      await connection.query(mode === "read"
+        ? "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY; SET LOCAL search_path = mls_private, pg_catalog"
+        : "BEGIN; SET LOCAL search_path = mls_private, pg_catalog; SELECT pg_advisory_xact_lock(1735819981,1)");
     } catch (error) {
       connection.release(true);
       throw error;
