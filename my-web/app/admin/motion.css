@@ -11,7 +11,7 @@
 
 /* 2. Folded sections (quotation, edit intake) slide open. */
 @keyframes mls-unfold { from { opacity: 0; transform: translateY(-4px); } }
-.admin-page details[open] > :not(summary) { animation: mls-unfold .22s ease-out; }
+.admin-page details[open] > :not(summary), .admin-page .shell-content details[open] > :not(summary) { animation: mls-unfold .22s ease-out; }
 details > summary { transition: color .15s ease; }
 details > summary:hover { color: var(--brand); }
 
