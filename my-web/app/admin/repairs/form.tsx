@@ -154,7 +154,8 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
         {options.map(option => <option key={option} value={option}>{statusLabel(option)}</option>)}
       </select></label>}
       <label>{analysis ? "อาการที่ตรวจพบ" : technicianEntry ? "รายละเอียดที่ต้องซ่อม / อาการ" : job ? "รายละเอียดงานซ่อมภายใน" : "รายละเอียดงาน"}
-        <textarea name="note" required maxLength={3000} rows={4} placeholder={analysis ? "อธิบายอาการเสียที่ตรวจพบและสาเหตุ" : technicianEntry ? "อธิบายอาการที่ตรวจพบและงานที่ต้องซ่อม" : job ? "ระบุสิ่งที่ตรวจพบ งานที่ทำ และขั้นตอนถัดไป" : "อาการเสียหรืองานที่ลูกค้าแจ้ง"} />
+        {/* Required only when the job is opened (the customer's complaint) and for the analysis (what the technician found). */}
+        <textarea name="note" required={!job || analysis} maxLength={3000} rows={4} placeholder={analysis ? "อธิบายอาการเสียที่ตรวจพบและสาเหตุ" : technicianEntry ? "อธิบายอาการที่ตรวจพบและงานที่ต้องซ่อม" : job ? "ระบุสิ่งที่ตรวจพบ งานที่ทำ และขั้นตอนถัดไป" : "อาการเสียหรืองานที่ลูกค้าแจ้ง"} />
       </label>
       {analysis && <FindingsEditor stock={stock} rows={findingRows} onChange={setFindingRows} />}
       {!analysis && technicianEntry && canEditQuotation(actor) && <a href="#quotation" className="repair-link">กรอกรายการซ่อมและราคาสำหรับใบเสนอราคา</a>}

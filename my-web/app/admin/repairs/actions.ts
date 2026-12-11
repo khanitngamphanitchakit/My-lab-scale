@@ -10,7 +10,7 @@ import { calculateQuote, parseQuotation, quotationProblem } from "./quotation";
 import { canDecideQuotation, canOpenJob } from "./permissions";
 import { addRequestedPart, requestParts, type PartRequestLine } from "./parts-store";
 import { cleanPhoto } from "./photo-server";
-import { parseFindings } from "./findings";
+import { analysisStatus, parseFindings } from "./findings";
 
 export async function submitPartRequest(job: number, lines: PartRequestLine[]) {
   const actor = await currentOperator();
@@ -166,7 +166,8 @@ export async function recordRepair(form: FormData) {
       deposit = { amount_satang, method };
     }
   }
-  if (!note || note.length > 3000 || !stage || (!job && stage !== workflow[0])) {
+  // The note is required when the job is opened, for the analysis, and as the reason for a correction; elsewhere it is optional.
+  if (((!job || status === analysisStatus || field("correction") === "1") && !note) || note.length > 3000 || !stage || (!job && stage !== workflow[0])) {
     return { error: "กรุณาเลือกสถานะและกรอกรายละเอียดไม่เกิน 3,000 ตัวอักษร" };
   }
   if (reference && (!stage.records.includes(kind) || reference.length > 200)) {
