@@ -5,6 +5,7 @@ import Image from "next/image";
 import { RepairWorkspace } from "./repairs/workspace";
 import { login } from "./actions";
 import { PendingSubmit } from "./pending-submit";
+import { LoginIntroLogo } from "./login-intro-logo";
 import { currentOperator } from "./session";
 import { AccountsPanel } from "./accounts/panel";
 import { AdminShell } from "./shell";
@@ -29,6 +30,7 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
       <div className="staff-login">
         <section className="login-intro" aria-labelledby="login-intro-title">
           <div>
+            <LoginIntroLogo />
             <h2 id="login-intro-title">ระบบติดตามงานซ่อมและสอบเทียบ</h2>
             <p></p>
             <p className="login-progress-caption"></p>
