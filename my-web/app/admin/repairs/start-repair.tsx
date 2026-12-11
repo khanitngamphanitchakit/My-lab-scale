@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionLabel } from "../action-label";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
@@ -31,7 +33,7 @@ export function StartRepair({ job, latest, compact = false }: { job: number; lat
   }
 
   const button = <button type="button" className="button start-repair-button" disabled={busy} onClick={start}>
-    {busy ? "กำลังบันทึก…" : "เริ่มซ่อม"}</button>;
+    <ActionLabel busy={busy}>เริ่มซ่อม</ActionLabel></button>;
   if (compact) return <>{button}{error && <span className="repair-error" role="alert">{error}</span>}</>;
   return <section className="surface start-repair" id="start-repair">
     <div>
