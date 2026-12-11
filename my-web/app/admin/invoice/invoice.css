@@ -64,3 +64,12 @@
 /* Keep the invoice number, dates and the net-total label on one line. */
 .iv-paper :is(.po-number dd, .iv-terms span) { white-space: nowrap; }
 .iv-paper .po-bottom { grid-template-columns: 1.25fr 1fr; }
+
+/* Print: one A4 sheet on blank paper. Page margin 0 stops Chrome adding its date/URL header and footer;
+   the paper carries its own 10mm margin. The green bars print even when "background graphics" is off. */
+@page mls-iv { size: A4 portrait; margin: 0; }
+@media print {
+  .po-paper.iv-paper { page: mls-iv; padding: 9mm 10mm 7mm !important; font-size: 9.5pt !important; }
+  .iv-paper, .iv-paper * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .iv-paper :is(.po-bottom, .iv-signatures) { break-inside: avoid; }
+}

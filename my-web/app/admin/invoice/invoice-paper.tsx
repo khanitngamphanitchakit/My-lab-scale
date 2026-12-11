@@ -7,7 +7,7 @@ import "./invoice.css";
 
 export type InvoicePaperData = InvoiceInput & { issuedOn: string; deposit?: number | null };
 
-const minRows = 12;
+const minRows = 10;
 const show = (value: string) => {
   const n = Number(value);
   return value.trim() && Number.isFinite(n) ? money(Math.round(n * 100)) : "";
