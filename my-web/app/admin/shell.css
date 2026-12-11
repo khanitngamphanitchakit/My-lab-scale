@@ -74,7 +74,8 @@
 .shell-queues { margin-bottom: 1rem; }
 .shell-side :is(nav a, .shell-create):hover { background: #e5e9ee; }
 .shell-side :is(nav a, .shell-create):active { background: #d4dbe3; }
-.shell-side :is(nav a, .shell-create)[aria-current=page] { background: var(--brand); color: white; font-weight: 700; }
+.shell-side :is(nav a, .shell-create)[aria-current=page],
+.admin-shell:has(.intake-create) .shell-create[href="/admin?job=new"] { background: var(--brand); color: white; font-weight: 700; }
 .shell-user { margin-top: auto; display: flex; align-items: center; gap: .35rem; padding: .55rem; border-radius: 8px; background: #e8ebef; }
 .shell-who { min-width: 0; flex: 1; }
 .shell-who strong, .shell-who small { display: block; overflow-wrap: anywhere; }

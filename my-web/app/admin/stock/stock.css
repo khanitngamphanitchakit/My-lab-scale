@@ -21,7 +21,7 @@
 .stock-filters button[aria-pressed=true] { background: var(--navy); border-color: var(--navy); color: white; }
 
 .stock-page .queue-table small { display: block; color: var(--muted); font-size: .8rem; font-weight: 400; }
-.stock-page .queue-table small.muted { opacity: .75; }
+.stock-page .queue-table small.muted { color: var(--muted); }
 .stock-page .queue-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .stock-page .queue-table td { vertical-align: top; }
 
