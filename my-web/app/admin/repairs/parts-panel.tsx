@@ -37,9 +37,12 @@ export function PartsPanel({ job, data, canRequest: allowed, canAddMore = false,
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [justSent, setJustSent] = useState(false);
-  // One request per job: once sent (and not wholly rejected by purchasing) only the admin may add more.
-  const sent = justSent || data.requests.some(r => r.status !== "rejected");
-  const allRejected = !sent && data.requests.length > 0;
+  // One request per approval of the job (one form shares one requested_at); rejected requests do not count.
+  // After an approved extra cost one more may be sent. The admin may always add more.
+  const sentRounds = new Set(data.requests.filter(r => r.status !== "rejected").map(r => r.requested_at)).size;
+  const sent = justSent || sentRounds >= data.rounds;
+  const allRejected = !sent && data.requests.length > 0 && data.requests.every(r => r.status === "rejected");
+  const extraRound = !sent && sentRounds > 0;
   const canRequest = allowed && (!sent || canAddMore);
   const [added, setAdded] = useState<AddedPart[]>([]);
   const stock = [...data.stock.filter(item => !added.some(a => a.code === item.code)), ...added];
@@ -76,6 +79,7 @@ export function PartsPanel({ job, data, canRequest: allowed, canAddMore = false,
     <h2>{canRequest ? "ขอเบิกอะไหล่" : "คำขอเบิกอะไหล่"}</h2>
     {allowed && sent && <p className="info-note" role="status"><strong>✓ ส่งคำขอเบิกอะไหล่แล้ว</strong> · รอฝ่ายจัดซื้อดำเนินการ{canAddMore ? " · ผู้ดูแลระบบส่งคำขอเพิ่มได้" : " · ถ้าต้องการอะไหล่เพิ่มกรุณาแจ้งผู้ดูแลระบบ"}</p>}
     {allowed && allRejected && <p className="info-note" role="status">ฝ่ายจัดซื้อปฏิเสธคำขอทั้งหมดของใบงานนี้ ส่งคำขอใหม่ได้</p>}
+    {allowed && extraRound && <p className="info-note" role="status">ลูกค้ายืนยันค่าใช้จ่ายเพิ่มแล้ว ส่งคำขอเบิกอะไหล่เพิ่มได้อีก 1 ครั้ง</p>}
     {canRequest && findings.length > 0 && <div className="info-note">
       <strong>อะไหล่ / สิ่งที่ต้องเปลี่ยน (จากช่างเทคนิค)</strong>
       <ul>{findings.map((f, i) => <li key={i}>{f.part_code ? `${f.part_code} · ` : ""}{f.description} — {f.quantity} ชิ้น</li>)}</ul>

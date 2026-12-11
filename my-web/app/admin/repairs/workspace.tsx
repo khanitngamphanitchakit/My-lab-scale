@@ -9,6 +9,7 @@ import { readJobParts } from "./parts-store";
 import { PartsPanel } from "./parts-panel";
 import { appointedStatus, appointmentPrefix, approvedStatus, billingStage, cancelledStatus, deliveredStatus, jobNumber, partsStage, stageOf, statusLabel, workflow } from "./model";
 import { DeliverStep, NotifyStep } from "./handover";
+import { ExtraCost } from "./extra-cost";
 import { QuoteDecision } from "./quote-decision";
 import { StartRepair } from "./start-repair";
 import { canAssessCharge, canDecideQuotation, canStartRepair, canSet, canManageIntake, canWork, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
@@ -17,7 +18,7 @@ import { JobQueue, type RequestsMenu } from "./job-queue";
 import { CustomerReview } from "./customer-review";
 import { jobQuotation, readJob, readStockChoices, type RepairJob } from "./store";
 import { latestFindings } from "./findings";
-import { canAnalyse, needsAnalysis } from "./permissions";
+import { canAnalyse, canReportExtraCost, needsAnalysis } from "./permissions";
 import { Icon } from "../shell";
 import "./workspace.css";
 
@@ -147,11 +148,11 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         {actor.owner && history}
       </> : analysisMenu && preAnalysis ? beforeQuotation : partsMenu ? <>
         {parts && (requestAllowed || parts.requests.length > 0) &&
-          <PartsPanel key={`parts-${job.id}`} job={job.id} data={parts} canRequest={requestAllowed} canAddMore={actor.owner} findings={findings} />}
+          <PartsPanel key={`parts-${job.id}-${parts.rounds}`} job={job.id} data={parts} canRequest={requestAllowed} canAddMore={actor.owner} findings={findings} />}
         <QuotationPanel job={id} actor={actor} readOnly />
       </> : <>
       {parts && (requestAllowed || parts.requests.length > 0) &&
-        <PartsPanel key={`parts-${job.id}`} job={job.id} data={parts} canRequest={requestAllowed} canAddMore={actor.owner} findings={findings} />}
+        <PartsPanel key={`parts-${job.id}-${parts.rounds}`} job={job.id} data={parts} canRequest={requestAllowed} canAddMore={actor.owner} findings={findings} />}
       {!customerReview && (hasAccess(actor,"editIntake") || hasAccess(actor,"deleteJob")) && <IntakeEditor key={`intake-${job.id}`} job={job}
         open={editIntake} editable={hasAccess(actor,"editIntake")} deletable={hasAccess(actor,"deleteJob")} note={first.note} reference={first.reference ?? ""} />}
 
@@ -181,6 +182,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
               <h2>จัดการอะไหล่</h2>
               <RepairForm key={latest.id} lockStage actor={actor} job={id} latest={latest.id} status={job.status} />
             </section>}
+          {!customerReview && canReportExtraCost(actor, job.status, job.quotationStatus) && <ExtraCost key={latest.id} job={id} latest={latest.id} />}
           {current === workflow[4] && hasAccess(actor,"updateJob") && canSet(actor, appointedStatus) &&
             <NotifyStep key={latest.id} job={id} latest={latest.id} status={job.status} appointment={appointment} canHandoff={hasAccess(actor,"handoff")}
               returning={returning} summary={summary} contact={{name: quotation.quote.recipient || job.customer, phone: quotation.quote.phone, email: quotation.quote.email}} />}
