@@ -7,6 +7,7 @@ import { canSet, canManageIntake, canViewOverview, canViewReceiving, hasAccess, 
 import type { RepairJob } from "./repairs/store";
 import "./shell.css";
 import "./buttons.css";
+import "./motion.css";
 
 const queues: { id: QueueFilter; label: string }[] = [
   { id: "mine", label: "หน้าที่ของฉัน" },

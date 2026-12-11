@@ -115,6 +115,8 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
 
 export default function AdminPage(props: PageProps<"/admin">) {
   return <main className="admin-page">
-    <Suspense fallback={<p className="admin-loading">กำลังตรวจสอบสิทธิ์…</p>}><AdminPanel {...props} /></Suspense>
+    <Suspense fallback={<div className="admin-skeleton" aria-busy="true">
+      <aside /><div><i /><i /><i /><p className="admin-skeleton-text" role="status">กำลังตรวจสอบสิทธิ์…</p></div>
+    </div>}><AdminPanel {...props} /></Suspense>
   </main>;
 }
