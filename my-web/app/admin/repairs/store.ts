@@ -139,6 +139,8 @@ export async function repairDatabase() {
     `CREATE TABLE IF NOT EXISTS repair_deposits (
       job_id INTEGER PRIMARY KEY REFERENCES repair_jobs(id), update_id INTEGER NOT NULL REFERENCES repair_updates(id),
       amount_satang INTEGER NOT NULL CHECK (amount_satang > 0), method TEXT NOT NULL CHECK (method IN ('เงินสด','โอน')))`,
+    `CREATE TABLE IF NOT EXISTS repair_contact_channels (
+      job_id INTEGER PRIMARY KEY REFERENCES repair_jobs(id), channel TEXT NOT NULL)`,
   ], "write").then(() => upgradeSqliteParts(db)).catch(error => { initialization = undefined; throw error; });
   await initialization;
   return db;
@@ -217,13 +219,14 @@ export async function readJob(id: number) {
   if (!jobs.rows.length) return null;
   const findings = await readFindings(db, id);
   const deposit = await readDeposit(db, id);
+  const contactChannel = await readContactChannel(db, id);
   const revisions = customerUpdates.rows.map(row => ({
     ...row, photoIds: pictures.rows.filter(picture => picture.revision === row.id).map(picture => Number(picture.photo_id))
   })) as unknown as CustomerUpdate[];
   const saved = quotations.rows[0];
   const quotation: QuoteVersion | null = saved ? {version:Number(saved.version), quote:JSON.parse(String(saved.contents))} : null;
   return { quotation, job: {...jobs.rows[0]} as unknown as RepairJob, entries: entries.rows as unknown as Entry[],
-    photos: photos.rows as unknown as Photo[], revisions, findings, deposit };
+    photos: photos.rows as unknown as Photo[], revisions, findings, deposit, contactChannel };
 }
 
 export type Deposit = { amount_satang: number; method: string };
@@ -239,6 +242,25 @@ async function readDeposit(db: AppDatabase, job: number): Promise<Deposit | null
     depositsWarned = true;
     return null;
   }
+}
+
+let channelsWarned = false;
+// Read on its own so a database without the repair_contact_channels table still opens jobs.
+async function readContactChannel(db: AppDatabase, job: number): Promise<string | null> {
+  try {
+    const {rows} = await db.execute({sql:"SELECT channel FROM repair_contact_channels WHERE job_id=?", args:[job]});
+    return rows[0] ? String(rows[0].channel) : null;
+  } catch (error) {
+    if (!channelsWarned) console.warn("repair_contact_channels is not readable; apply migration 20261214090000_repair_contact_channels.sql:", String(error));
+    channelsWarned = true;
+    return null;
+  }
+}
+
+/** Whether the contact channel can be recorded: false until the repair_contact_channels migration is applied. */
+export async function contactChannelsReady() {
+  try { await (await repairDatabase()).execute("SELECT 1 FROM repair_contact_channels WHERE 1=0"); return true; }
+  catch { return false; }
 }
 
 /** Whether deposits can be recorded: false until the repair_deposits migration is applied. */
@@ -325,7 +347,7 @@ export async function readPhoto(id: number, actor: Operator) {
 type RepairInput = { job: number; latest: number; customer: string; equipment: string; serial: string;
   status: string; note: string; key: string; photos: Buffer[]; kind: string; reference: string; estimateSatang?: number | null;
   quotation?: QuoteVersion | null; decisionVersion?: number; contact?: Pick<Quotation,"recipient"|"department"|"address"|"phone"|"email">;
-  findings?: Finding[]; deposit?: Deposit | null };
+  findings?: Finding[]; deposit?: Deposit | null; contactChannel?: string | null };
 
 async function writeQuote(tx: AppTransaction, job: number, {version, quote}: QuoteVersion, author: string) {
   if (version === 0) {
@@ -457,6 +479,11 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
       if (current) return "forbidden";
       await tx.execute({sql:"INSERT INTO repair_deposits(job_id,update_id,amount_satang,method) VALUES (?,?,?,?)",
         args:[jobId, entryId, input.deposit.amount_satang, input.deposit.method]});
+    }
+    // The contact channel is chosen only at check-in.
+    if (input.contactChannel) {
+      if (current) return "forbidden";
+      await tx.execute({sql:"INSERT INTO repair_contact_channels(job_id,channel) VALUES (?,?)", args:[jobId, input.contactChannel]});
     }
     let estimateSatang = input.estimateSatang;
     if (estimateSatang == null && !noCharge && current && !correction && canRecordEstimate(actor,current,input.status)) {

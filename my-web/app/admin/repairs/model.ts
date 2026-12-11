@@ -22,6 +22,8 @@ export const billingStage = 6;
 export const returnStage = 5;
 /** How a check-in deposit was paid (matches the check in the repair_deposits table). */
 export const depositMethods = ["เงินสด", "โอน"];
+/** How the customer contacted us about the job (matches the check in the repair_contact_channels table). */
+export const contactChannels = ["โทรศัพท์", "อีเมล", "LINE", "Facebook", "มาที่บริษัท", "อื่น ๆ"];
 // Cost assessment: a charged job goes to a quotation; a free or warranty job goes straight to parts.
 // Pressing "มีค่าใช้จ่าย" puts the job straight into waiting for the customer to confirm or cancel.
 export const chargedStatus = "รออนุมัติราคา";

@@ -4,8 +4,8 @@ import sharp from "sharp";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { currentOperator, isAdmin } from "../session";
-import { depositMethods, maxPhotoBytes, maxPhotos, stageOf, workflow } from "./model";
-import { changeIntake, depositsReady, jobQuotation, readJob, saveRepair, saveCustomerReview, saveQuotation } from "./store";
+import { contactChannels, depositMethods, maxPhotoBytes, maxPhotos, stageOf, workflow } from "./model";
+import { changeIntake, contactChannelsReady, depositsReady, jobQuotation, readJob, saveRepair, saveCustomerReview, saveQuotation } from "./store";
 import { calculateQuote, parseQuotation, quotationProblem } from "./quotation";
 import { canDecideQuotation, canOpenJob } from "./permissions";
 import { addRequestedPart, requestParts, type PartRequestLine } from "./parts-store";
@@ -140,6 +140,11 @@ export async function recordRepair(form: FormData) {
   if (!job && (!customer || !equipment || customer.length > 150 || equipment.length > 150 || serial.length > 100)) {
     return { error: "กรุณาตรวจสอบชื่อลูกค้าและข้อมูลเครื่อง" };
   }
+  // How the customer contacted us: required when the job is opened. Skipped until the table exists.
+  const channel = field("contactChannel");
+  if (job && channel) return { error: "เลือกช่องทางติดต่อได้เฉพาะตอนรับเครื่อง" };
+  if (!job && !contactChannels.includes(channel)) return { error: "กรุณาเลือกช่องทางที่ลูกค้าติดต่อมา" };
+  const contactChannel = !job && await contactChannelsReady() ? channel : null;
   // Deposit for the inspection fee: optional, and only when the job is opened.
   const depositAmount = field("depositAmount");
   let deposit: { amount_satang: number; method: string } | null = null;
@@ -174,7 +179,7 @@ export async function recordRepair(form: FormData) {
       return { error: "อ่านรูปภาพไม่ได้ กรุณาเลือกรูปอีกครั้ง" };
     }
   }
-  const id = await saveRepair({ job, latest, customer, equipment, serial, status, note, key, photos, kind, reference, estimateSatang, quotation, decisionVersion, contact, findings, deposit },actor,field("handoff") === "on",field("correction") === "1");
+  const id = await saveRepair({ job, latest, customer, equipment, serial, status, note, key, photos, kind, reference, estimateSatang, quotation, decisionVersion, contact, findings, deposit, contactChannel },actor,field("handoff") === "on",field("correction") === "1");
   if (id === "forbidden") return {error:"บัญชีนี้ไม่มีสิทธิ์บันทึกสถานะหรือส่งต่อใบงานในขั้นตอนนี้"};
   if (!id) return { error: "ใบงานนี้มีการอัปเดตจากอีกหน้าต่าง กรุณาโหลดข้อมูลล่าสุดก่อนบันทึก" };
   revalidatePath("/admin");

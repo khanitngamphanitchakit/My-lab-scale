@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "r
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
 import { showToast } from "../toast";
-import { billingStage, cancelledStatus, depositMethods, jobNumber, maxPhotos, noChargeStatus, partsStage, returnStage, stageOf, statusLabel, workflow } from "./model";
+import { billingStage, cancelledStatus, contactChannels, depositMethods, jobNumber, maxPhotos, noChargeStatus, partsStage, returnStage, stageOf, statusLabel, workflow } from "./model";
 import { availableStatuses, canEditQuotation, canRecordEstimate, correctionTargets, handoffAfter, hasAccess, invoicedStatus, type Operator } from "./permissions";
 import { preparePhoto } from "./photo";
 import { RepairCamera } from "./camera";
@@ -131,6 +131,10 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
     <fieldset disabled={Boolean(busy)}>
       {!job && <>
         <label>ลูกค้าหรือหน่วยงาน<input name="customer" required maxLength={150} /></label>
+        <label>ลูกค้าติดต่อมาทาง<select name="contactChannel" required defaultValue="">
+          <option value="" disabled>เลือกช่องทาง</option>
+          {contactChannels.map(channel => <option key={channel}>{channel}</option>)}
+        </select></label>
         <label>ชื่อเครื่อง / รุ่น<input name="equipment" required maxLength={150} /></label>
         <label>หมายเลขเครื่อง (ถ้ามี)<input name="serial" maxLength={100} /></label>
         <IntakeContactFields />

@@ -61,7 +61,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const id = Number(selected);
     const detail = Number.isSafeInteger(id) && id > 0 ? await readJob(id) : null;
     if (!detail) return <section className="repair-work"><PageHead title="ไม่พบใบงานนี้" lead="ใบงานอาจถูกลบหรือเลขใบงานไม่ถูกต้อง" /></section>;
-    const { job, entries, photos, revisions, deposit } = detail;
+    const { job, entries, photos, revisions, deposit, contactChannel } = detail;
     const depositText = deposit && `${baht.format(deposit.amount_satang / 100)} บาท (${deposit.method})`;
     const responseLabel = tracksQuotationResponses(actor) && quotationResponseLabel(job.status, job.quotationStatus);
     const findings = latestFindings(detail.findings);
@@ -150,6 +150,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         </div>
         <dl className="job-facts">
           <div><dt>ลูกค้า</dt><dd>{job.customer}</dd></div>
+          {contactChannel && <div><dt>ลูกค้าติดต่อมาทาง</dt><dd>{contactChannel}</dd></div>}
           {responseLabel && <div><dt>สถานะการตอบรับใบเสนอราคา</dt><dd>{responseLabel}</dd></div>}
           <div><dt>รายละเอียดงาน</dt><dd title={first.note}>{first.note}</dd></div>
           <div><dt>ผู้รับผิดชอบขั้นตอนนี้</dt><dd>{job.status === waitingStatus(1) ? "ช่างเทคนิค" : closed ? "ปิดงานแล้ว" : current.role}</dd></div>
