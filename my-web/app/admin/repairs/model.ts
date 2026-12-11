@@ -24,12 +24,13 @@ export const returnStage = 5;
 export const depositMethods = ["เงินสด", "โอน"];
 /** How the customer contacted us about the job (matches the check in the repair_contact_channels table). */
 export const contactChannels = ["โทรศัพท์", "อีเมล", "LINE", "Facebook", "มาที่บริษัท", "อื่น ๆ"];
-/** The box shown for each channel's detail; a walk-in has none. */
+/** The box shown for each channel's detail, so staff can contact the customer again. */
 export const contactDetailFields: Record<string, { label: string; type: "tel" | "email" | "text"; placeholder: string }> = {
   "โทรศัพท์": { label: "เบอร์โทรศัพท์", type: "tel", placeholder: "เช่น 081-234-5678" },
   "อีเมล": { label: "อีเมล", type: "email", placeholder: "เช่น name@company.com" },
   "LINE": { label: "LINE ID หรือชื่อ LINE", type: "text", placeholder: "เช่น @mylabscale" },
   "Facebook": { label: "ชื่อหรือลิงก์ Facebook", type: "text", placeholder: "เช่น ชื่อเพจหรือ facebook.com/…" },
+  "มาที่บริษัท": { label: "เบอร์โทรหรือช่องทางติดต่อกลับ", type: "text", placeholder: "เช่น 081-234-5678 หรือ LINE @mylab" },
   "อื่น ๆ": { label: "ระบุช่องทาง", type: "text", placeholder: "เช่น ตัวแทนจำหน่าย" },
 };
 /** What is wrong with a channel and its detail, in Thai, or null when it can be saved. */
