@@ -126,7 +126,9 @@ export function PartForm({ part, existing, photo, initialName }: { part?: Part; 
       <label>สต็อกขั้นต่ำ<input name="minStock" type="number" min="0" defaultValue={part?.min_stock ?? 0} /></label>
       <label>ราคาทุน/หน่วย (บาท)<input name="unitCost" inputMode="decimal"
         defaultValue={part?.unit_cost_satang == null ? "" : (part.unit_cost_satang / 100).toString()} /></label>
+      {!part && <label>จำนวนที่มีอยู่ตอนนี้<input name="onHand" type="number" min="0" step="1" required placeholder="ยังไม่มี ใส่ 0" /></label>}
     </div>
+    {!part && <p className="info-note">ถ้ามีของอยู่แล้ว ใส่จำนวนที่นับได้ ระบบจะตั้งยอดคงเหลือให้ · ถ้ายังไม่มี ใส่ 0 ระบบจะพาไปหน้าออกใบสั่งซื้อพร้อมใส่อะไหล่ตัวนี้ไว้ให้</p>}
     <PartPhotoField current={photo} />
     {similar.length > 0 && <div className="info-note similar-parts">
       <strong>มีอะไหล่ที่คล้ายกันอยู่แล้ว ถ้าเป็นตัวเดียวกันให้กดเข้าไปรับเข้าสต็อกแทนการเพิ่มใหม่</strong>

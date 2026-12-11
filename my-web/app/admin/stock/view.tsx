@@ -76,7 +76,7 @@ async function StockContent({ actor, tab, code, orderFor, po, add }: ViewProps) 
   if (code) return <PartDetail actor={actor} code={code} nav={nav} />;
 
   if (tab === "new" && canManageStock(actor)) return <section className="repair-work stock-page">
-    <Head title="เพิ่มอะไหล่ใหม่" lead="สร้างรายการอะไหล่ที่ยังไม่มีในระบบ แล้วรับเข้าสต็อกจากหน้ารายละเอียด" />{nav}
+    <Head title="เพิ่มอะไหล่ใหม่" lead="สร้างรายการอะไหล่ที่ยังไม่มีในระบบ พร้อมจำนวนที่มีอยู่ ถ้ายังไม่มีของระบบจะพาไปสั่งซื้อ" />{nav}
     {add && <p className="info-note">ยังไม่มี “{add}” ในระบบ กรอกข้อมูลแล้วกดเพิ่มอะไหล่</p>}
     <div className="surface form-card"><PartForm existing={overview.parts} initialName={add} /></div>
   </section>;

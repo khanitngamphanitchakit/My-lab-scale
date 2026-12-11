@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { currentOperator } from "../session";
 import { cleanPhoto } from "../repairs/photo-server";
 import {
-  adjustStock, cancelOrder, createOrder, createPart, handleRequest, issueStock, receiveOrder, receiveStock, updatePart,
+  adjustStock, canOrderParts, cancelOrder, createOrder, createPart, handleRequest, issueStock, receiveOrder, receiveStock, updatePart,
   type MoveInput, type PartFields,
 } from "./store";
 
@@ -92,16 +92,20 @@ async function optionalPhoto(form: FormData): Promise<Buffer | string | undefine
   return cleanPhoto(file);
 }
 
+// A new part: with stock on the shelf it opens the part's page; with none it opens a new purchase order for it.
 export async function createPartAction(_: FormState, form: FormData): Promise<FormState> {
   const actor = await operator();
   const fields = partFields(form);
   if (typeof fields === "string") return {ok:false, message:fields};
+  const onHand = whole(field(form, "onHand"));
+  if (!Number.isSafeInteger(onHand) || onHand < 0 || onHand > 2147483647) return {ok:false, message:"กรุณาใส่จำนวนที่มีอยู่ตอนนี้เป็นจำนวนเต็ม 0 ขึ้นไป (ยังไม่มีให้ใส่ 0)"};
   const photo = await optionalPhoto(form);
   if (typeof photo === "string") return {ok:false, message:photo};
-  const result = await createPart(actor, fields, photo);
+  const result = await createPart(actor, fields, photo, onHand);
   if (typeof result === "string") return {ok:false, message:result};
   revalidatePath("/admin");
-  redirect(`/admin?view=stock&part=${encodeURIComponent(result.code)}`);
+  const code = encodeURIComponent(result.code);
+  redirect(onHand === 0 && canOrderParts(actor) ? `/admin?view=stock&tab=orders&po=new&order=${code}` : `/admin?view=stock&part=${code}`);
 }
 
 export async function updatePartAction(_: FormState, form: FormData): Promise<FormState> {

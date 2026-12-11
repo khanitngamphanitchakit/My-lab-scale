@@ -242,12 +242,20 @@ export async function nextPartCode(tx: AppTransaction) {
   return `SP-${String(next).padStart(4, "0")}`;
 }
 
-export function createPart(actor: Operator, fields: PartFields, photo?: Buffer) {
+/**
+ * A new part, with how many are on the shelf right now. A count above zero is recorded as the part's opening count
+ * in its history (an adjustment), so the balance and the history agree.
+ */
+export function createPart(actor: Operator, fields: PartFields, photo?: Buffer, onHand = 0) {
   return write<{code: string}>(actor, canManageStock, async (tx, _active, name) => {
     const code = await nextPartCode(tx);
     await tx.execute({sql:`INSERT INTO part_stock(code,name,brand,model,shelf,unit,min_stock,unit_cost_satang,on_hand,updated_at,source)
       VALUES (?,?,?,?,?,?,?,?,0,?,?)`, args:[code, fields.name, fields.brand, fields.model, fields.shelf, fields.unit, fields.minStock,
       fields.unitCostSatang, new Date().toISOString(), "เพิ่มในระบบ"]});
+    if (onHand > 0) {
+      await insertMove(tx, code, "adjust", onHand, "", {note: "ยอดตั้งต้นตอนเพิ่มอะไหล่ใหม่", movedOn: new Date().toISOString().slice(0, 10), handledBy: name}, name);
+      await changeOnHand(tx, code, onHand);
+    }
     if (photo) await storePartPhoto(tx, code, photo, name);
     return {code};
   });
