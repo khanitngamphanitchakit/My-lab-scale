@@ -86,3 +86,7 @@
    so the preview wraps text exactly like the print and can tell when the items no longer fit one page. */
 .po-preview .po-paper.iv-paper { padding: 2.69em 2.98em 2.39em; font-size: 9.5pt; }
 .iv-billing .iv-layout .po-preview .po-paper.iv-paper { font-size: min(9.5pt, calc(100cqi / 62.66)); }
+/* Cell padding in em (the stock page sets it in rem), so rows keep the same proportions on screen and on paper. */
+.iv-paper .po-items th { padding: .3em .45em; }
+.iv-paper .po-items td { padding: .45em .55em; }
+.iv-paper .po-items .iv-spacer td { padding: 0; }
