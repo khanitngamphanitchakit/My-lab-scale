@@ -25,27 +25,34 @@ export function PartPicker<T extends PickablePart>({ parts, value, onChange, nam
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const matches = useMemo(() => matchParts(parts, search), [parts, search]);
+  // The optional new-part row sits immediately before the first stock match.
+  const firstIndex = newOption ? -1 : 0;
+  const activeIndex = Math.max(firstIndex, Math.min(active, matches.length - 1));
   function choose(part: T | null) {
     onChange(part);
     setSearch(part ? `${part.code} · ${label(part)}` : "");
     setOpen(false);
   }
   function onKey(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "ArrowDown") { event.preventDefault(); setOpen(true); setActive(i => Math.min(i + 1, matches.length - 1)); }
-    else if (event.key === "ArrowUp") { event.preventDefault(); setActive(i => Math.max(i - 1, 0)); }
-    else if (event.key === "Enter" && open && matches[active]) { event.preventDefault(); choose(matches[active]); }
+    if (event.key === "ArrowDown") { event.preventDefault(); setOpen(true); setActive(Math.min(activeIndex + 1, matches.length - 1)); }
+    else if (event.key === "ArrowUp") { event.preventDefault(); setOpen(true); setActive(Math.max(activeIndex - 1, firstIndex)); }
+    else if (event.key === "Enter" && open && (matches[activeIndex] || (newOption && activeIndex === -1))) {
+      event.preventDefault();
+      choose(matches[activeIndex] ?? null);
+    }
     else if (event.key === "Escape") setOpen(false);
   }
   return <div className="part-search">
     {name && <input type="hidden" name={name} value={value} />}
     <input type="search" role="combobox" aria-expanded={open} aria-controls={id} aria-autocomplete="list" autoComplete="off"
+      aria-activedescendant={open && (matches.length || newOption) ? `${id}-option-${activeIndex}` : undefined}
       aria-label="ค้นหาอะไหล่" placeholder={placeholder ?? "พิมพ์ค้นหา รหัส ชื่อ ยี่ห้อ หรือรุ่น"} value={search}
       required={required && !value}
       onChange={e => { setSearch(e.target.value); onSearch?.(e.target.value); if (value) onChange(null); setOpen(true); setActive(0); }}
       onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} onKeyDown={onKey} />
     {open && <ul id={id} role="listbox">
-      {newOption && <li role="option" aria-selected={false} className="new" onMouseDown={e => { e.preventDefault(); choose(null); }}>{newOption}</li>}
-      {matches.length ? matches.map((p, i) => <li key={p.code} role="option" aria-selected={i === active}
+      {newOption && <li id={`${id}-option--1`} role="option" aria-selected={activeIndex === -1} className="new" onMouseEnter={() => setActive(-1)} onMouseDown={e => { e.preventDefault(); choose(null); }}>{newOption}</li>}
+      {matches.length ? matches.map((p, i) => <li key={p.code} id={`${id}-option-${i}`} role="option" aria-selected={i === activeIndex}
         onMouseDown={e => { e.preventDefault(); choose(p); }} onMouseEnter={() => setActive(i)}>
         <span><strong>{p.code}</strong> · {label(p)}</span>
         <small className={p.on_hand > 0 ? undefined : "out"}>คงเหลือ {p.on_hand}</small>
