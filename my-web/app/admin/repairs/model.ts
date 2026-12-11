@@ -18,6 +18,10 @@ export function stageOf(status: string) {
 export const approvedStatus = "อนุมัติราคาแล้ว";
 export const cancelledStatus = "ลูกค้ายกเลิกซ่อม";
 export const billingStage = 6;
+/** A cancelled job goes here first to return the instrument, then to billing for the inspection fee. */
+export const returnStage = 5;
+/** How a check-in deposit was paid (matches the check in the repair_deposits table). */
+export const depositMethods = ["เงินสด", "โอน"];
 // Cost assessment: a charged job goes to a quotation; a free or warranty job goes straight to parts.
 // Pressing "มีค่าใช้จ่าย" puts the job straight into waiting for the customer to confirm or cancel.
 export const chargedStatus = "รออนุมัติราคา";

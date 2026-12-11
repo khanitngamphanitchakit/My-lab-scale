@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { previewQueueDecision, recordRepair } from "./actions";
-import { approvedStatus, billingStage, jobNumber, cancelledStatus, chargedStatus, noChargeStatus, partsStage, workflow } from "./model";
+import { approvedStatus, billingStage, jobNumber, cancelledStatus, chargedStatus, noChargeStatus, partsStage, returnStage, workflow } from "./model";
 import { useQuoteDraft } from "./quotation-panel";
 import { calculateQuote, money } from "./quotation";
 
@@ -105,7 +105,7 @@ export function QuoteDecision({ step, job, latest, compact = false, allowApprove
     warranty: `ไม่ต้องออกใบเสนอราคา ใบงานจะส่งต่อไปขั้น ${parts.title} · ${parts.role} ทันที`,
     charged: "บันทึกว่ามีค่าใช้จ่าย กรอกรายการและราคาในใบเสนอราคาด้านบน แล้วฝ่ายขายจะบันทึกว่าลูกค้ายืนยันหรือยกเลิก",
     approve: `บันทึกสถานะ “${approvedStatus}” แล้วส่งต่อไปขั้น ${parts.title} · ${parts.role}` + (total != null ? ` · ยอดสุทธิ ${money(total)} บาท` : ""),
-    cancel: `ใบงานจะไม่ซ่อมต่อ และส่งไปขั้น ${workflow[billingStage].title}`,
+    cancel: `ใบงานจะไม่ซ่อมต่อ ส่งไปขั้น ${workflow[returnStage].title} เพื่อส่งคืนเครื่อง แล้วจึง${workflow[billingStage].title}`,
   };
   const submitLabel: Record<Choice, string> = {
     free: "ยืนยันและส่งต่อจัดการอะไหล่", warranty: "ยืนยันและส่งต่อจัดการอะไหล่", charged: "ยืนยันว่ามีค่าใช้จ่าย",

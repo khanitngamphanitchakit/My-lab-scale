@@ -58,7 +58,8 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const id = Number(selected);
     const detail = Number.isSafeInteger(id) && id > 0 ? await readJob(id) : null;
     if (!detail) return <section className="repair-work"><PageHead title="ไม่พบใบงานนี้" lead="ใบงานอาจถูกลบหรือเลขใบงานไม่ถูกต้อง" /></section>;
-    const { job, entries, photos, revisions } = detail;
+    const { job, entries, photos, revisions, deposit } = detail;
+    const depositText = deposit && `${baht.format(deposit.amount_satang / 100)} บาท (${deposit.method})`;
     const responseLabel = tracksQuotationResponses(actor) && quotationResponseLabel(job.status, job.quotationStatus);
     const findings = latestFindings(detail.findings);
     if (!canOpenJob(actor,job.status)) return <section className="repair-work"><PageHead title="ไม่มีสิทธิ์เปิดใบงานนี้" lead="เลือกใบงานจากเมนูที่ได้รับอนุญาต" /></section>;
@@ -126,6 +127,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
           {responseLabel && <div><dt>สถานะการตอบรับใบเสนอราคา</dt><dd>{responseLabel}</dd></div>}
           <div><dt>รายละเอียดงาน</dt><dd title={first.note}>{first.note}</dd></div>
           <div><dt>ผู้รับผิดชอบขั้นตอนนี้</dt><dd>{job.status === waitingStatus(1) ? "ช่างเทคนิค" : closed ? "ปิดงานแล้ว" : current.role}</dd></div>
+          {depositText && <div><dt>มัดจำค่าตรวจเช็ค</dt><dd>{depositText}</dd></div>}
           <div><dt>วันที่รับแจ้ง</dt><dd><time dateTime={first.created_at}>{stamp(first.created_at)}</time></dd></div>
         </dl>
       </article>
@@ -154,6 +156,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         <section className="surface form-card">
           <h2>{inspectionOnly ? "ออกบิลค่าตรวจเช็ค" : "ออกบิล"}</h2>
           {inspectionOnly && <p className="info-note">{inspectionOnly.note}</p>}
+          {depositText && <p className="info-note">ลูกค้าชำระมัดจำค่าตรวจเช็คตอนรับเครื่องแล้ว {depositText} หักออกจากยอดบิล</p>}
           <RepairForm key={latest.id} billing inspectionFee={Boolean(inspectionOnly)} actor={actor} job={id} latest={latest.id} status={job.status} />
         </section>}
 

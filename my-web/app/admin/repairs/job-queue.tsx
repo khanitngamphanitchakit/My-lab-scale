@@ -117,6 +117,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
           <td>{job.customer}</td>
           <td><div className="queue-response">
             <span className="repair-status">{statusOnly ? quotationResponseLabel(job.status, job.quotationStatus)
+              : handoverQueue && job.quotationStatus === cancelledStatus ? (job.status === waitingStatus(5) ? "ยกเลิกซ่อม · รอส่งคืนเครื่อง" : `ยกเลิกซ่อม · ${job.status}`)
               : handoverQueue && job.status === waitingStatus(4) ? "ผ่าน QC แล้ว" : job.status}</span>
             {workAction}
           </div></td>

@@ -1,7 +1,7 @@
 import "server-only";
 import { postgresUrl, database, usesPostgres } from "../../../lib/admin-db.mjs";
 import { allowedChange, canRecordEstimate, correctionTargets, handoffAfter, waitingStatus, type Operator } from "./permissions";
-import { approvedStatus, billingStage, cancelledStatus, jobNumber, noChargeStatus, partsStage, workflow } from "./model";
+import { approvedStatus, cancelledStatus, jobNumber, noChargeStatus, partsStage, returnStage, workflow } from "./model";
 import { calculateQuote, emptyLine, newQuotation, type Quotation, type QuoteVersion } from "./quotation";
 import { canDecideQuotation, canEditQuotation, canOpenJob, hasAccess, operatorName } from "./permissions";
 import { refreshOperator } from "../accounts/staff";
@@ -136,6 +136,9 @@ export async function repairDatabase() {
       job_id INTEGER NOT NULL REFERENCES repair_jobs(id), part_code TEXT, description TEXT NOT NULL,
       quantity INTEGER NOT NULL CHECK (quantity > 0), PRIMARY KEY (update_id, position))`,
     `CREATE INDEX IF NOT EXISTS repair_findings_job ON repair_findings(job_id, update_id)`,
+    `CREATE TABLE IF NOT EXISTS repair_deposits (
+      job_id INTEGER PRIMARY KEY REFERENCES repair_jobs(id), update_id INTEGER NOT NULL REFERENCES repair_updates(id),
+      amount_satang INTEGER NOT NULL CHECK (amount_satang > 0), method TEXT NOT NULL CHECK (method IN ('เงินสด','โอน')))`,
   ], "write").then(() => upgradeSqliteParts(db)).catch(error => { initialization = undefined; throw error; });
   await initialization;
   return db;
@@ -213,13 +216,35 @@ export async function readJob(id: number) {
   ], "read");
   if (!jobs.rows.length) return null;
   const findings = await readFindings(db, id);
+  const deposit = await readDeposit(db, id);
   const revisions = customerUpdates.rows.map(row => ({
     ...row, photoIds: pictures.rows.filter(picture => picture.revision === row.id).map(picture => Number(picture.photo_id))
   })) as unknown as CustomerUpdate[];
   const saved = quotations.rows[0];
   const quotation: QuoteVersion | null = saved ? {version:Number(saved.version), quote:JSON.parse(String(saved.contents))} : null;
   return { quotation, job: {...jobs.rows[0]} as unknown as RepairJob, entries: entries.rows as unknown as Entry[],
-    photos: photos.rows as unknown as Photo[], revisions, findings };
+    photos: photos.rows as unknown as Photo[], revisions, findings, deposit };
+}
+
+export type Deposit = { amount_satang: number; method: string };
+
+let depositsWarned = false;
+// Read on its own so a database without the repair_deposits table still opens jobs.
+async function readDeposit(db: AppDatabase, job: number): Promise<Deposit | null> {
+  try {
+    const {rows} = await db.execute({sql:"SELECT amount_satang,method FROM repair_deposits WHERE job_id=?", args:[job]});
+    return rows[0] ? {amount_satang:Number(rows[0].amount_satang), method:String(rows[0].method)} : null;
+  } catch (error) {
+    if (!depositsWarned) console.warn("repair_deposits is not readable; apply migration 20261213090000_repair_deposits.sql:", String(error));
+    depositsWarned = true;
+    return null;
+  }
+}
+
+/** Whether deposits can be recorded: false until the repair_deposits migration is applied. */
+export async function depositsReady() {
+  try { await (await repairDatabase()).execute("SELECT 1 FROM repair_deposits WHERE 1=0"); return true; }
+  catch { return false; }
 }
 
 let findingsWarned = false;
@@ -300,7 +325,7 @@ export async function readPhoto(id: number, actor: Operator) {
 type RepairInput = { job: number; latest: number; customer: string; equipment: string; serial: string;
   status: string; note: string; key: string; photos: Buffer[]; kind: string; reference: string; estimateSatang?: number | null;
   quotation?: QuoteVersion | null; decisionVersion?: number; contact?: Pick<Quotation,"recipient"|"department"|"address"|"phone"|"email">;
-  findings?: Finding[] };
+  findings?: Finding[]; deposit?: Deposit | null };
 
 async function writeQuote(tx: AppTransaction, job: number, {version, quote}: QuoteVersion, author: string) {
   if (version === 0) {
@@ -397,7 +422,7 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     if (current && !correction && input.status !== "ออกใบแจ้งหนี้แล้ว" && !hasAccess(actor,"updateJob")) return "forbidden";
     const cancelled = !correction && input.status === cancelledStatus;
     const noCharge = !correction && input.status === noChargeStatus;
-    const nextStage = cancelled ? billingStage : approved || noCharge ? partsStage : handoffAfter.indexOf(input.status) + 1;
+    const nextStage = cancelled ? returnStage : approved || noCharge ? partsStage : handoffAfter.indexOf(input.status) + 1;
     if (input.estimateSatang != null && (correction || !current || !canRecordEstimate(actor,current,input.status))) return "forbidden";
     if (correction) {
       if (!hasAccess(actor,"rollback") || !current || handoff || !input.note.trim() ||
@@ -422,6 +447,12 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     const entry = await tx.execute({sql: "INSERT INTO repair_updates(job_id,request_key,status,note) VALUES (?,?,?,?) RETURNING id",
       args: [jobId, input.key, input.status, input.note]});
     const entryId = Number(entry.rows[0].id);
+    // A deposit is taken only at check-in, with the job's first update.
+    if (input.deposit) {
+      if (current) return "forbidden";
+      await tx.execute({sql:"INSERT INTO repair_deposits(job_id,update_id,amount_satang,method) VALUES (?,?,?,?)",
+        args:[jobId, entryId, input.deposit.amount_satang, input.deposit.method]});
+    }
     let estimateSatang = input.estimateSatang;
     if (estimateSatang == null && !noCharge && current && !correction && canRecordEstimate(actor,current,input.status)) {
       let quote = input.quotation?.quote;
@@ -454,7 +485,7 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     }
     if (sendNext || cancelled || noCharge || nextStage === 1) {
       const handoffNote = nextStage === 1 ? "ส่งงานให้ช่างเทคนิคตรวจอาการ"
-        : cancelled ? "ลูกค้ายกเลิกการซ่อม ส่งให้ " + workflow[nextStage].role + " ออกบิลค่าตรวจเช็ค"
+        : cancelled ? "ลูกค้ายกเลิกการซ่อม ส่งให้ " + workflow[nextStage].role + " ส่งคืนเครื่อง แล้วจึงออกบิลค่าตรวจเช็ค"
         : noCharge ? "ไม่มีค่าใช้จ่าย ไม่ต้องออกใบเสนอราคา ส่งให้ " + workflow[nextStage].role
         : "ส่งงานให้ " + workflow[nextStage].role;
       const next = await tx.execute({sql:"INSERT INTO repair_updates(job_id,request_key,status,note) VALUES (?,?,?,?) RETURNING id",

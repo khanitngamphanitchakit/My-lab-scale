@@ -4,8 +4,8 @@ import sharp from "sharp";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { currentOperator, isAdmin } from "../session";
-import { maxPhotoBytes, maxPhotos, stageOf, workflow } from "./model";
-import { changeIntake, jobQuotation, readJob, saveRepair, saveCustomerReview, saveQuotation } from "./store";
+import { depositMethods, maxPhotoBytes, maxPhotos, stageOf, workflow } from "./model";
+import { changeIntake, depositsReady, jobQuotation, readJob, saveRepair, saveCustomerReview, saveQuotation } from "./store";
 import { calculateQuote, parseQuotation, quotationProblem } from "./quotation";
 import { canDecideQuotation, canOpenJob } from "./permissions";
 import { addRequestedPart, requestParts, type PartRequestLine } from "./parts-store";
@@ -140,6 +140,21 @@ export async function recordRepair(form: FormData) {
   if (!job && (!customer || !equipment || customer.length > 150 || equipment.length > 150 || serial.length > 100)) {
     return { error: "กรุณาตรวจสอบชื่อลูกค้าและข้อมูลเครื่อง" };
   }
+  // Deposit for the inspection fee: optional, and only when the job is opened.
+  const depositAmount = field("depositAmount");
+  let deposit: { amount_satang: number; method: string } | null = null;
+  if (depositAmount) {
+    if (job) return { error: "บันทึกมัดจำได้เฉพาะตอนรับเครื่อง" };
+    if (!/^(?:\d{1,12}(?:\.\d{0,2})?|\.\d{1,2})$/.test(depositAmount)) return { error: "กรุณากรอกมัดจำเป็นจำนวนเงินบาท ทศนิยมไม่เกิน 2 ตำแหน่ง" };
+    const [baht, fraction = ""] = depositAmount.split(".");
+    const amount_satang = Number(baht) * 100 + Number(fraction.padEnd(2, "0"));
+    const method = field("depositMethod");
+    if (amount_satang > 0) {
+      if (!depositMethods.includes(method)) return { error: "กรุณาเลือกวิธีชำระมัดจำ" };
+      if (!await depositsReady()) return { error: "ระบบยังไม่เปิดใช้การบันทึกมัดจำ (ยังไม่ได้อัปเดตฐานข้อมูล) กรุณาเว้นช่องมัดจำว่างไว้ก่อน" };
+      deposit = { amount_satang, method };
+    }
+  }
   if (!note || note.length > 3000 || !stage || (!job && stage !== workflow[0])) {
     return { error: "กรุณาเลือกสถานะและกรอกรายละเอียดไม่เกิน 3,000 ตัวอักษร" };
   }
@@ -159,7 +174,7 @@ export async function recordRepair(form: FormData) {
       return { error: "อ่านรูปภาพไม่ได้ กรุณาเลือกรูปอีกครั้ง" };
     }
   }
-  const id = await saveRepair({ job, latest, customer, equipment, serial, status, note, key, photos, kind, reference, estimateSatang, quotation, decisionVersion, contact, findings },actor,field("handoff") === "on",field("correction") === "1");
+  const id = await saveRepair({ job, latest, customer, equipment, serial, status, note, key, photos, kind, reference, estimateSatang, quotation, decisionVersion, contact, findings, deposit },actor,field("handoff") === "on",field("correction") === "1");
   if (id === "forbidden") return {error:"บัญชีนี้ไม่มีสิทธิ์บันทึกสถานะหรือส่งต่อใบงานในขั้นตอนนี้"};
   if (!id) return { error: "ใบงานนี้มีการอัปเดตจากอีกหน้าต่าง กรุณาโหลดข้อมูลล่าสุดก่อนบันทึก" };
   revalidatePath("/admin");

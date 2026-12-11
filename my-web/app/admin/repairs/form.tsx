@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
-import { billingStage, cancelledStatus, maxPhotos, noChargeStatus, partsStage, stageOf, workflow } from "./model";
+import { billingStage, cancelledStatus, depositMethods, maxPhotos, noChargeStatus, partsStage, returnStage, stageOf, workflow } from "./model";
 import { availableStatuses, canEditQuotation, canRecordEstimate, correctionTargets, handoffAfter, hasAccess, invoicedStatus, type Operator } from "./permissions";
 import { preparePhoto } from "./photo";
 import { RepairCamera } from "./camera";
@@ -129,6 +129,13 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
         <label>ชื่อเครื่อง / รุ่น<input name="equipment" required maxLength={150} /></label>
         <label>หมายเลขเครื่อง (ถ้ามี)<input name="serial" maxLength={100} /></label>
         <IntakeContactFields />
+        <fieldset className="deposit-fields">
+          <legend>มัดจำค่าตรวจเช็ค (ถ้ามี)</legend>
+          <label>จำนวนเงิน (บาท)<input name="depositAmount" type="number" min="0" step="0.01" inputMode="decimal" placeholder="เว้นว่างถ้าไม่มี" /></label>
+          <label>วิธีชำระ<select name="depositMethod" defaultValue={depositMethods[0]}>
+            {depositMethods.map(method => <option key={method}>{method}</option>)}
+          </select></label>
+        </fieldset>
       </>}
       {job > 0 && actor.owner && !lockStage && !analysis && <label>ขั้นตอนงาน<select value={stageTitle} onChange={event => { setStageTitle(event.target.value); setChosen(""); }}>
         {workflow.map((item, i) => <option key={item.title} value={item.title}>{i + 1}. {item.title}</option>)}
@@ -167,7 +174,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
         }} aria-label={`เอารูปที่ ${i + 1} ออก`}>เอาออก</button>
       </div>)}</div>}
       {selectedStatus === noChargeStatus && <p className="info-note">ระบบจะส่งใบงานไปขั้น {workflow[partsStage].title} อัตโนมัติ</p>}
-      {selectedStatus === cancelledStatus && <p className="info-note">ระบบจะส่งใบงานไปขั้น {workflow[billingStage].title} เพื่อออกบิลค่าตรวจเช็คอัตโนมัติ</p>}
+      {selectedStatus === cancelledStatus && <p className="info-note">ระบบจะส่งใบงานไปขั้น {workflow[returnStage].title} เพื่อส่งคืนเครื่อง แล้วจึงไปขั้น {workflow[billingStage].title} เพื่อออกบิลค่าตรวจเช็ค</p>}
       {next > 1 && hasAccess(actor,"handoff") && <label className="handoff-option" key={selectedStatus}><input type="checkbox" name="handoff" /> ส่งต่อไปขั้น {workflow[next].title} · {workflow[next].role}</label>}
       {error && <p className="repair-error" role="alert">{error}</p>}
       <button className="button" type="submit">{busy || (analysis ? "บันทึกผลวิเคราะห์และส่งให้ฝ่ายขาย" : job ? "บันทึกภายใน" : "รับเครื่องและออกเลข Job")}</button>
