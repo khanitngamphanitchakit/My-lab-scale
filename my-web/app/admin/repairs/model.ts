@@ -27,6 +27,10 @@ export const depositMethods = ["เงินสด", "โอน"];
 export const chargedStatus = "รออนุมัติราคา";
 export const noChargeStatus = "ประเมินเสร็จ ไม่มีค่าใช้จ่าย";
 export const partsStage = 2;
+// Customer service records the delivery appointment (kept as the update's reference), then delivery confirms the hand-over.
+export const appointedStatus = "นัดส่งมอบแล้ว";
+export const deliveredStatus = "ส่งมอบแล้ว";
+export const appointmentPrefix = "นัดส่งมอบวันที่ ";
 // Days a job may stay in each stage (by workflow index) before the dashboard counts it as late.
 // A job with one day or less left is "near the limit". The closing stage has no limit.
 export const stageLimitDays = [1, 3, 5, 5, 1, 2, 30];

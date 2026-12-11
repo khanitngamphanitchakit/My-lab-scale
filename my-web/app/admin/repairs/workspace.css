@@ -26,6 +26,9 @@
 .repair-form .deposit-fields { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); padding: .8rem 1rem 1rem; border: 1px solid var(--rule); border-radius: 8px; }
 .repair-form .deposit-fields legend { padding: 0 .35rem; font-weight: 650; }
 .repair-form fieldset:disabled .deposit-fields { opacity: 1; }
+.repair-form .handover-methods { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; padding: .8rem 1rem; border: 1px solid var(--rule); border-radius: 8px; }
+.repair-form .handover-methods legend { padding: 0 .35rem; font-weight: 650; }
+.repair-form .handover-methods label { display: flex; align-items: center; gap: .4rem; font-weight: 600; }
 .photo-tools { gap: .6rem; }
 .photo-tools span { font-size: .9rem; }
 .file-button { position: relative; border: 1px solid var(--navy); border-radius: 5px; padding: .55rem .9rem; overflow: hidden; }

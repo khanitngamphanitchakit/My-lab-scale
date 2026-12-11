@@ -7,7 +7,8 @@ import { QuotationPanel, QuotationProvider } from "./quotation-panel";
 import { canEditQuotation, canOpenJob, canRequestParts, hasAccess, operatorName, quotationResponseLabel, tracksQuotationResponses } from "./permissions";
 import { readJobParts } from "./parts-store";
 import { PartsPanel } from "./parts-panel";
-import { approvedStatus, billingStage, cancelledStatus, jobNumber, partsStage, stageOf, workflow } from "./model";
+import { appointedStatus, appointmentPrefix, approvedStatus, billingStage, cancelledStatus, deliveredStatus, jobNumber, partsStage, stageOf, workflow } from "./model";
+import { DeliverStep, NotifyStep } from "./handover";
 import { QuoteDecision } from "./quote-decision";
 import { StartRepair } from "./start-repair";
 import { canAssessCharge, canDecideQuotation, canStartRepair, canSet, canManageIntake, canWork, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
@@ -91,6 +92,13 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const quotation = jobQuotation(detail);
     const parts = !customerReview && !quotationMenu && !awaitingResponse ? await readJobParts(actor, id, job.status) : null;
     const requestAllowed = canRequestParts(actor, job.status, job.quotationStatus);
+    // Customer service and delivery: the latest appointment, and what was done in repair and QC.
+    const appointment = entries.find(entry => entry.reference?.startsWith(appointmentPrefix))?.reference ?? null;
+    const returning = (job.quotationStatus ?? decided?.status) === cancelledStatus;
+    const summary = [
+      ...findings.map(f => `อะไหล่ที่เปลี่ยน: ${f.description}${f.part_code ? ` (${f.part_code})` : ""} × ${f.quantity}`),
+      ...oldestFirst.filter(entry => stageOf(entry.status) === workflow[3]).map(entry => `${entry.status}: ${entry.note}`),
+    ].slice(-8);
     // The technician records the analysis and the parts to replace; sales then prices them.
     const preAnalysis = needsAnalysis(job.status);
     const analysing = !customerReview && canAnalyse(actor, job.status);
@@ -173,6 +181,11 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
               <h2>จัดการอะไหล่</h2>
               <RepairForm key={latest.id} lockStage actor={actor} job={id} latest={latest.id} status={job.status} />
             </section>}
+          {current === workflow[4] && hasAccess(actor,"updateJob") && canSet(actor, appointedStatus) &&
+            <NotifyStep key={latest.id} job={id} latest={latest.id} status={job.status} appointment={appointment} canHandoff={hasAccess(actor,"handoff")}
+              returning={returning} summary={summary} contact={{name: quotation.quote.recipient || job.customer, phone: quotation.quote.phone, email: quotation.quote.email}} />}
+          {current === workflow[5] && job.status !== deliveredStatus && hasAccess(actor,"updateJob") && canSet(actor, deliveredStatus) &&
+            <DeliverStep key={latest.id} job={id} latest={latest.id} status={job.status} appointment={appointment} canHandoff={hasAccess(actor,"handoff")} returning={returning} />}
           {hasAccess(actor,"history") && history}
         </div>
 
