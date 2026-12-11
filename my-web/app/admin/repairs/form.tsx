@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
-import { billingStage, cancelledStatus, depositMethods, maxPhotos, noChargeStatus, partsStage, returnStage, stageOf, statusLabel, workflow } from "./model";
+import { showToast } from "../toast";
+import { billingStage, cancelledStatus, depositMethods, jobNumber, maxPhotos, noChargeStatus, partsStage, returnStage, stageOf, statusLabel, workflow } from "./model";
 import { availableStatuses, canEditQuotation, canRecordEstimate, correctionTargets, handoffAfter, hasAccess, invoicedStatus, type Operator } from "./permissions";
 import { preparePhoto } from "./photo";
 import { RepairCamera } from "./camera";
@@ -92,6 +93,8 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
       else if (analysis && hasAccess(actor, "analysis")) destination = "/admin?queue=analysis";
       else if (job === 0 && actor.roles.includes("cs")) destination = hasAccess(actor, "mine") ? "/admin?queue=mine" : "/admin";
       else if (job === 0 && hasAccess(actor, "quotation")) destination = "/admin?queue=quotation";
+      showToast(billing ? "บันทึกการออกบิลแล้ว" : analysis ? "บันทึกผลวิเคราะห์อาการแล้ว"
+        : job === 0 ? `เปิดใบงาน ${jobNumber(result.id)} แล้ว` : data.get("status") ? `บันทึกสถานะ "${statusLabel(String(data.get("status")))}" แล้ว` : "บันทึกแล้ว");
       router.replace(destination);
       router.refresh();
     } catch {

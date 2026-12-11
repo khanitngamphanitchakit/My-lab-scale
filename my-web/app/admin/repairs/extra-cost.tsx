@@ -5,6 +5,7 @@ import { ActionLabel } from "../action-label";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
+import { showToast } from "../toast";
 import { chargedStatus } from "./model";
 
 /** "พบค่าใช้จ่ายเพิ่ม": a job assessed as free needs paid work after all. It goes back to the quotation,
@@ -32,7 +33,7 @@ export function ExtraCost({ job, latest }: { job: number; latest: number }) {
     try {
       const result = await recordRepair(data);
       if (result.error) setError(result.error);
-      else router.refresh();
+      else { showToast("ส่งใบงานกลับไปออกใบเสนอราคาแล้ว"); router.refresh(); }
     } catch {
       setError("บันทึกไม่ได้ กรุณาตรวจการเชื่อมต่อแล้วลองอีกครั้ง");
     } finally { setBusy(false); }

@@ -5,6 +5,7 @@ import { ActionLabel } from "../action-label";
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
+import { showToast } from "../toast";
 import { appointedStatus, appointmentPrefix, deliveredStatus, statusLabel, workflow } from "./model";
 
 // Stage 5 "แจ้งซ่อมเสร็จ" (customer service) and stage 6 "ส่งมอบเครื่อง" (delivery).
@@ -18,7 +19,7 @@ function useRecord(job: number, latest: number) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const key = useRef("");
-  async function save(fields: Record<string, string>, onDone?: () => void) {
+  async function save(fields: Record<string, string>, done: string, onDone?: () => void) {
     if (busy) return;
     const data = new FormData();
     data.set("job", String(job));
@@ -32,6 +33,7 @@ function useRecord(job: number, latest: number) {
       const result = await recordRepair(data);
       if (result.error) { setError(result.error); return; }
       key.current = "";
+      showToast(done);
       onDone?.();
       router.refresh();
     } catch {
@@ -59,7 +61,7 @@ export function NotifyStep({ job, latest, status, appointment, contact, summary,
     const when = appointmentPrefix + thaiDate.format(new Date(date + "T12:00:00+07:00"));
     const extra = String(form.get("note") ?? "").trim();
     void save({status: appointedStatus, kind: String(form.get("kind")), reference: when,
-      note: `ติดต่อลูกค้าแล้ว ${when}` + (extra ? `\n${extra}` : "")}, () => setEditing(false));
+      note: `ติดต่อลูกค้าแล้ว ${when}` + (extra ? `\n${extra}` : "")}, `บันทึก${when}แล้ว`, () => setEditing(false));
   }
 
   const [channel, setChannel] = useState<string>(channels[0]);
@@ -98,7 +100,7 @@ export function NotifyStep({ job, latest, status, appointment, contact, summary,
         <button type="button" className="ghost-button" disabled={busy} onClick={() => setEditing(true)}>เปลี่ยนวันนัด</button>
         {canHandoff && <button type="button" className="button handover-submit" disabled={busy} onClick={() => {
           if (window.confirm(`นัดหมายเสร็จแล้ว ส่งงานต่อให้ ${workflow[5].role} ใช่ไหม`)) {
-            void save({status: appointedStatus, note: `นัดหมายเสร็จ (${appointment}) ส่งงานต่อขั้น${workflow[5].title}`, handoff: "on"});
+            void save({status: appointedStatus, note: `นัดหมายเสร็จ (${appointment}) ส่งงานต่อขั้น${workflow[5].title}`, handoff: "on"}, `ส่งงานต่อให้${workflow[5].role}แล้ว`);
           }
         }}><ActionLabel busy={busy}>{`ส่งงานต่อ → ${workflow[5].title}`}</ActionLabel></button>}
       </div>
@@ -140,7 +142,7 @@ export function DeliverStep({ job, latest, status, appointment, canHandoff, retu
     const extra = String(form.get("note") ?? "").trim();
     if (!window.confirm(`ยืนยัน${verb}แล้ว (${label}) ใช่ไหม`)) return;
     void save({status: deliveredStatus, note: `${verb}แล้ว · ${label}` + (extra ? `\n${extra}` : ""),
-      ...(reference ? {kind: "ใบส่งของ", reference} : {}), ...(canHandoff ? {handoff: "on"} : {})});
+      ...(reference ? {kind: "ใบส่งของ", reference} : {}), ...(canHandoff ? {handoff: "on"} : {})}, `${verb}แล้ว (${label})` + (canHandoff ? ` · ส่งต่อขั้น${workflow[6].title}แล้ว` : ""));
   }
 
   return <section className="surface form-card handover-card" id="handover">

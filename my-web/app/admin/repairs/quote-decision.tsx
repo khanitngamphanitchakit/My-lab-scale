@@ -5,6 +5,7 @@ import { ActionLabel } from "../action-label";
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { previewQueueDecision, recordRepair } from "./actions";
+import { showToast } from "../toast";
 import { approvedStatus, billingStage, jobNumber, cancelledStatus, chargedStatus, noChargeStatus, partsStage, returnStage, workflow } from "./model";
 import { useQuoteDraft } from "./quotation-panel";
 import { calculateQuote, money } from "./quotation";
@@ -96,6 +97,8 @@ export function QuoteDecision({ step, job, latest, compact = false, allowApprove
       if (result.error) { setError(result.error); return; }
       if (draft && quoteToSave) draft.saved(quoteToSave, draft.version + 1);
       dialog.current?.close();
+      showToast(choice === "approve" ? "บันทึกลูกค้ายืนยันใบเสนอราคาแล้ว" : choice === "cancel" ? "บันทึกลูกค้ายกเลิกใบเสนอราคาแล้ว"
+        : choice === "charged" ? "บันทึกว่ามีค่าใช้จ่ายแล้ว ส่งออกใบเสนอราคา" : `บันทึก${titles[choice]}แล้ว`);
       router.refresh();
     } catch {
       setError("บันทึกไม่ได้ กรุณาตรวจการเชื่อมต่อแล้วลองอีกครั้ง");

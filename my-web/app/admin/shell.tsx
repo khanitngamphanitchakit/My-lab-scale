@@ -8,6 +8,7 @@ import type { RepairJob } from "./repairs/store";
 import "./shell.css";
 import "./buttons.css";
 import "./motion.css";
+import { Toaster } from "./toast";
 
 const queues: { id: QueueFilter; label: string }[] = [
   { id: "mine", label: "หน้าที่ของฉัน" },
@@ -57,5 +58,6 @@ export function AdminShell({ actor, jobs, section, children }: {
       </div>
     </aside>
     <div className="shell-content">{children}</div>
+    <Toaster />
   </div>;
 }

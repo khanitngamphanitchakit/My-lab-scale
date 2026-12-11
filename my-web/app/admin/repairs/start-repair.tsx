@@ -5,6 +5,7 @@ import { ActionLabel } from "../action-label";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
+import { showToast } from "../toast";
 import { jobNumber } from "./model";
 
 // The technician's single step after purchasing has issued the parts.
@@ -26,7 +27,7 @@ export function StartRepair({ job, latest, compact = false }: { job: number; lat
     try {
       const result = await recordRepair(data);
       if (result.error) setError(result.error);
-      else router.refresh();
+      else { showToast(`เริ่มซ่อมใบงาน ${jobNumber(job)} แล้ว`); router.refresh(); }
     } catch {
       setError("บันทึกไม่ได้ กรุณาตรวจการเชื่อมต่อแล้วลองอีกครั้ง");
     } finally { setBusy(false); }

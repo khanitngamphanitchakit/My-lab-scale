@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { recordCustomerReview } from "./actions";
+import { showToast } from "../toast";
 import type { CustomerUpdate } from "./store";
 
 const customerStatus: Record<string,string> = {
@@ -58,6 +59,7 @@ export function CustomerReview({ job, source, internalStatus, photos, revisions,
     try {
       const result = await recordCustomerReview(form);
       if (result.error) { setError(result.error); return; }
+      showToast(state === "approved" ? "เผยแพร่ข้อมูลสำหรับลูกค้าแล้ว" : "บันทึกข้อมูลสำหรับลูกค้าแล้ว");
       router.refresh();
     } catch { setError("บันทึกไม่ได้ กรุณาตรวจการเชื่อมต่อแล้วลองอีกครั้ง"); }
     finally { preview.current?.close(); setBusy(false); }
