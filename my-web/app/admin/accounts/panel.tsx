@@ -4,6 +4,7 @@ import { manageStaff } from "./actions";
 import { legacyStaffId, roleNames } from "../repairs/permissions";
 import { AccessFields } from "./access-fields";
 import { DeleteAccount } from "./delete-account";
+import { PendingSubmit } from "../pending-submit";
 import "../repairs/workspace.css";
 
 type Account = Awaited<ReturnType<typeof listStaff>>[number];
@@ -27,9 +28,9 @@ function Fields({ account }: {account?: Account}) {
     <label>{account?.active && !shared ? "รหัสผ่านใหม่ (เว้นว่างเพื่อใช้รหัสเดิม)" : "ตั้งรหัสผ่านส่วนตัว (อย่างน้อย 8 ตัวอักษร)"}
       <input type="password" name="password" minLength={8} maxLength={256} autoComplete="new-password" required={!account?.active || shared} /></label>
     <AccessFields initialRoles={account?.roles ?? []} access={account?.access ?? {}} />
-    <div className="job-actions"><button name="intent" value={account ? "save" : "create"} className="button">
-      {shared ? "เปลี่ยนเป็นบัญชีพนักงาน" : account ? "บันทึกบัญชี" : "สร้างบัญชี"}</button>
-      {account?.active && <button formNoValidate name="intent" value="disable" className="repair-link">ระงับการใช้งาน</button>}
+    <div className="job-actions"><PendingSubmit name="intent" value={account ? "save" : "create"} className="button" pendingText="กำลังบันทึก…">
+      {shared ? "เปลี่ยนเป็นบัญชีพนักงาน" : account ? "บันทึกบัญชี" : "สร้างบัญชี"}</PendingSubmit>
+      {account?.active && <PendingSubmit formNoValidate name="intent" value="disable" className="repair-link" pendingText="กำลังระงับ…">ระงับการใช้งาน</PendingSubmit>}
     </div></fieldset></form>;
 }
 

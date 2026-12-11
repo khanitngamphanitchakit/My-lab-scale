@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { deleteStaffAccount } from "./actions";
+import { PendingSubmit } from "../pending-submit";
 
 export function DeleteAccount({username}: {username: string}) {
   const [confirming, setConfirming] = useState(false);
@@ -11,7 +12,7 @@ export function DeleteAccount({username}: {username: string}) {
   return <form action={deleteStaffAccount.bind(null, username)}>
     <p>ลบบัญชี {username} ถาวร?</p>
     <div className="job-actions">
-      <button className="ghost-button" type="submit">ยืนยันลบบัญชี</button>
+      <PendingSubmit className="ghost-button" type="submit" pendingText="กำลังลบบัญชี…">ยืนยันลบบัญชี</PendingSubmit>
       <button className="repair-link" type="button" onClick={() => setConfirming(false)}>ยกเลิก</button>
     </div>
   </form>;
