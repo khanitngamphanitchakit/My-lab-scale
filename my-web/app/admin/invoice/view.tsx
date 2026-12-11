@@ -28,10 +28,13 @@ export async function InvoiceBilling({ job, latest, customer, quote, inspectionF
 export async function InvoiceDocument({ job, deposit }: { job: number; deposit: number | null }) {
   const invoice = await readInvoice(job);
   if (!invoice) return null;
-  return <section className="surface iv-document" id="invoice">
-    <div className="surface-head"><div><h2>ใบส่งสินค้า / ใบแจ้งหนี้ / ใบกำกับภาษี {invoice.number}</h2>
-      <p>ออกเมื่อ {invoice.issuedOn} โดย {invoice.issuedBy}</p></div>
-      <div className="page-actions"><PrintButtons number={invoice.number} document="invoice" /></div></div>
-    <div className="po-preview"><InvoicePaper invoice={{...invoice, deposit}} /></div>
-  </section>;
+  // Folded like the quotation; the print buttons are inside, so the paper is open whenever it is printed.
+  return <details className="surface quote-fold iv-fold" id="invoice">
+    <summary>ใบส่งสินค้า / ใบแจ้งหนี้ / ใบกำกับภาษี {invoice.number} <small>กดเพื่อดู</small></summary>
+    <div className="iv-document">
+      <div className="surface-head"><div><p>ออกเมื่อ {invoice.issuedOn} โดย {invoice.issuedBy}</p></div>
+        <div className="page-actions"><PrintButtons number={invoice.number} document="invoice" /></div></div>
+      <div className="po-preview"><InvoicePaper invoice={{...invoice, deposit}} /></div>
+    </div>
+  </details>;
 }
