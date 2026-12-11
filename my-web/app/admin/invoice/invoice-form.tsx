@@ -15,7 +15,7 @@ export function InvoiceForm({ job, latest, today, preset, deposit }: {
   job: number; latest: number; today: string; preset: InvoiceInput; deposit: number | null;
 }) {
   const router = useRouter();
-  const [head, setHead] = useState<Omit<InvoiceInput, "lines">>(() => { const {lines: _, ...rest} = preset; return rest; });
+  const [head, setHead] = useState<Omit<InvoiceInput, "lines">>(() => ({...preset, lines: undefined}));
   const [lines, setLines] = useState<InvoiceLine[]>(() => preset.lines.length ? preset.lines : [blankLine()]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
