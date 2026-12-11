@@ -104,8 +104,8 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
           const jobLabel = <><span className="job-number">{jobNumber(job.id)}</span><strong>{job.equipment}</strong></>;
           const approved = statusOnly && quotationResponseLabel(job.status, job.quotationStatus) === "ได้รับการยืนยันแล้ว";
           const jobStage = stageOf(job.status), stageIndex = jobStage ? workflow.indexOf(jobStage) : -1;
-          // Start and finish of the repair show in every list, also for jobs assessed as free of charge.
-          const workAction = canBeginWork(actor, job.status) ? <WorkStep job={job.id} latest={job.latest} step="begin" />
+          // Finishing the repair shows in every list, also for jobs assessed as free of charge. Starting is the "เริ่มซ่อม" button.
+          const workAction = canBeginWork(actor, job.status) ? null
             : canFinishWork(actor, job.status) ? <WorkStep job={job.id} latest={job.latest} step="finish" />
             : !approved ? null
             : stageIndex === 2 ? <>{hasAccess(actor, "parts") && canRequestParts(actor, job.status, job.quotationStatus) &&
@@ -128,7 +128,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
           {actions && <td><div className="page-actions queue-actions">
             {partsQueue && <Link className="ghost-button" href={`/admin?job=${job.id}&queue=parts#part-request`}>ขอเบิกอะไหล่</Link>}
             {analysisQueue && <Link className="ghost-button" href={`/admin?job=${job.id}&queue=analysis#analysis`}>วิเคราะห์อาการ</Link>}
-            {!documentQueue && canStartRepair(actor, job.status) ? <StartRepair compact job={job.id} latest={job.latest} />
+            {!documentQueue && (canStartRepair(actor, job.status) || canBeginWork(actor, job.status)) ? <StartRepair compact job={job.id} latest={job.latest} />
               : !partsQueue && !analysisQueue && showQuoteActions && !awaitingResponse && needsAnalysis(job.status)
               ? (canAnalyse(actor, job.status) ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}#analysis`}>วิเคราะห์อาการ</Link>
                 : <span className="queue-note">รอช่างวิเคราะห์อาการ</span>)

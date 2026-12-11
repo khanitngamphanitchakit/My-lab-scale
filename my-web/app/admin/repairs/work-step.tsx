@@ -7,14 +7,13 @@ import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
 import { showToast } from "../toast";
 import { jobNumber } from "./model";
-import { repairDoneStatus, repairStartStatus } from "./permissions";
+import { repairDoneStatus } from "./permissions";
 
 const steps = {
-  begin: { label: "เริ่มการทำงาน", status: repairStartStatus, note: "ช่างเทคนิคเริ่มการทำงาน", confirm: "เริ่มการทำงานใบงาน", handoff: false, done: "เริ่มการทำงานแล้ว" },
   finish: { label: "งานและ QC เสร็จสิ้น", status: repairDoneStatus, note: "ทำงานและ QC เสร็จสิ้น", confirm: "ยืนยันว่างานและ QC เสร็จสิ้น แล้วส่งให้ฝ่ายบริการลูกค้า ใบงาน", handoff: true, done: "งานและ QC เสร็จ ส่งให้ฝ่ายบริการลูกค้าแล้ว" },
 };
 
-// The technician's two presses on an approved job: start work, then finish with QC and hand to customer service.
+// The technician's last press on a job: finish with QC and hand it to customer service (starting is StartRepair).
 export function WorkStep({ job, latest, step }: { job: number; latest: number; step: keyof typeof steps }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -42,7 +41,7 @@ export function WorkStep({ job, latest, step }: { job: number; latest: number; s
   }
 
   return <>
-    <button type="button" className={step === "begin" ? "ghost-button" : "button"} disabled={busy} onClick={run}>
+    <button type="button" className="button" disabled={busy} onClick={run}>
       <ActionLabel busy={busy}>{label}</ActionLabel></button>
     {error && <span className="repair-error" role="alert">{error}</span>}
   </>;

@@ -19,7 +19,7 @@ import { JobQueue, type RequestsMenu } from "./job-queue";
 import { CustomerReview } from "./customer-review";
 import { jobQuotation, readJob, readStockChoices, type RepairJob } from "./store";
 import { latestFindings } from "./findings";
-import { canAnalyse, canReportExtraCost, needsAnalysis } from "./permissions";
+import { canAnalyse, canBeginWork, canReportExtraCost, needsAnalysis } from "./permissions";
 import { Icon } from "../shell";
 import { InvoiceBilling, InvoiceDocument } from "../invoice/view";
 import "./workspace.css";
@@ -160,7 +160,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         </dl>
       </article>
 
-      {!customerReview && canStartRepair(actor, job.status) && <StartRepair job={id} latest={latest.id} />}
+      {!customerReview && (canStartRepair(actor, job.status) || canBeginWork(actor, job.status)) && <StartRepair job={id} latest={latest.id} />}
       {!customerReview && canFinishWork(actor, job.status) && <section className="surface form-card finish-work">
         <h2>ซ่อมและตรวจคุณภาพ</h2>
         <p className="surface-lead">ซ่อม สอบเทียบ และทดสอบเรียบร้อยแล้ว กดปุ่มด้านล่างเพื่อบันทึกว่าผ่าน QC และส่งใบงานให้ฝ่ายบริการลูกค้าแจ้งลูกค้า</p>
