@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useMemo, useState, type ReactNode } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   adjustAction, createOrderAction, createPartAction, issueAction, orderDecisionAction, receiveAction,
   requestDecisionAction, updatePartAction, type FormState,
@@ -14,11 +14,25 @@ type Action = (state: FormState, form: FormData) => Promise<FormState>;
 const initial: FormState = {ok:false, message:""};
 
 // Wraps a server action: disables the fields while saving, shows the result, and clears the form after success.
+// After a success it also closes the section (<details>) the form sits in and shows the result as a popup,
+// since the message inside a closed section would not be seen.
 function ActionForm({ action, submit, children, className = "repair-form", danger, confirm, decision }: {
   action: Action; submit: ReactNode; children?: ReactNode; className?: string; danger?: ReactNode; confirm?: string; decision?: string;
 }) {
   const [state, run, pending] = useActionState(action, initial);
-  return <form key={state.at} action={run} className={className}
+  const form = useRef<HTMLFormElement>(null);
+  const [dismissed, setDismissed] = useState<number>();
+  const showToast = state.ok && !!state.message && state.at !== dismissed;
+  useEffect(() => {
+    if (!state.ok || state.at === undefined) return;
+    const section = form.current?.closest("details");
+    if (section) section.open = false;
+    const timer = setTimeout(() => setDismissed(state.at), 4000);
+    return () => clearTimeout(timer);
+  }, [state]);
+  return <>
+  {showToast && <p className="stock-toast" role="status" onClick={() => setDismissed(state.at)}>✓ {state.message}</p>}
+  <form ref={form} key={state.at} action={run} className={className}
     onSubmit={e => { if (confirm && !window.confirm(confirm)) e.preventDefault(); }}>
     <fieldset disabled={pending}>
       {children}
@@ -26,9 +40,10 @@ function ActionForm({ action, submit, children, className = "repair-form", dange
         <button className="button" type="submit" name={decision && "decision"} value={decision}>{pending ? "กำลังบันทึก…" : submit}</button>
         {danger}
       </div>
-      {state.message && <p role="status" className={state.ok ? "stock-ok" : "repair-error"}>{state.message}</p>}
+      {state.message && !state.ok && <p role="status" className="repair-error">{state.message}</p>}
     </fieldset>
-  </form>;
+  </form>
+  </>;
 }
 
 const Hidden = ({ values }: { values: Record<string, string | number> }) =>
