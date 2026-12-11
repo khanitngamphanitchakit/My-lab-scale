@@ -31,7 +31,7 @@
 .stock-pill.out { background: var(--danger-soft); color: var(--danger); }
 .stock-kind { font-weight: 700; font-size: .85rem; }
 .stock-kind.receive { color: var(--success); }
-.stock-kind.issue { color: var(--danger); }
+.stock-kind.issue { color: var(--brand); }
 .stock-kind.adjust { color: var(--warning); }
 
 .stock-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; align-items: start; }

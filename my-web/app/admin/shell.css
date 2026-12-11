@@ -108,6 +108,7 @@
 .staff-departments { display: flex; flex-wrap: wrap; gap: .3rem; }
 .staff-chip { display: inline-block; border-radius: 999px; padding: .12rem .6rem; background: var(--success-soft); color: var(--success); font-size: .73rem; }
 .staff-chip.inactive { background: #eaf0f4; color: var(--muted); }
+.staff-departments .staff-chip { background: var(--paper); color: var(--ink); }
 .staff-edit-link { color: var(--brand); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
 .accounts-note, .account-feedback { margin: 1rem 0; }
 .account-editor { max-width: 44rem; margin-top: 1.25rem; padding: 1rem; background: white; border: 1px solid var(--rule); border-radius: 9px; }
