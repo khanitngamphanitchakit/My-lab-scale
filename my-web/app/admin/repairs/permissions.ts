@@ -231,11 +231,11 @@ export function allowedChange(actor: Operator, current: string | null, status: s
 export const repairStartStatus = "กำลังซ่อม";
 export const repairDoneStatus = "ผ่าน QC";
 const finishableStatuses = ["กำลังซ่อม", "กำลังสอบเทียบ", "ทดสอบหลังซ่อม", "ส่งกลับแก้ไข"];
-// After the customer confirms, the technician may start work straight from the parts stage.
+// Work starts only once purchasing has issued the parts and handed the job back.
 function isBeginnable(status: string) {
-  return stageOf(status) === workflow[2] || status === waitingStatus(3);
+  return status === waitingStatus(3);
 }
-/** "เริ่มการทำงาน": the customer has confirmed and work has not started yet. */
+/** "เริ่มการทำงาน": parts are issued and work has not started yet. */
 export function canBeginWork(actor: Operator, status: string) {
   return hasAccess(actor, "updateJob") && isBeginnable(status) && canSet(actor, repairStartStatus);
 }
