@@ -45,7 +45,7 @@ export function InvoiceForm({ job, latest, today, preset, deposit }: {
   const field = (label: string, name: keyof typeof head, props: React.InputHTMLAttributes<HTMLInputElement> = {}) =>
     <label>{label}<input value={head[name]} onChange={event => set(name, event.target.value)} autoComplete="off" {...props} /></label>;
 
-  return <div className="po-layout">
+  return <div className="iv-billing"><div className="po-layout iv-layout">
     <form className="po-form" onSubmit={submit}>
       <fieldset disabled={busy}>
         <legend>เอกสาร</legend>
@@ -98,5 +98,5 @@ export function InvoiceForm({ job, latest, today, preset, deposit }: {
       </div>
     </form>
     <div className="po-preview"><InvoicePaper invoice={{...input, issuedOn: today, deposit}} /></div>
-  </div>;
+  </div></div>;
 }
