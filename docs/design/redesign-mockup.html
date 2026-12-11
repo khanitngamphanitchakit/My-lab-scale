@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Lab Scale · ตัวอย่างหน้าจอใหม่</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#17324D; --ink-2:#22435f; --bench:#EEF1F3; --paper:#fff; --grad:#93A7B9;
+  --teal:#0B7480; --amber:#F2A516; --amber-soft:#FFF4DC; --late:#B3402F; --late-soft:#FBEAE7;
+  --text:#17324D; --muted:#4E5D6C; --rule:#D5DDE4;
+  --font:"IBM Plex Sans Thai","Leelawadee UI",Tahoma,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:var(--font);font-size:15px;line-height:1.65;color:var(--text);background:var(--bench)}
+.num{font-variant-numeric:tabular-nums}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+
+/* screen switcher (mockup only) */
+.switch{position:fixed;right:1rem;top:1rem;z-index:50;display:flex;gap:.25rem;padding:.25rem;background:#fff;border:1px solid var(--rule);border-radius:999px}
+.switch button{border:0;background:none;padding:.35rem .9rem;border-radius:999px;font-size:13px;color:var(--muted)}
+.switch button[aria-pressed=true]{background:var(--ink);color:#fff}
+.screen{display:none}.screen.on{display:block}
+
+/* shell */
+.shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100dvh}
+.side{position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;gap:1.25rem;padding:1rem .75rem;background:var(--ink);color:#E6EDF3}
+.logo{display:flex;align-items:center;gap:.5rem;padding:.25rem .5rem;font-weight:700;font-size:18px;letter-spacing:-.01em}
+.logo i{width:28px;height:28px;border-radius:6px;background:#fff;display:grid;place-items:center;color:var(--ink);font-style:normal;font-size:13px}
+.create{display:flex;align-items:center;justify-content:center;gap:.4rem;min-height:44px;border-radius:6px;background:var(--amber);color:var(--ink);font-weight:600;text-decoration:none}
+.side nav{display:grid;gap:2px}
+.side nav p{padding:.9rem .75rem .25rem;font-size:12.5px;color:var(--grad)}
+.side nav a{display:flex;justify-content:space-between;align-items:center;min-height:42px;padding:0 .75rem;border-radius:6px;text-decoration:none;font-size:15px}
+.side nav a:hover{background:var(--ink-2)}
+.side nav a[aria-current]{background:#fff;color:var(--ink);font-weight:600}
+.badge{min-width:24px;padding:0 .45rem;border-radius:999px;background:var(--amber);color:var(--ink);font-size:12.5px;font-weight:600;text-align:center}
+.side nav a[aria-current] .badge{background:var(--ink);color:#fff}
+.who{margin-top:auto;display:flex;align-items:center;gap:.6rem;padding:.6rem;border-top:1px solid #2e4c68}
+.who b{display:block;font-size:14px;font-weight:600}.who small{color:var(--grad);font-size:12.5px}
+.main{padding:1.5rem clamp(1rem,3vw,2.5rem) 3rem;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.25rem}
+h1{font-size:26px;line-height:1.3;font-weight:700;letter-spacing:-.01em}
+h2{font-size:18px;line-height:1.3;font-weight:600}
+.search{display:flex;align-items:center;gap:.5rem;min-width:min(320px,100%);min-height:42px;padding:0 .85rem;border:1px solid var(--rule);border-radius:6px;background:#fff;color:var(--muted);font-size:14px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 1.1rem;border-radius:6px;border:1px solid var(--ink);background:var(--ink);color:#fff;font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--ink-2)}
+.btn.line{background:#fff;color:var(--ink);border-color:var(--rule)}
+.btn.line:hover{border-color:var(--ink)}
+
+/* tabs */
+.tabs{display:flex;gap:.25rem;flex-wrap:wrap;margin-bottom:1rem;border-bottom:1px solid var(--rule)}
+.tabs a{display:flex;gap:.45rem;align-items:center;min-height:44px;padding:0 .9rem;text-decoration:none;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs a[aria-current]{color:var(--ink);font-weight:600;border-color:var(--ink)}
+.tabs .n{font-size:12.5px;color:var(--muted)}
+
+/* ===== the graduated scale ===== */
+.scale{--pos:0;position:relative}
+.scale .rail{position:relative;height:30px;display:grid;grid-template-columns:repeat(8,1fr)}
+.scale .seg{position:relative;border-left:2px solid var(--grad)}
+.scale .seg:last-child{border-right:2px solid var(--grad)}
+.scale .seg::before{content:"";position:absolute;left:0;right:0;bottom:0;border-bottom:2px solid var(--grad)}
+.scale .seg span{position:absolute;bottom:0;width:1px;height:7px;background:var(--grad)}
+.scale .seg.done{border-left-color:var(--teal)}
+.scale .seg.done::before{border-bottom:4px solid var(--teal)}
+.scale .seg.done span{background:var(--teal)}
+.scale .seg.late span.over{background:var(--late);height:12px;width:2px}
+.needle{position:absolute;bottom:-4px;left:var(--pos);width:0;transform:translateX(-50%);transition:left .4s cubic-bezier(.3,.7,.2,1)}
+.needle::before{content:"";position:absolute;left:-9px;bottom:0;border:9px solid transparent;border-bottom:14px solid var(--amber);border-top:0}
+.needle::after{content:"";position:absolute;left:-1.5px;bottom:14px;width:3px;height:24px;background:var(--amber)}
+.scale .labels{display:grid;grid-template-columns:repeat(8,1fr);margin-top:.55rem;font-size:12.5px;color:var(--muted);line-height:1.35}
+.scale .labels span{padding-right:.4rem}
+.scale .labels .now{color:var(--ink);font-weight:600}
+@media (prefers-reduced-motion:reduce){.needle{transition:none}}
+
+/* mini scale in rows */
+.mini{display:grid;grid-template-columns:repeat(8,1fr);height:14px;width:168px;position:relative}
+.mini i{border-left:1.5px solid var(--grad);border-bottom:1.5px solid var(--grad)}
+.mini i:last-child{border-right:1.5px solid var(--grad)}
+.mini i.d{border-bottom:3px solid var(--teal);border-left-color:var(--teal)}
+.mini i.c{position:relative}
+.mini i.c::after{content:"";position:absolute;left:-5px;bottom:-1px;border:5px solid transparent;border-bottom:8px solid var(--amber);border-top:0}
+.mini i.c.l::after{border-bottom-color:var(--late)}
+
+/* queue table */
+.table{background:#fff;border-radius:10px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:500;color:var(--muted);font-size:12.5px;padding:.7rem 1rem;border-bottom:1px solid var(--rule)}
+td{padding:.85rem 1rem;border-bottom:1px solid #E7ECF0;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tr.turn td:first-child{box-shadow:inset 4px 0 var(--amber)}
+.jobno{font-weight:600;white-space:nowrap}
+.eq strong{display:block;font-weight:600}
+.eq small{color:var(--muted);font-size:13px}
+.days{white-space:nowrap;font-size:13.5px}
+.days.l{color:var(--late);font-weight:600}
+.days small{display:block;color:var(--muted);font-weight:400;font-size:12.5px}
+td:last-child{text-align:right}
+.wait{color:var(--muted);font-size:13.5px}
+
+/* job page */
+.head{background:#fff;border-radius:10px;padding:1.4rem 1.5rem 1.2rem;margin-bottom:1rem}
+.head-top{display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;flex-wrap:wrap}
+.head-top p{color:var(--muted);font-size:14px}
+.head .jobno{font-size:14px;color:var(--muted);font-weight:500}
+.head h1{margin:.1rem 0 .2rem}
+.head .scale{margin-top:1.6rem}
+.holder{display:flex;gap:1.25rem;flex-wrap:wrap;margin-top:.9rem;font-size:14px}
+.holder b{font-weight:600}
+.holder .amb{background:var(--amber-soft);padding:0 .5rem;border-radius:4px}
+.views{display:flex;gap:.25rem;margin:1rem 0 0;border-top:1px solid var(--rule);padding-top:.6rem}
+.views a{min-height:40px;display:flex;align-items:center;padding:0 .8rem;border-radius:6px;text-decoration:none;font-size:14px;color:var(--muted)}
+.views a[aria-current]{background:var(--bench);color:var(--ink);font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:1rem;align-items:start}
+.todo{background:#fff;border-radius:10px;padding:1.4rem 1.5rem;border-left:5px solid var(--amber);box-shadow:0 1px 2px rgb(23 50 77/.08),0 8px 24px rgb(23 50 77/.10)}
+.todo .for{font-size:13.5px;color:var(--muted);margin:.15rem 0 1.1rem}
+.field{display:grid;gap:.3rem;margin-bottom:.95rem}
+.field label{font-weight:600;font-size:14px}
+.field small{color:var(--muted);font-size:13px}
+.input{min-height:42px;padding:.55rem .8rem;border:1px solid #9FAEBC;border-radius:6px;background:#fff;font-size:14.5px}
+.input.area{min-height:86px}
+.parts-row{display:grid;grid-template-columns:1fr 70px 32px;gap:.5rem;align-items:center;margin-bottom:.5rem}
+.parts-row .x{color:var(--late);text-align:center}
+.add{color:var(--ink);font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.todo-foot{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--rule)}
+.todo-foot small{color:var(--muted);font-size:13px}
+details.ref{background:#fff;border-radius:10px;margin-top:.6rem}
+details.ref summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:0 1.25rem;font-weight:600}
+details.ref summary::-webkit-details-marker{display:none}
+details.ref summary small{font-weight:400;color:var(--muted);font-size:13.5px}
+details.ref summary::after{content:"+";font-weight:400;color:var(--muted);margin-left:.75rem}
+details.ref[open] summary::after{content:"−"}
+details.ref .body{padding:0 1.25rem 1.1rem;color:var(--muted);font-size:14px}
+.timeline{background:#fff;border-radius:10px;padding:1.2rem 1.25rem}
+.timeline ol{list-style:none;padding:0;margin-top:.9rem}
+.timeline li{position:relative;padding:0 0 1.1rem 1.2rem;border-left:2px solid var(--rule);margin-left:4px}
+.timeline li:last-child{border-color:transparent;padding-bottom:0}
+.timeline li::before{content:"";position:absolute;left:-6px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--teal)}
+.timeline li:first-child::before{background:var(--amber)}
+.timeline time{display:block;font-size:12.5px;color:var(--muted)}
+.timeline b{font-weight:600;font-size:14px}
+.timeline p{font-size:13.5px;color:var(--muted)}
+.thumbs{display:flex;gap:.35rem;margin-top:.35rem}
+.thumbs i{width:52px;height:40px;border-radius:4px;background:linear-gradient(135deg,#cfd9e2,#aebdca)}
+
+/* overview */
+.overview{background:#fff;border-radius:10px;padding:1.5rem}
+.bars{display:grid;grid-template-columns:repeat(8,1fr);align-items:end;height:180px;border-bottom:2px solid var(--ink);margin-top:1.25rem}
+.bar{display:flex;flex-direction:column-reverse;align-items:stretch;margin:0 22%;gap:2px}
+.bar i{display:block;border-radius:2px 2px 0 0}
+.bar .ok{background:var(--teal)}.bar .near{background:var(--amber)}.bar .lt{background:var(--late)}
+.ticks{display:grid;grid-template-columns:repeat(8,1fr);height:10px}
+.ticks i{border-left:2px solid var(--ink)}.ticks i:last-child{border-right:2px solid var(--ink)}
+.ov-labels{display:grid;grid-template-columns:repeat(8,1fr);font-size:12.5px;color:var(--muted);margin-top:.35rem;line-height:1.35}
+.ov-labels b{display:block;color:var(--ink);font-size:18px}
+.legend{display:flex;gap:1.25rem;font-size:13px;color:var(--muted);margin-top:1rem}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:.35rem;background:var(--c)}
+
+/* login */
+.login{display:grid;grid-template-columns:5fr 4fr;min-height:100dvh}
+.login-l{background:var(--ink);color:#fff;padding:clamp(2rem,6vw,5rem);display:grid;align-content:center;gap:2rem}
+.login-l h2{font-size:31px;line-height:1.3;font-weight:700;max-width:16ch}
+.login-l p{color:#C8D5E1;max-width:42ch}
+.login-l .scale .seg,.login-l .scale .seg::before{border-color:#5d7891}
+.login-l .scale .seg span{background:#5d7891}
+.login-l .scale .labels{color:#AFC1D1}
+.login-l .scale .labels .now{color:#fff}
+.login-r{display:grid;place-items:center;padding:2rem}
+.login-r form{width:min(100%,22rem);display:grid;gap:.4rem}
+.login-r h1{font-size:21.6px;margin-bottom:.25rem}
+.login-r .lead{color:var(--muted);font-size:14px;margin-bottom:1.1rem}
+.login-r .btn{margin-top:.6rem;min-height:46px}
+.login-r .help{margin-top:1rem;color:var(--muted);font-size:13px}
+
+/* mobile */
+.tabbar{display:none}
+@media (max-width:760px){
+  .shell{grid-template-columns:1fr}
+  .side{display:none}
+  .main{padding:1rem 1rem 6rem}
+  .top{flex-direction:column;align-items:stretch}
+  .grid{grid-template-columns:1fr}
+  .tabs{flex-wrap:nowrap;overflow-x:auto}
+  .tabs a{white-space:nowrap}
+  thead{display:none}
+  tr{display:grid;grid-template-columns:1fr auto;gap:.2rem .75rem;padding:.85rem 1rem;border-bottom:1px solid #E7ECF0}
+  td{padding:0;border:0}
+  td.mc{grid-column:1/-1}
+  td:last-child{grid-column:1/-1;text-align:left;margin-top:.5rem}
+  td:last-child .btn{width:100%}
+  tr.turn{box-shadow:inset 4px 0 var(--amber)} tr.turn td:first-child{box-shadow:none}
+  .scale .labels{font-size:0}.scale .labels .now{font-size:12.5px;grid-column:span 4}
+  .todo-foot{position:sticky;bottom:64px;background:#fff;margin:1.25rem -1.5rem -1.4rem;padding:1rem 1.5rem;border-radius:0 0 10px 10px}
+  .todo-foot .btn{flex:1}
+  .tabbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;height:64px;background:var(--ink);color:#E6EDF3;z-index:40}
+  .tabbar a{display:grid;place-items:center;text-decoration:none;font-size:12.5px}
+  .tabbar a[aria-current]{color:var(--amber);font-weight:600}
+  .fab{position:fixed;right:1rem;bottom:76px;z-index:41;width:56px;height:56px;border-radius:50%;background:var(--amber);color:var(--ink);display:grid;place-items:center;font-size:28px;text-decoration:none;box-shadow:0 6px 18px rgb(23 50 77/.3)}
+  .login{grid-template-columns:1fr}
+  .bars{height:140px}
+  .ov-labels{font-size:0}.ov-labels b{font-size:15px}
+}
+@media (min-width:761px){.fab{display:none}}
+</style>
+</head>
+<body>
+
+<div class="switch" role="group" aria-label="เลือกหน้าตัวอย่าง">
+  <button aria-pressed="true" data-s="queue">งานของฉัน</button>
+  <button aria-pressed="false" data-s="job">ใบงาน</button>
+  <button aria-pressed="false" data-s="ov">ภาพรวม</button>
+  <button aria-pressed="false" data-s="login">Login</button>
+</div>
+
+<!-- ===================== QUEUE ===================== -->
+<section class="screen on" id="queue">
+<div class="shell">
+  <aside class="side">
+    <div class="logo"><i>MLS</i>My Lab Scale</div>
+    <a class="create" href="#">+ รับเครื่องใหม่</a>
+    <nav aria-label="งานซ่อม">
+      <a href="#" aria-current="page">งานของฉัน <span class="badge num">12</span></a>
+      <a href="#">ใบงานทั้งหมด</a>
+      <a href="#">ปิดแล้ว</a>
+      <p>อะไหล่</p>
+      <a href="#">สต็อกอะไหล่</a>
+      <a href="#">รอรับเข้า <span class="badge num">3</span></a>
+      <p>รายงาน</p>
+      <a href="#">แดชบอร์ด</a>
+      <a href="#">ภาพรวมงานซ่อม</a>
+    </nav>
+    <div class="who"><div><b>สมชาย ใจดี</b><small>ช่างเทคนิค</small></div></div>
+  </aside>
+  <main class="main">
+    <div class="top">
+      <h1>งานของฉัน</h1>
+      <div class="search">ค้นหาเลข Job, ลูกค้า หรือ S/N</div>
+    </div>
+    <nav class="tabs" aria-label="คิวงาน">
+      <a href="#" aria-current="page">ทั้งหมด <span class="n num">12</span></a>
+      <a href="#">วิเคราะห์อาการ <span class="n num">4</span></a>
+      <a href="#">ขอเบิกอะไหล่ <span class="n num">2</span></a>
+      <a href="#">กำลังซ่อม / QC <span class="n num">3</span></a>
+      <a href="#">รอส่งมอบ <span class="n num">3</span></a>
+    </nav>
+    <div class="table">
+      <table>
+        <thead><tr><th>เลข Job</th><th>เครื่อง / ลูกค้า</th><th>ขั้นตอน</th><th>อยู่ในขั้นนี้</th><th></th></tr></thead>
+        <tbody>
+          <tr class="turn">
+            <td class="jobno num">MLS-00139</td>
+            <td class="eq"><strong>Sartorius Entris BCE224</strong><small>โรงพยาบาลศิริราช</small></td>
+            <td class="mc"><div class="mini"><i class="d"></i><i class="d"></i><i class="d"></i><i class="c l"></i><i></i><i></i><i></i><i></i></div></td>
+            <td class="days l num">7 วัน<small>กำหนด 5 วัน</small></td>
+            <td><a class="btn" href="#">บันทึกผ่าน QC</a></td>
+          </tr>
+          <tr class="turn">
+            <td class="jobno num">MLS-00142</td>
+            <td class="eq"><strong>Ohaus Pioneer PX224</strong><small>มหาวิทยาลัยเกษตรศาสตร์</small></td>
+            <td class="mc"><div class="mini"><i class="d"></i><i class="c"></i><i></i><i></i><i></i><i></i><i></i><i></i></div></td>
+            <td class="days num">2 วัน<small>กำหนด 3 วัน</small></td>
+            <td><a class="btn" href="#">วิเคราะห์อาการ</a></td>
+          </tr>
+          <tr class="turn">
+            <td class="jobno num">MLS-00145</td>
+            <td class="eq"><strong>Mettler Toledo ME204</strong><small>บริษัท ไทยฟาร์มา จำกัด</small></td>
+            <td class="mc"><div class="mini"><i class="d"></i><i class="c"></i><i></i><i></i><i></i><i></i><i></i><i></i></div></td>
+            <td class="days num">วันนี้<small>กำหนด 3 วัน</small></td>
+            <td><a class="btn" href="#">วิเคราะห์อาการ</a></td>
+          </tr>
+          <tr>
+            <td class="jobno num">MLS-00131</td>
+            <td class="eq"><strong>A&amp;D GX-6100</strong><small>กรมวิทยาศาสตร์บริการ</small></td>
+            <td class="mc"><div class="mini"><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i><i></i><i></i><i></i></div></td>
+            <td class="days num">1 วัน<small>กำหนด 5 วัน</small></td>
+            <td><span class="wait">รอฝ่ายจัดซื้อเบิกอะไหล่</span></td>
+          </tr>
+          <tr>
+            <td class="jobno num">MLS-00128</td>
+            <td class="eq"><strong>Shimadzu AUW220D</strong><small>สถาบันวิจัยวิทยาศาสตร์สุขภาพ</small></td>
+            <td class="mc"><div class="mini"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i><i></i></div></td>
+            <td class="days num">วันนี้<small>กำหนด 1 วัน</small></td>
+            <td><span class="wait">ส่งให้ฝ่ายบริการลูกค้าแล้ว</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+</section>
+
+<!-- ===================== JOB ===================== -->
+<section class="screen" id="job">
+<div class="shell">
+  <aside class="side">
+    <div class="logo"><i>MLS</i>My Lab Scale</div>
+    <a class="create" href="#">+ รับเครื่องใหม่</a>
+    <nav aria-label="งานซ่อม">
+      <a href="#" aria-current="page">งานของฉัน <span class="badge num">12</span></a>
+      <a href="#">ใบงานทั้งหมด</a>
+      <a href="#">ปิดแล้ว</a>
+      <p>อะไหล่</p>
+      <a href="#">สต็อกอะไหล่</a>
+      <a href="#">รอรับเข้า <span class="badge num">3</span></a>
+      <p>รายงาน</p>
+      <a href="#">แดชบอร์ด</a>
+      <a href="#">ภาพรวมงานซ่อม</a>
+    </nav>
+    <div class="who"><div><b>สมชาย ใจดี</b><small>ช่างเทคนิค</small></div></div>
+  </aside>
+  <main class="main">
+    <article class="head">
+      <div class="head-top">
+        <div>
+          <span class="jobno num">MLS-00142 · S/N B452318920</span>
+          <h1>Ohaus Pioneer PX224</h1>
+          <p>มหาวิทยาลัยเกษตรศาสตร์ · รับเครื่อง 9 ธ.ค. 2569 · มัดจำค่าตรวจเช็ค 500 บาท</p>
+        </div>
+        <div style="display:flex;gap:.5rem"><a class="btn line" href="#">แก้ไขข้อมูลรับเครื่อง</a></div>
+      </div>
+      <div class="scale" style="--pos:18.75%">
+        <div class="rail">
+          <div class="seg done"><span style="left:33%"></span><span style="left:66%"></span></div>
+          <div class="seg"><span style="left:33%"></span><span style="left:66%"></span></div>
+          <div class="seg"><span style="left:20%"></span><span style="left:40%"></span><span style="left:60%"></span><span style="left:80%"></span></div>
+          <div class="seg"><span style="left:20%"></span><span style="left:40%"></span><span style="left:60%"></span><span style="left:80%"></span></div>
+          <div class="seg"></div>
+          <div class="seg"><span style="left:50%"></span></div>
+          <div class="seg"><span style="left:25%"></span><span style="left:50%"></span><span style="left:75%"></span></div>
+          <div class="seg"></div>
+          <div class="needle" aria-hidden="true"></div>
+        </div>
+        <div class="labels"><span>รับเครื่อง</span><span class="now">ประเมินราคา</span><span>อะไหล่</span><span>ซ่อม / QC</span><span>แจ้งซ่อมเสร็จ</span><span>ส่งมอบ</span><span>วางบิล</span><span>ปิดงาน</span></div>
+      </div>
+      <div class="holder"><span>ผู้รับผิดชอบ <b>ช่างเทคนิค</b></span><span class="num">อยู่ขั้นนี้ <b class="amb">2 จาก 3 วัน</b></span><span>สถานะ <b>รอเริ่มขั้นตอน ประเมินราคา</b></span></div>
+      <nav class="views" aria-label="ข้อมูลใบงาน"><a href="#" aria-current="page">บันทึกภายใน</a><a href="#">ข้อมูลสำหรับลูกค้า</a></nav>
+    </article>
+
+    <div class="grid">
+      <div>
+        <section class="todo" aria-labelledby="todo-t">
+          <h2 id="todo-t">วิเคราะห์อาการ</h2>
+          <p class="for">ถึงตาคุณ · บันทึกอาการที่พบและอะไหล่ที่ต้องเปลี่ยน แล้วส่งให้ฝ่ายขายออกใบเสนอราคา</p>
+          <div class="field"><label>อาการที่พบ</label><div class="input area">ค่าน้ำหนักไม่นิ่ง แกว่ง ±0.3 mg โหลดเซลล์มีความชื้น ขั้วต่อบอร์ดหลักเป็นสนิม</div></div>
+          <div class="field"><label>อะไหล่ที่ต้องเปลี่ยน</label>
+            <div class="parts-row"><div class="input">LC-224 โหลดเซลล์ Pioneer</div><div class="input num">1</div><span class="x">ลบ</span></div>
+            <div class="parts-row"><div class="input">CN-07 ขั้วต่อบอร์ด 7 pin</div><div class="input num">2</div><span class="x">ลบ</span></div>
+            <a class="add" href="#">+ เพิ่มอะไหล่</a>
+          </div>
+          <div class="field"><label>รูปประกอบ</label><small>ถ่ายหรือแนบได้ 4 รูป</small><div class="thumbs"><i></i><i></i><a class="btn line" href="#" style="min-height:40px">ถ่ายรูป</a></div></div>
+          <div class="todo-foot"><small>ส่งต่อให้ฝ่ายขายทันทีที่บันทึก</small><a class="btn" href="#">บันทึกผลวิเคราะห์</a></div>
+        </section>
+        <details class="ref"><summary>ใบเสนอราคา <small>ยังไม่ได้จัดทำ</small></summary><div class="body">เปิดให้ฝ่ายขายจัดทำหลังบันทึกผลวิเคราะห์</div></details>
+        <details class="ref"><summary>อะไหล่ที่ขอเบิก <small>ยังไม่มีคำขอ</small></summary><div class="body">—</div></details>
+        <details class="ref"><summary>ข้อมูลรับเครื่อง <small>อาการแจ้ง: ค่าไม่นิ่ง</small></summary><div class="body">ผู้ติดต่อ คุณวิไล · 08x-xxx-4521 · อุปกรณ์ที่มากับเครื่อง: ถาดชั่ง, อะแดปเตอร์</div></details>
+      </div>
+      <aside class="timeline" aria-labelledby="tl-t">
+        <h2 id="tl-t">ไทม์ไลน์</h2>
+        <ol>
+          <li><time class="num">9 ธ.ค. 2569 · 14:05</time><b>รอเริ่มขั้นตอน ประเมินราคา</b><p>ส่งเข้าคิวช่างเทคนิค</p></li>
+          <li><time class="num">9 ธ.ค. 2569 · 09:15</time><b>รับเครื่องแล้ว</b><p>โดย ปรียา · บริการลูกค้า</p><div class="thumbs"><i></i><i></i><i></i></div></li>
+        </ol>
+      </aside>
+    </div>
+  </main>
+</div>
+</section>
+
+<!-- ===================== OVERVIEW ===================== -->
+<section class="screen" id="ov">
+<div class="shell">
+  <aside class="side">
+    <div class="logo"><i>MLS</i>My Lab Scale</div>
+    <nav aria-label="งานซ่อม">
+      <a href="#">ใบงานทั้งหมด</a>
+      <a href="#">ปิดแล้ว</a>
+      <p>อะไหล่</p>
+      <a href="#">สต็อกอะไหล่</a>
+      <p>รายงาน</p>
+      <a href="#">แดชบอร์ด</a>
+      <a href="#" aria-current="page">ภาพรวมงานซ่อม</a>
+    </nav>
+    <div class="who"><div><b>อรุณี ศรีสุข</b><small>ผู้จัดการ</small></div></div>
+  </aside>
+  <main class="main">
+    <div class="top"><h1>ภาพรวมงานซ่อม</h1><div class="search">ค้นหาเลข Job, ลูกค้า หรือ S/N</div></div>
+    <section class="overview">
+      <h2>งานที่เปิดอยู่ 38 ใบ · เกินกำหนด 5 ใบ</h2>
+      <div class="bars">
+        <div class="bar"><i class="ok" style="height:20px"></i></div>
+        <div class="bar"><i class="ok" style="height:60px"></i><i class="near" style="height:20px"></i><i class="lt" style="height:10px"></i></div>
+        <div class="bar"><i class="ok" style="height:30px"></i><i class="lt" style="height:20px"></i></div>
+        <div class="bar"><i class="ok" style="height:70px"></i><i class="near" style="height:10px"></i><i class="lt" style="height:10px"></i></div>
+        <div class="bar"><i class="ok" style="height:20px"></i></div>
+        <div class="bar"><i class="ok" style="height:30px"></i><i class="near" style="height:10px"></i></div>
+        <div class="bar"><i class="ok" style="height:40px"></i><i class="lt" style="height:10px"></i></div>
+        <div class="bar"></div>
+      </div>
+      <div class="ticks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="ov-labels num"><span><b>2</b>รับเครื่อง</span><span><b>9</b>ประเมินราคา</span><span><b>5</b>อะไหล่</span><span><b>9</b>ซ่อม / QC</span><span><b>2</b>แจ้งเสร็จ</span><span><b>4</b>ส่งมอบ</span><span><b>5</b>วางบิล</span><span><b>0</b>ปิดงาน</span></div>
+      <div class="legend"><span style="--c:var(--teal)">ตรงเวลา</span><span style="--c:var(--amber)">ใกล้กำหนด</span><span style="--c:var(--late)">เกินกำหนด</span></div>
+    </section>
+  </main>
+</div>
+</section>
+
+<!-- ===================== LOGIN ===================== -->
+<section class="screen" id="login">
+<div class="login">
+  <div class="login-l">
+    <h2>ติดตามงานซ่อมและสอบเทียบ ทุกขั้นในที่เดียว</h2>
+    <p>รับเครื่อง ประเมินราคา เบิกอะไหล่ ซ่อมและ QC จนส่งมอบและปิดงาน แต่ละแผนกเห็นเฉพาะงานที่ถึงตาตัวเอง</p>
+    <div class="scale" id="login-scale" style="--pos:0%">
+      <div class="rail">
+        <div class="seg done"><span style="left:50%"></span></div><div class="seg done"><span style="left:50%"></span></div><div class="seg done"><span style="left:50%"></span></div>
+        <div class="seg"><span style="left:50%"></span></div><div class="seg"><span style="left:50%"></span></div><div class="seg"><span style="left:50%"></span></div><div class="seg"><span style="left:50%"></span></div><div class="seg"></div>
+        <div class="needle" aria-hidden="true"></div>
+      </div>
+      <div class="labels"><span>รับเครื่อง</span><span>ประเมินราคา</span><span>อะไหล่</span><span class="now">ซ่อม / QC</span><span>แจ้งเสร็จ</span><span>ส่งมอบ</span><span>วางบิล</span><span>ปิดงาน</span></div>
+    </div>
+  </div>
+  <div class="login-r">
+    <form onsubmit="return false">
+      <h1>เข้าสู่ระบบสำหรับพนักงาน</h1>
+      <p class="lead">ใช้อีเมลหรือชื่อผู้ใช้ที่ผู้ดูแลระบบสร้างให้</p>
+      <label class="field" style="margin:0"><span style="font-weight:600;font-size:14px">อีเมลหรือชื่อผู้ใช้</span><input class="input" autocomplete="username"></label>
+      <label class="field" style="margin:0"><span style="font-weight:600;font-size:14px">รหัสผ่าน</span><input class="input" type="password" autocomplete="current-password"></label>
+      <button class="btn" type="submit">เข้าสู่ระบบ</button>
+      <p class="help">ลืมรหัสผ่าน ติดต่อผู้ดูแลระบบของบริษัทเพื่อรีเซ็ต</p>
+    </form>
+  </div>
+</div>
+</section>
+
+<nav class="tabbar" aria-label="เมนูหลัก"><a href="#" aria-current="page">งานของฉัน</a><a href="#">ใบงาน</a><a href="#">อะไหล่</a><a href="#">เพิ่มเติม</a></nav>
+<a class="fab" href="#" aria-label="รับเครื่องใหม่">+</a>
+
+<script>
+const btns=document.querySelectorAll('.switch button');
+btns.forEach(b=>b.addEventListener('click',()=>{
+  btns.forEach(x=>x.setAttribute('aria-pressed',x===b));
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===b.dataset.s));
+  if(b.dataset.s==='login'){const s=document.getElementById('login-scale');s.style.setProperty('--pos','0%');requestAnimationFrame(()=>requestAnimationFrame(()=>s.style.setProperty('--pos','43.75%')));}
+  if(b.dataset.s==='job'){const s=document.querySelector('#job .scale');s.style.setProperty('--pos','0%');requestAnimationFrame(()=>requestAnimationFrame(()=>s.style.setProperty('--pos','18.75%')));}
+}));
+</script>
+</body>
+</html>
