@@ -24,7 +24,7 @@
 .iv-branch { margin-left: 2em; }
 .iv-address { white-space: pre-line; }
 .iv-paper .po-number dt { min-width: 6.2em; }
-.iv-terms { display: grid; grid-template-columns: .9fr 1.15fr 1.3fr 1.3fr; gap: .35em; margin-top: .35em; }
+.iv-terms { display: grid; grid-template-columns: .8fr 1.3fr 1.3fr 1.2fr; gap: .35em; margin-top: .35em; }
 .iv-terms .po-box { display: flex; gap: .6em; align-items: baseline; }
 .iv-terms b { flex: none; }
 .iv-left { display: grid; gap: .35em; grid-template-rows: 1fr auto; }
