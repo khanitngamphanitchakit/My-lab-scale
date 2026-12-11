@@ -46,12 +46,10 @@
 .iv-document .page-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 @media (max-width: 640px) { .iv-line-fields { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
 
-/* Side by side only when the billing card itself is wide enough; the job page card is narrower than the window. */
-.iv-billing { container-type: inline-size; }
+/* The job page is at most ~1200px wide, too narrow for the form beside an A4 preview: the form sits above the paper. */
 .iv-billing .po-layout.iv-layout { grid-template-columns: minmax(0, 1fr); }
 .iv-billing .iv-layout .po-preview { position: static; }
 .iv-billing .iv-layout .po-form .po-grid { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
-@container (min-width: 1150px) {
-  .iv-billing .po-layout.iv-layout { grid-template-columns: minmax(22rem, 2fr) minmax(0, 3fr); }
-  .iv-billing .iv-layout .po-preview { position: sticky; top: 1rem; }
-}
+
+/* Job-page form cards are capped at 42rem for short forms; the invoice form and its A4 preview need the full width. */
+.form-card:has(.iv-billing) { max-width: none; }
