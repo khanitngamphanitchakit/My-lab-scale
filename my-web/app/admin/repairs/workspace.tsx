@@ -172,11 +172,11 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         {actor.owner && history}
       </> : analysisMenu && preAnalysis ? beforeQuotation : partsMenu ? <>
         {parts && (requestAllowed || parts.requests.length > 0) &&
-          <PartsPanel key={`parts-${job.id}-${parts.rounds}`} job={job.id} data={parts} canRequest={requestAllowed} canAddMore={actor.owner} findings={findings} />}
+          <PartsPanel key={`parts-${job.id}-${parts.rounds}`} job={job.id} data={parts} canRequest={requestAllowed} findings={findings} />}
         {canPreviewQuotation(actor) && foldQuote("ใบเสนอราคาที่ส่งให้ลูกค้า", <QuotationPanel job={id} actor={actor} readOnly />)}
       </> : <>
       {parts && (requestAllowed || parts.requests.length > 0) &&
-        <PartsPanel key={`parts-${job.id}-${parts.rounds}`} job={job.id} data={parts} canRequest={requestAllowed} canAddMore={actor.owner} findings={findings} />}
+        <PartsPanel key={`parts-${job.id}-${parts.rounds}`} job={job.id} data={parts} canRequest={requestAllowed} findings={findings} />}
       {!customerReview && (hasAccess(actor,"editIntake") || hasAccess(actor,"deleteJob")) && <IntakeEditor key={`intake-${job.id}`} job={job}
         open={editIntake} editable={hasAccess(actor,"editIntake")} deletable={hasAccess(actor,"deleteJob")} note={first.note} reference={first.reference ?? ""} />}
 

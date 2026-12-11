@@ -33,7 +33,7 @@ function suggestedLines(findings: Finding[], data: JobParts): Line[] {
   return lines;
 }
 
-export function PartsPanel({ job, data, canRequest: allowed, canAddMore = false, findings = [] }: { job: number; data: JobParts; canRequest: boolean; canAddMore?: boolean; findings?: Finding[] }) {
+export function PartsPanel({ job, data, canRequest: allowed, findings = [] }: { job: number; data: JobParts; canRequest: boolean; findings?: Finding[] }) {
   const suggested = suggestedLines(findings, data);
   const [lines, setLines] = useState<Line[]>(() => suggested.length ? suggested : [blankLine()]);
   const [message, setMessage] = useState("");
@@ -79,7 +79,7 @@ export function PartsPanel({ job, data, canRequest: allowed, canAddMore = false,
 
   return <section className="surface form-card" id="part-request">
     <h2>{canRequest ? "ขอเบิกอะไหล่" : "คำขอเบิกอะไหล่"}</h2>
-    {allowed && sent && <p className="info-note" role="status"><strong>✓ ส่งคำขอเบิกอะไหล่แล้ว</strong> · รอฝ่ายจัดซื้อดำเนินการ{canAddMore ? " · ผู้ดูแลระบบส่งคำขอเพิ่มได้" : " · ถ้าต้องการอะไหล่เพิ่มกรุณาแจ้งผู้ดูแลระบบ"}</p>}
+    {allowed && sent && <p className="info-note" role="status"><strong>✓ ส่งคำขอเบิกอะไหล่แล้ว</strong> · รอฝ่ายจัดซื้อดำเนินการ</p>}
     {allowed && allRejected && <p className="info-note" role="status">ฝ่ายจัดซื้อปฏิเสธคำขอทั้งหมดของใบงานนี้ ส่งคำขอใหม่ได้</p>}
     {allowed && extraRound && <p className="info-note" role="status">ลูกค้ายืนยันค่าใช้จ่ายเพิ่มแล้ว ส่งคำขอเบิกอะไหล่เพิ่มได้อีก 1 ครั้ง</p>}
     {allowed && findings.length > 0 && <div className="info-note">

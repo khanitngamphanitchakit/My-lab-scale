@@ -52,17 +52,15 @@ export async function requestParts(actor: Operator, job: number, lines: PartRequ
     if (!active || !current || !canRequestParts(active, String(current.status), typeof current.quotationStatus === "string" ? current.quotationStatus : null)) {
       return "ขอเบิกได้เฉพาะใบงานที่ลูกค้ายืนยันใบเสนอราคาแล้วหรือไม่มีค่าใช้จ่าย และบัญชีมีสิทธิ์เบิก";
     }
-    // Staff send one request per approval of the job (the first approval or free assessment, then each approved extra cost).
-    // A request purchasing rejected in full does not count. The admin may add parts any time.
+    // One request per approval of the job (the first approval or free assessment, then each approved extra cost), for everyone.
+    // A request purchasing rejected in full does not count.
     // A resend of this same form (same keys) is still accepted. One form shares one requested_at.
-    if (!active.owner) {
-      const used = await tx.execute({sql:`SELECT
-          (SELECT COUNT(DISTINCT requested_at) FROM part_requests WHERE job_id=? AND status<>'rejected'
-            AND request_key NOT IN (${lines.map(() => "?").join(",")})) AS sent,
-          (SELECT COUNT(*) FROM repair_updates WHERE job_id=? AND status IN (?,?)) AS rounds`,
-        args:[job, ...lines.map(line => line.key), job, approvedStatus, noChargeStatus]});
-      if (Number(used.rows[0].sent) >= Number(used.rows[0].rounds)) return "ใบงานนี้ส่งคำขอเบิกอะไหล่ไปแล้ว ถ้าต้องการอะไหล่เพิ่มกรุณาแจ้งผู้ดูแลระบบ";
-    }
+    const used = await tx.execute({sql:`SELECT
+        (SELECT COUNT(DISTINCT requested_at) FROM part_requests WHERE job_id=? AND status<>'rejected'
+          AND request_key NOT IN (${lines.map(() => "?").join(",")})) AS sent,
+        (SELECT COUNT(*) FROM repair_updates WHERE job_id=? AND status IN (?,?)) AS rounds`,
+      args:[job, ...lines.map(line => line.key), job, approvedStatus, noChargeStatus]});
+    if (Number(used.rows[0].sent) >= Number(used.rows[0].rounds)) return "ใบงานนี้ส่งคำขอเบิกอะไหล่ไปแล้ว ส่งซ้ำไม่ได้";
     const now = new Date().toISOString();
     let saved = 0;
     for (const {code, quantity, shownStock, key} of lines) {
