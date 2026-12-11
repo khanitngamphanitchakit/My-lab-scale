@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionLabel } from "../action-label";
+
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -101,7 +103,7 @@ export function CustomerReview({ job, source, internalStatus, photos, revisions,
     {editable && <dialog className="repair-camera review-dialog" ref={preview} aria-label="ตัวอย่างข้อมูลสำหรับลูกค้า">
       <h2>ตัวอย่างข้อมูลสำหรับลูกค้า</h2><CustomerContent content={content} />
       <div className="job-actions"><button type="button" className="file-button" disabled={busy} onClick={() => preview.current?.close()}>กลับไปแก้ไข</button>
-        <button type="button" className="button" disabled={busy} onClick={() => void save("approved")}>ยืนยันข้อมูลสำหรับลูกค้า</button></div>
+        <button type="button" className="button" disabled={busy} onClick={() => void save("approved")}><ActionLabel busy={busy}>ยืนยันข้อมูลสำหรับลูกค้า</ActionLabel></button></div>
     </dialog>}
   </div>;
 }

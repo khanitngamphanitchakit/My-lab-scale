@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionLabel } from "../action-label";
+
 import { useEffect, useRef, useState } from "react";
 import { drawPhoto, encodePhoto } from "./photo";
 
@@ -100,7 +102,7 @@ export function RepairCamera({ onClose, onCapture, onNativePhoto }: Props) {
     {!review && !error && !ready && <p role="status">กำลังเปิดกล้อง กรุณาอนุญาตเมื่อเบราว์เซอร์ถาม</p>}
     <div className="photo-controls">
       {review ? <>
-        <button className="button" type="button" disabled={saving} onClick={confirm}>ใช้รูปนี้</button>
+        <button className="button" type="button" disabled={saving} onClick={confirm}><ActionLabel busy={saving} pendingText="กำลังเตรียมรูป…">ใช้รูปนี้</ActionLabel></button>
         <button className="file-button" type="button" disabled={saving} onClick={startAgain}>ถ่ายใหม่</button>
       </> : error ? <>
         <button className="file-button" type="button" onClick={startAgain}>ลองเปิดกล้องอีกครั้ง</button>
