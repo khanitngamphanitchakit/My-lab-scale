@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
-import { billingStage, cancelledStatus, depositMethods, maxPhotos, noChargeStatus, partsStage, returnStage, stageOf, workflow } from "./model";
+import { billingStage, cancelledStatus, depositMethods, maxPhotos, noChargeStatus, partsStage, returnStage, stageOf, statusLabel, workflow } from "./model";
 import { availableStatuses, canEditQuotation, canRecordEstimate, correctionTargets, handoffAfter, hasAccess, invoicedStatus, type Operator } from "./permissions";
 import { preparePhoto } from "./photo";
 import { RepairCamera } from "./camera";
@@ -145,7 +145,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
       {analysis ? <input type="hidden" name="status" value={analysisStatus} />
       : stage === workflow[0] ? <label>สถานะงานซ่อม<input name="status" value="รับเครื่องแล้ว" readOnly /></label> :
       <label>สถานะงานซ่อม<select key={stageTitle} name="status" value={selectedStatus} onChange={event => setChosen(event.target.value)}>
-        {options.map(option => <option key={option}>{option}</option>)}
+        {options.map(option => <option key={option} value={option}>{statusLabel(option)}</option>)}
       </select></label>}
       <label>{analysis ? "อาการที่ตรวจพบ" : technicianEntry ? "รายละเอียดที่ต้องซ่อม / อาการ" : job ? "รายละเอียดงานซ่อมภายใน" : "รายละเอียดงาน"}
         <textarea name="note" required maxLength={3000} rows={4} placeholder={analysis ? "อธิบายอาการเสียที่ตรวจพบและสาเหตุ" : technicianEntry ? "อธิบายอาการที่ตรวจพบและงานที่ต้องซ่อม" : job ? "ระบุสิ่งที่ตรวจพบ งานที่ทำ และขั้นตอนถัดไป" : "อาการเสียหรืองานที่ลูกค้าแจ้ง"} />

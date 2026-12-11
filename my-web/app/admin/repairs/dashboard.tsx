@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { approvedStatus, cancelledStatus, jobNumber, stageLimitDays, stageOf, workflow } from "./model";
+import { approvedStatus, cancelledStatus, jobNumber, stageLimitDays, stageOf, statusLabel, workflow } from "./model";
 import { awaitsQuotationResponse, hasAccess, matchesQueue, type Operator } from "./permissions";
 import { calculateQuote, money, type Quotation } from "./quotation";
 import type { DashboardData, HistoryEntry, RepairJob } from "./store";
@@ -175,7 +175,7 @@ export function Dashboard({ actor, jobs, data }: { actor: Operator; jobs: Repair
             {data.recent.length ? <ul>{data.recent.map(item => <li key={item.id}>
               <Link href={`/admin?job=${item.job_id}`}>
                 <span><strong>{item.equipment}</strong><small>{jobNumber(item.job_id)} · {item.customer}</small></span>
-                <span className="dash-activity-meta"><em>{item.status}</em><small>{item.username ?? "ระบบ"} · {ago(item.created_at, now)}</small></span>
+                <span className="dash-activity-meta"><em>{statusLabel(item.status)}</em><small>{item.username ?? "ระบบ"} · {ago(item.created_at, now)}</small></span>
               </Link>
             </li>)}</ul> : <p className="dash-empty">ยังไม่มีการบันทึก</p>}
           </section>
@@ -188,7 +188,7 @@ export function Dashboard({ actor, jobs, data }: { actor: Operator; jobs: Repair
               return <Link key={job.id} href={`/admin?job=${job.id}`} className="dash-stale-card">
                 <span className="dash-stale-top" title={state.label}><i style={{ background: state.color }} aria-hidden="true" />{idle === 0 ? "อัปเดตวันนี้" : `ค้าง ${idle} วัน`}</span>
                 <strong>{job.equipment}</strong>
-                <small>{jobNumber(job.id)} · {job.status}</small>
+                <small>{jobNumber(job.id)} · {statusLabel(job.status)}</small>
               </Link>;
             })}</div> : <p className="dash-empty">ไม่มีงานที่เปิดอยู่</p>}
             {canList && <Link className="dash-more" href="/admin?queue=all">ดูใบงานทั้งหมด</Link>}

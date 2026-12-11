@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { awaitsQuotationResponse, canAnalyse, canBeginWork, canFinishWork, needsAnalysis, canAssessCharge, canDecideQuotation, canStartRepair, canEditQuotation, canRequestParts, canSet, hasAccess, jobMenuRoles, matchesQueue, quotationResponseLabel, tracksQuotationResponses, waitingStatus, type Operator, type QueueFilter, type Role } from "./permissions";
-import { approvedStatus, cancelledStatus, jobNumber, noChargeStatus, stageOf, workflow } from "./model";
+import { approvedStatus, cancelledStatus, jobNumber, noChargeStatus, stageOf, statusLabel, workflow } from "./model";
 import type { RepairJob } from "./store";
 import { DeleteJobForm } from "./intake-editor";
 import { analysisStatus } from "./findings";
@@ -109,7 +109,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
                 <Link className="ghost-button" href={`/admin?job=${job.id}&queue=parts#part-request`}>ขอเบิกอะไหล่</Link>}
                 <span className="queue-note">รอฝ่ายจัดซื้อเบิกอะไหล่</span></>
             : canBeginWork(actor, job.status) ? <WorkStep job={job.id} latest={job.latest} step="begin" />
-            : canFinishWork(actor, job.status) ? <><span className="queue-note">{job.status}</span><WorkStep job={job.id} latest={job.latest} step="finish" /></>
+            : canFinishWork(actor, job.status) ? <><span className="queue-note">{statusLabel(job.status)}</span><WorkStep job={job.id} latest={job.latest} step="finish" /></>
             : stageIndex > 3 ? <span className="queue-note">ส่งให้ฝ่ายบริการลูกค้าแล้ว</span>
             : stageIndex === 3 ? <span className="queue-note">{job.status}</span> : null;
           return <tr key={job.id}>
@@ -117,8 +117,8 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
           <td>{job.customer}</td>
           <td><div className="queue-response">
             <span className="repair-status">{statusOnly ? quotationResponseLabel(job.status, job.quotationStatus)
-              : handoverQueue && job.quotationStatus === cancelledStatus ? (job.status === waitingStatus(5) ? "ยกเลิกซ่อม · รอส่งคืนเครื่อง" : `ยกเลิกซ่อม · ${job.status}`)
-              : handoverQueue && job.status === waitingStatus(4) ? "ผ่าน QC แล้ว" : job.status}</span>
+              : handoverQueue && job.quotationStatus === cancelledStatus ? (job.status === waitingStatus(5) ? "ยกเลิกซ่อม · รอส่งคืนเครื่อง" : `ยกเลิกซ่อม · ${statusLabel(job.status)}`)
+              : handoverQueue && job.status === waitingStatus(4) ? "ผ่าน QC แล้ว" : statusLabel(job.status)}</span>
             {workAction}
           </div></td>
           <td><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>

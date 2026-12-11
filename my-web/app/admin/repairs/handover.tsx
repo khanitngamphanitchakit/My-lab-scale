@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
-import { appointedStatus, appointmentPrefix, deliveredStatus, workflow } from "./model";
+import { appointedStatus, appointmentPrefix, deliveredStatus, statusLabel, workflow } from "./model";
 
 // Stage 5 "แจ้งซ่อมเสร็จ" (customer service) and stage 6 "ส่งมอบเครื่อง" (delivery).
 // Both use the statuses the workflow already has, so no table changes are needed:
@@ -62,7 +62,7 @@ export function NotifyStep({ job, latest, status, appointment, contact, summary,
 
   return <section className="surface form-card" id="handover">
     <h2>แจ้งซ่อมเสร็จ</h2>
-    <p className="info-note" role="status"><strong>สถานะปัจจุบัน:</strong> {status}
+    <p className="info-note" role="status"><strong>สถานะปัจจุบัน:</strong> {statusLabel(status)}
       {appointment && <> · <strong>{appointment}</strong></>}</p>
     {summary.length > 0 && <div className="stage-guide"><strong>{returning ? "สรุปงาน (ลูกค้ายกเลิกซ่อม ส่งคืนเครื่อง)" : "สรุปงานซ่อม"}</strong>
       <ul>{summary.map((line, i) => <li key={i}>{line}</li>)}</ul></div>}
@@ -115,7 +115,7 @@ export function DeliverStep({ job, latest, status, appointment, canHandoff, retu
 
   return <section className="surface form-card" id="handover">
     <h2>{returning ? "ส่งคืนเครื่อง" : "ส่งมอบเครื่อง"}</h2>
-    <p className="info-note" role="status"><strong>สถานะปัจจุบัน:</strong> {status}
+    <p className="info-note" role="status"><strong>สถานะปัจจุบัน:</strong> {statusLabel(status)}
       {appointment && <> · <strong>{appointment}</strong></>}</p>
     <form className="repair-form" onSubmit={submit}>
       <fieldset disabled={busy}>

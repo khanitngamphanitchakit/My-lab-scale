@@ -7,7 +7,7 @@ import { QuotationPanel, QuotationProvider } from "./quotation-panel";
 import { canEditQuotation, canOpenJob, canRequestParts, hasAccess, operatorName, quotationResponseLabel, tracksQuotationResponses } from "./permissions";
 import { readJobParts } from "./parts-store";
 import { PartsPanel } from "./parts-panel";
-import { appointedStatus, appointmentPrefix, approvedStatus, billingStage, cancelledStatus, deliveredStatus, jobNumber, partsStage, stageOf, workflow } from "./model";
+import { appointedStatus, appointmentPrefix, approvedStatus, billingStage, cancelledStatus, deliveredStatus, jobNumber, partsStage, stageOf, statusLabel, workflow } from "./model";
 import { DeliverStep, NotifyStep } from "./handover";
 import { QuoteDecision } from "./quote-decision";
 import { StartRepair } from "./start-repair";
@@ -71,7 +71,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         <ol className="repair-timeline">{entries.map(entry => <li key={entry.id}>
           <div className="timeline-meta"><time dateTime={entry.created_at}>{stamp(entry.created_at)}</time>
             {entry.username && <span>· {entry.username}</span>}</div>
-          <h3>{entry.status}</h3>{!!entry.is_override && <strong>ผู้จัดการย้อนสถานะ</strong>}<p>{entry.note}</p>
+          <h3>{statusLabel(entry.status)}</h3>{!!entry.is_override && <strong>ผู้จัดการย้อนสถานะ</strong>}<p>{entry.note}</p>
           {detail.findings.some(f => f.update_id === entry.id) && <ul className="history-findings">{detail.findings.filter(f => f.update_id === entry.id)
             .map(f => <li key={f.position}>{f.description}{f.part_code && ` (${f.part_code})`} × {f.quantity}</li>)}</ul>}
           {entry.amount_satang !== null && <p>จำนวนเงินสำหรับใบเสนอราคา {baht.format(entry.amount_satang / 100)} บาท</p>}
@@ -128,7 +128,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
             {job.serial && <p className="job-number">S/N {job.serial}</p>}
             <h2>{job.equipment}</h2>
           </div>
-          <span className={`status-pill ${tone}`}>{job.status}</span>
+          <span className={`status-pill ${tone}`}>{statusLabel(job.status)}</span>
         </div>
         <dl className="job-facts">
           <div><dt>ลูกค้า</dt><dd>{job.customer}</dd></div>
