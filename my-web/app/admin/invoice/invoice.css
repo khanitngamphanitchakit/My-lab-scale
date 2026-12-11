@@ -51,7 +51,7 @@
 .iv-billing { container-type: inline-size; }
 .iv-billing .po-layout.iv-layout { grid-template-columns: minmax(0, 1fr); }
 .iv-billing .iv-layout .po-preview { position: static; container-type: inline-size; overflow: visible; }
-.iv-billing .iv-layout .po-preview .po-paper { width: 100%; min-width: 0; max-width: 210mm; font-size: min(.8rem, calc(100cqi / 58)); }
+.iv-billing .iv-layout .po-preview .po-paper { width: 100%; min-width: 0; max-width: 210mm; font-size: min(9.5pt, calc(100cqi / 62.66)); }
 @container (min-width: 52rem) {
   .iv-billing .po-layout.iv-layout { grid-template-columns: minmax(20rem, 2fr) minmax(0, 3fr); }
   .iv-billing .iv-layout .po-preview { position: sticky; top: 1rem; }
@@ -69,7 +69,7 @@
    the paper carries its own 10mm margin. The green bars print even when "background graphics" is off. */
 @page mls-iv { size: A4 portrait; margin: 0; }
 @media print {
-  .po-paper.iv-paper { page: mls-iv; padding: 9mm 10mm 8mm !important; font-size: 9.5pt !important; aspect-ratio: auto; min-height: 296mm; }
+  .po-paper.iv-paper { page: mls-iv; padding: 2.69em 2.98em 2.39em !important; font-size: 9.5pt !important; aspect-ratio: auto; min-height: 296mm; }
   .iv-paper, .iv-paper * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .iv-paper :is(.po-bottom, .iv-signatures) { break-inside: avoid; }
 }
@@ -81,3 +81,8 @@
 .po-paper.iv-paper { display: flex; flex-direction: column; box-sizing: border-box; aspect-ratio: 210 / 297; }
 .iv-paper .po-items { flex: 1 0 auto; }
 .iv-paper .po-items .iv-spacer td { height: 100%; padding: 0; }
+
+/* On screen the paper keeps the printed proportions (an A4 sheet is 62.66em wide at 9.5pt, margins 9/10/8 mm),
+   so the preview wraps text exactly like the print and can tell when the items no longer fit one page. */
+.po-preview .po-paper.iv-paper { padding: 2.69em 2.98em 2.39em; font-size: 9.5pt; }
+.iv-billing .iv-layout .po-preview .po-paper.iv-paper { font-size: min(9.5pt, calc(100cqi / 62.66)); }

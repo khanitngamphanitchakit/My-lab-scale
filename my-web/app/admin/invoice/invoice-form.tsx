@@ -1,12 +1,14 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ActionLabel } from "../action-label";
 import { showToast } from "../toast";
 import { saveInvoice } from "./actions";
 import { invoiceProblem, maxInvoiceLines, type InvoiceInput, type InvoiceLine } from "./model";
 import { InvoicePaper } from "./invoice-paper";
+
+const onePage = "รายการยาวเกิน 1 หน้ากระดาษ กรุณาลดรายการ ย่อชื่อรายการ หรือแยกเป็นใบกำกับภาษีอีกใบ";
 
 const blankLine = (): InvoiceLine => ({description: "", quantity: "1", unit: "งาน", price: "", discount: ""});
 
@@ -20,6 +22,24 @@ export function InvoiceForm({ job, latest, today, preset, deposit }: {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const key = useRef("");
+  const preview = useRef<HTMLDivElement>(null);
+  const [tooLong, setTooLong] = useState(false);
+
+  // The preview is the printed sheet at a smaller scale, so if it no longer fits one A4 page, neither will the print.
+  useEffect(() => {
+    const paper = preview.current?.querySelector<HTMLElement>(".iv-paper");
+    const spacer = paper?.querySelector<HTMLElement>(".iv-spacer");
+    if (!paper || !spacer) return;
+    const check = () => {
+      const box = paper.getBoundingClientRect();
+      const em = parseFloat(getComputedStyle(paper).fontSize);
+      setTooLong(box.height > box.width * 297 / 210 + 1 || spacer.getBoundingClientRect().height < em);
+    };
+    check();
+    const watch = new ResizeObserver(check);
+    watch.observe(paper);
+    return () => watch.disconnect();
+  }, []);
 
   const set = (field: keyof typeof head, value: string) => { setHead(h => ({...h, [field]: value})); setError(""); };
   const update = (index: number, patch: Partial<InvoiceLine>) => { setLines(all => all.map((line, i) => i === index ? {...line, ...patch} : line)); setError(""); };
@@ -28,6 +48,7 @@ export function InvoiceForm({ job, latest, today, preset, deposit }: {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
+    if (tooLong) { setError(onePage); return; }
     const problem = invoiceProblem(input, today);
     if (problem) { setError(problem); return; }
     if (!confirm(`ออกใบกำกับภาษีเลขที่ ${input.number.trim()}?\nออกแล้วแก้ไขเลขที่และรายการไม่ได้`)) return;
@@ -84,7 +105,8 @@ export function InvoiceForm({ job, latest, today, preset, deposit }: {
             <label>ส่วนลด (บาท)<input inputMode="decimal" value={line.discount} placeholder="0.00" onChange={event => update(i, {discount: event.target.value})} /></label>
           </div>
         </div>)}
-        {lines.length < maxInvoiceLines && <button type="button" className="ghost-button" onClick={() => setLines(all => [...all, blankLine()])}>เพิ่มรายการ</button>}
+        {tooLong && <p className="repair-error" role="alert">{onePage}</p>}
+        {lines.length < maxInvoiceLines && !tooLong && <button type="button" className="ghost-button" onClick={() => setLines(all => [...all, blankLine()])}>เพิ่มรายการ</button>}
         <div className="po-grid">
           {field("ส่วนลดท้ายใบ (บาท)", "discount", {inputMode: "decimal", placeholder: "0.00"})}
         </div>
@@ -94,9 +116,9 @@ export function InvoiceForm({ job, latest, today, preset, deposit }: {
 
       {error && <p className="repair-error" role="alert">{error}</p>}
       <div className="po-actions">
-        <button className="button" type="submit" disabled={busy}><ActionLabel busy={busy}>ออกใบกำกับภาษี</ActionLabel></button>
+        <button className="button" type="submit" disabled={busy || tooLong}><ActionLabel busy={busy}>ออกใบกำกับภาษี</ActionLabel></button>
       </div>
     </form>
-    <div className="po-preview"><InvoicePaper invoice={{...input, issuedOn: today, deposit}} /></div>
+    <div className="po-preview" ref={preview}><InvoicePaper invoice={{...input, issuedOn: today, deposit}} /></div>
   </div></div>;
 }
