@@ -135,10 +135,10 @@ export function DeliverStep({ job, latest, status, appointment, canHandoff, retu
             <span><strong>{option.title}</strong><small>{option.hint}</small></span>
           </label>)}
         </fieldset>
-        <label>{method === "carrier" ? "บริษัทขนส่ง / เลขพัสดุ" : <>เลขที่ใบส่งของ <small>(ถ้ามี)</small></>}
+        <label><span>{method === "carrier" ? "บริษัทขนส่ง / เลขพัสดุ" : <>เลขที่ใบส่งของ <small>(ถ้ามี)</small></>}</span>
           <input name="reference" maxLength={200} required={method === "carrier"}
             placeholder={method === "carrier" ? "เช่น Kerry TH123456789" : "เช่น DO-2569-0012"} /></label>
-        <label>หมายเหตุ <small>(ถ้ามี)</small><textarea name="note" rows={2} maxLength={2000} placeholder="เช่น ผู้รับเครื่อง, เวลาที่ส่ง…" /></label>
+        <label><span>หมายเหตุ <small>(ถ้ามี)</small></span><textarea name="note" rows={2} maxLength={2000} placeholder="เช่น ผู้รับเครื่อง, เวลาที่ส่ง…" /></label>
         {error && <p className="repair-error" role="alert">{error}</p>}
         <button className="button handover-submit" type="submit">{busy ? "กำลังบันทึก…" : `ยืนยัน${verb}แล้ว · ${label}`}</button>
         {canHandoff && <p className="handover-foot">ยืนยันแล้ว ระบบจะส่งใบงานไปขั้น{workflow[6].title}อัตโนมัติ</p>}
