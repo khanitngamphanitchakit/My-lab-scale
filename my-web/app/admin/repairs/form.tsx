@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "r
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
 import { showToast } from "../toast";
-import { billingStage, cancelledStatus, contactChannels, depositMethods, jobNumber, maxPhotos, noChargeStatus, partsStage, returnStage, stageOf, statusLabel, workflow } from "./model";
+import { billingStage, cancelledStatus, contactChannels, contactDetailFields, depositMethods, jobNumber, maxPhotos, noChargeStatus, partsStage, returnStage, stageOf, statusLabel, workflow } from "./model";
 import { availableStatuses, canEditQuotation, canRecordEstimate, correctionTargets, handoffAfter, hasAccess, invoicedStatus, type Operator } from "./permissions";
 import { preparePhoto } from "./photo";
 import { RepairCamera } from "./camera";
@@ -131,10 +131,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
     <fieldset disabled={Boolean(busy)}>
       {!job && <>
         <label>ลูกค้าหรือหน่วยงาน<input name="customer" required maxLength={150} /></label>
-        <label>ลูกค้าติดต่อมาทาง<select name="contactChannel" required defaultValue="">
-          <option value="" disabled>เลือกช่องทาง</option>
-          {contactChannels.map(channel => <option key={channel}>{channel}</option>)}
-        </select></label>
+        <ContactChannelFields />
         <label>ชื่อเครื่อง / รุ่น<input name="equipment" required maxLength={150} /></label>
         <label>หมายเลขเครื่อง (ถ้ามี)<input name="serial" maxLength={100} /></label>
         <IntakeContactFields />
@@ -190,4 +187,18 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
         {analysis ? "บันทึกผลวิเคราะห์และส่งให้ฝ่ายขาย" : job ? "บันทึกภายใน" : "รับเครื่องและออกเลข Job"}</ActionLabel></button>
     </fieldset>
   </form>;
+}
+
+/** How the customer contacted us, with a box for the number, email or account when the channel has one. */
+function ContactChannelFields() {
+  const [channel, setChannel] = useState("");
+  const box = contactDetailFields[channel];
+  return <>
+    <label>ลูกค้าติดต่อมาทาง<select name="contactChannel" required value={channel} onChange={event => setChannel(event.target.value)}>
+      <option value="" disabled>เลือกช่องทาง</option>
+      {contactChannels.map(option => <option key={option}>{option}</option>)}
+    </select></label>
+    {box && <label key={channel}>{box.label}<input name="contactDetail" type={box.type} required maxLength={200}
+      placeholder={box.placeholder} autoComplete="off" /></label>}
+  </>;
 }

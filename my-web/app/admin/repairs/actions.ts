@@ -4,7 +4,7 @@ import sharp from "sharp";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { currentOperator, isAdmin } from "../session";
-import { contactChannels, depositMethods, maxPhotoBytes, maxPhotos, stageOf, workflow } from "./model";
+import { contactChannelProblem, depositMethods, maxPhotoBytes, maxPhotos, stageOf, workflow } from "./model";
 import { changeIntake, contactChannelsReady, depositsReady, jobQuotation, readJob, saveRepair, saveCustomerReview, saveQuotation } from "./store";
 import { calculateQuote, parseQuotation, quotationProblem } from "./quotation";
 import { canDecideQuotation, canOpenJob } from "./permissions";
@@ -141,10 +141,11 @@ export async function recordRepair(form: FormData) {
     return { error: "กรุณาตรวจสอบชื่อลูกค้าและข้อมูลเครื่อง" };
   }
   // How the customer contacted us: required when the job is opened. Skipped until the table exists.
-  const channel = field("contactChannel");
-  if (job && channel) return { error: "เลือกช่องทางติดต่อได้เฉพาะตอนรับเครื่อง" };
-  if (!job && !contactChannels.includes(channel)) return { error: "กรุณาเลือกช่องทางที่ลูกค้าติดต่อมา" };
-  const contactChannel = !job && await contactChannelsReady() ? channel : null;
+  const channel = field("contactChannel"), channelDetail = field("contactDetail");
+  if (job && (channel || channelDetail)) return { error: "เลือกช่องทางติดต่อได้เฉพาะตอนรับเครื่อง" };
+  const channelProblem = job ? null : contactChannelProblem(channel, channelDetail);
+  if (channelProblem) return { error: channelProblem };
+  const contactChannel = !job && await contactChannelsReady() ? { channel, detail: channelDetail } : null;
   // Deposit for the inspection fee: optional, and only when the job is opened.
   const depositAmount = field("depositAmount");
   let deposit: { amount_satang: number; method: string } | null = null;

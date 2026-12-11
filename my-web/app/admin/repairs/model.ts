@@ -24,6 +24,26 @@ export const returnStage = 5;
 export const depositMethods = ["เงินสด", "โอน"];
 /** How the customer contacted us about the job (matches the check in the repair_contact_channels table). */
 export const contactChannels = ["โทรศัพท์", "อีเมล", "LINE", "Facebook", "มาที่บริษัท", "อื่น ๆ"];
+/** The box shown for each channel's detail; a walk-in has none. */
+export const contactDetailFields: Record<string, { label: string; type: "tel" | "email" | "text"; placeholder: string }> = {
+  "โทรศัพท์": { label: "เบอร์โทรศัพท์", type: "tel", placeholder: "เช่น 081-234-5678" },
+  "อีเมล": { label: "อีเมล", type: "email", placeholder: "เช่น name@company.com" },
+  "LINE": { label: "LINE ID หรือชื่อ LINE", type: "text", placeholder: "เช่น @mylabscale" },
+  "Facebook": { label: "ชื่อหรือลิงก์ Facebook", type: "text", placeholder: "เช่น ชื่อเพจหรือ facebook.com/…" },
+  "อื่น ๆ": { label: "ระบุช่องทาง", type: "text", placeholder: "เช่น ตัวแทนจำหน่าย" },
+};
+/** What is wrong with a channel and its detail, in Thai, or null when it can be saved. */
+export function contactChannelProblem(channel: string, detail: string): string | null {
+  if (!contactChannels.includes(channel)) return "กรุณาเลือกช่องทางที่ลูกค้าติดต่อมา";
+  const box = contactDetailFields[channel];
+  if (!box) return detail ? "ช่องทางนี้ไม่ต้องกรอกข้อมูลติดต่อ" : null;
+  if (!detail) return `กรุณากรอก${box.label}`;
+  if (detail.length > 200) return `${box.label}ยาวเกินไป`;
+  if (box.type === "tel" && !/^\+?[\d\s()-]{9,20}$/.test(detail)) return "กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง";
+  if (box.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(detail)) return "กรุณากรอกอีเมลให้ถูกต้อง";
+  return null;
+}
+export type ContactChannel = { channel: string; detail: string };
 // Cost assessment: a charged job goes to a quotation; a free or warranty job goes straight to parts.
 // Pressing "มีค่าใช้จ่าย" puts the job straight into waiting for the customer to confirm or cancel.
 export const chargedStatus = "รออนุมัติราคา";

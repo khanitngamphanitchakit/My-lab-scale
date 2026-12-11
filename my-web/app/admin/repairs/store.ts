@@ -1,7 +1,7 @@
 import "server-only";
 import { postgresUrl, database, usesPostgres } from "../../../lib/admin-db.mjs";
 import { allowedChange, canRecordEstimate, canReportExtraCost, correctionTargets, handoffAfter, waitingStatus, type Operator } from "./permissions";
-import { approvedStatus, cancelledStatus, chargedStatus, jobNumber, noChargeStatus, partsStage, returnStage, stageOf, workflow } from "./model";
+import { approvedStatus, type ContactChannel, cancelledStatus, chargedStatus, jobNumber, noChargeStatus, partsStage, returnStage, stageOf, workflow } from "./model";
 import { calculateQuote, emptyLine, newQuotation, type Quotation, type QuoteVersion } from "./quotation";
 import { canDecideQuotation, canEditQuotation, canOpenJob, hasAccess, operatorName } from "./permissions";
 import { refreshOperator } from "../accounts/staff";
@@ -140,7 +140,7 @@ export async function repairDatabase() {
       job_id INTEGER PRIMARY KEY REFERENCES repair_jobs(id), update_id INTEGER NOT NULL REFERENCES repair_updates(id),
       amount_satang INTEGER NOT NULL CHECK (amount_satang > 0), method TEXT NOT NULL CHECK (method IN ('เงินสด','โอน')))`,
     `CREATE TABLE IF NOT EXISTS repair_contact_channels (
-      job_id INTEGER PRIMARY KEY REFERENCES repair_jobs(id), channel TEXT NOT NULL)`,
+      job_id INTEGER PRIMARY KEY REFERENCES repair_jobs(id), channel TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '')`,
   ], "write").then(() => upgradeSqliteParts(db)).catch(error => { initialization = undefined; throw error; });
   await initialization;
   return db;
@@ -246,10 +246,10 @@ async function readDeposit(db: AppDatabase, job: number): Promise<Deposit | null
 
 let channelsWarned = false;
 // Read on its own so a database without the repair_contact_channels table still opens jobs.
-async function readContactChannel(db: AppDatabase, job: number): Promise<string | null> {
+async function readContactChannel(db: AppDatabase, job: number): Promise<ContactChannel | null> {
   try {
-    const {rows} = await db.execute({sql:"SELECT channel FROM repair_contact_channels WHERE job_id=?", args:[job]});
-    return rows[0] ? String(rows[0].channel) : null;
+    const {rows} = await db.execute({sql:"SELECT channel,detail FROM repair_contact_channels WHERE job_id=?", args:[job]});
+    return rows[0] ? {channel:String(rows[0].channel), detail:String(rows[0].detail ?? "")} : null;
   } catch (error) {
     if (!channelsWarned) console.warn("repair_contact_channels is not readable; apply migration 20261214090000_repair_contact_channels.sql:", String(error));
     channelsWarned = true;
@@ -347,7 +347,7 @@ export async function readPhoto(id: number, actor: Operator) {
 type RepairInput = { job: number; latest: number; customer: string; equipment: string; serial: string;
   status: string; note: string; key: string; photos: Buffer[]; kind: string; reference: string; estimateSatang?: number | null;
   quotation?: QuoteVersion | null; decisionVersion?: number; contact?: Pick<Quotation,"recipient"|"department"|"address"|"phone"|"email">;
-  findings?: Finding[]; deposit?: Deposit | null; contactChannel?: string | null };
+  findings?: Finding[]; deposit?: Deposit | null; contactChannel?: ContactChannel | null };
 
 async function writeQuote(tx: AppTransaction, job: number, {version, quote}: QuoteVersion, author: string) {
   if (version === 0) {
@@ -483,7 +483,8 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     // The contact channel is chosen only at check-in.
     if (input.contactChannel) {
       if (current) return "forbidden";
-      await tx.execute({sql:"INSERT INTO repair_contact_channels(job_id,channel) VALUES (?,?)", args:[jobId, input.contactChannel]});
+      await tx.execute({sql:"INSERT INTO repair_contact_channels(job_id,channel,detail) VALUES (?,?,?)",
+        args:[jobId, input.contactChannel.channel, input.contactChannel.detail]});
     }
     let estimateSatang = input.estimateSatang;
     if (estimateSatang == null && !noCharge && current && !correction && canRecordEstimate(actor,current,input.status)) {
