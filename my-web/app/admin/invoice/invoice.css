@@ -10,11 +10,13 @@
 .iv-company p { font-size: .85em; }
 .iv-original { padding: .35em .9em; border-radius: 6px; background: var(--form); color: white; font-weight: 700; text-align: center; font-size: 1.05em; }
 .iv-original small { color: white; }
-.iv-title { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 1em; margin: .4em 0 .45em; }
+.iv-title { display: grid; grid-template-columns: minmax(10em, 1fr) auto minmax(8em, 1fr); align-items: end; gap: 1em; margin: .4em 0 .45em; }
 .iv-title p { font-size: .85em; }
 .iv-title p span { display: block; letter-spacing: .12em; }
-.iv-title h1 { padding: .25em 1.2em; border-radius: 6px; background: var(--form); color: white; font-size: 1.3em; line-height: 1.25; text-align: center; }
-.iv-title h1 small { color: white; font-size: .62em; letter-spacing: .03em; }
+/* The job page styles every h1 large; the paper keeps its own size. */
+.iv-paper .iv-title h1 { padding: .25em 1.2em; border-radius: 6px; background: var(--form); color: white; font-size: 1.3em; font-weight: 700;
+  line-height: 1.25; text-align: center; white-space: nowrap; }
+.iv-paper .iv-title h1 small { color: white; font-size: .62em; letter-spacing: .03em; }
 .iv-set { justify-self: end; }
 .iv-customer { display: grid; align-content: start; gap: .35em; }
 .iv-customer dd { display: grid; }

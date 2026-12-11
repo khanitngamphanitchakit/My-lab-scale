@@ -65,3 +65,6 @@ details > summary:hover { color: var(--brand); }
   box-shadow: 0 8px 28px rgb(21 41 65 / .25); cursor: pointer; pointer-events: auto; animation: mls-toast-in .22s ease-out; }
 .admin-toast svg { width: 18px; height: 18px; flex: none; }
 .admin-toast::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgb(255 255 255 / .45); transform-origin: left; animation: mls-toast-time 3.5s linear forwards; }
+
+/* Printing shows elements that were hidden on screen, which would restart their entrance animation at opacity 0. */
+@media print { *, *::before, *::after { animation: none !important; transition: none !important; } }
