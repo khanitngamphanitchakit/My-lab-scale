@@ -25,25 +25,25 @@
 
 /* Sidebar shortcut buttons: all one blue,
    raised with a solid darker edge underneath that sinks when pressed. */
-.admin-page .shell-side .shell-create:is(.create-intake, .create-analysis, .create-quotation, .create-parts, .create-stock, .create-receiving) {
+.admin-page .shell-side .shell-create:is(.create-intake, .create-analysis, .create-quotation, .create-parts, .create-stock, .create-orders, .create-receiving) {
   --tone: #2f6fb5; --tone-hover: #387cc6; --tone-edge: #1f4d80; /* blue */
   border: 1px solid rgb(255 255 255 / .14); background: var(--tone); color: #fff; font-weight: 700;
   box-shadow: 0 3px 0 var(--tone-edge), 0 5px 12px rgb(0 0 0 / .28);
   transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease;
 }
-.admin-page .shell-side .shell-create:is(.create-intake, .create-analysis, .create-quotation, .create-parts, .create-stock, .create-receiving):hover {
+.admin-page .shell-side .shell-create:is(.create-intake, .create-analysis, .create-quotation, .create-parts, .create-stock, .create-orders, .create-receiving):hover {
   background: var(--tone-hover); transform: translateY(-1px);
   box-shadow: 0 4px 0 var(--tone-edge), 0 8px 16px rgb(0 0 0 / .32);
 }
-.admin-page .shell-side .shell-create:is(.create-intake, .create-analysis, .create-quotation, .create-parts, .create-stock, .create-receiving):active {
+.admin-page .shell-side .shell-create:is(.create-intake, .create-analysis, .create-quotation, .create-parts, .create-stock, .create-orders, .create-receiving):active {
   transform: translateY(3px); box-shadow: 0 0 0 var(--tone-edge), 0 1px 3px rgb(0 0 0 / .3);
 }
 /* The page you are on keeps its colour and gets a white ring. */
-.admin-page .shell-side .shell-create:is(.create-intake, .create-analysis, .create-quotation, .create-parts, .create-stock, .create-receiving)[aria-current=page],
+.admin-page .shell-side .shell-create:is(.create-intake, .create-analysis, .create-quotation, .create-parts, .create-stock, .create-orders, .create-receiving)[aria-current=page],
 .admin-page .admin-shell:has(.intake-create) .shell-create.create-intake {
   background: var(--tone); color: #fff;
   box-shadow: 0 3px 0 var(--tone-edge), 0 0 0 2px #fff, 0 5px 14px rgb(0 0 0 / .3);
 }
 @media (prefers-reduced-motion: reduce) {
-  .admin-page .shell-side .shell-create:is(.create-intake, .create-analysis, .create-quotation, .create-parts, .create-stock, .create-receiving):is(:hover, :active) { transform: none; }
+  .admin-page .shell-side .shell-create:is(.create-intake, .create-analysis, .create-quotation, .create-parts, .create-stock, .create-orders, .create-receiving):is(:hover, :active) { transform: none; }
 }

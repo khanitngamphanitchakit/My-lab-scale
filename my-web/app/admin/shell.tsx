@@ -24,7 +24,7 @@ export function Icon({ d, size = 18 }: { d: string; size?: number }) {
 }
 
 export function AdminShell({ actor, jobs, section, children }: {
-  actor: Operator; jobs: RepairJob[]; section: QueueFilter | "job" | "accounts" | "profile" | "overview" | "dashboard" | "stock" | "receiving"; children: ReactNode;
+  actor: Operator; jobs: RepairJob[]; section: QueueFilter | "job" | "accounts" | "profile" | "overview" | "dashboard" | "stock" | "orders" | "receiving"; children: ReactNode;
 }) {
   const roleLabel = actor.owner ? "ผู้ดูแลระบบ" : actor.roles.map(role => roleNames[role]).join(" / ") || "พนักงาน";
 
@@ -38,6 +38,7 @@ export function AdminShell({ actor, jobs, section, children }: {
       {hasAccess(actor,"quotation") && <Link href="/admin?queue=quotation" className="shell-create create-quotation" aria-current={section === "quotation" ? "page" : undefined}>ออกใบเสนอราคา</Link>}
       {hasAccess(actor,"parts") && <Link href="/admin?queue=parts" className="shell-create create-parts" aria-current={section === "parts" ? "page" : undefined}>ขอเบิกอะไหล่</Link>}
       {hasAccess(actor,"stock") && <Link href="/admin?view=stock" className="shell-create create-stock" aria-current={section === "stock" ? "page" : undefined}>สต็อกอะไหล่</Link>}
+      {hasAccess(actor,"stock") && hasAccess(actor,"orderParts") && <Link href="/admin?view=stock&tab=orders" className="shell-create create-orders" aria-current={section === "orders" ? "page" : undefined}>สั่งซื้ออะไหล่</Link>}
       {canViewReceiving(actor) && <Link href="/admin?view=receiving" className="shell-create create-receiving" aria-current={section === "receiving" ? "page" : undefined}>อะไหล่ที่รอรับ</Link>}
       <nav className="shell-queues" aria-label="คิวงานซ่อม">
         {hasAccess(actor,"dashboard") && <Link href="/admin?view=dashboard" aria-current={section === "dashboard" ? "page" : undefined}>แดชบอร์ด</Link>}

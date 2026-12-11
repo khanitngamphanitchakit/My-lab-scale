@@ -27,7 +27,9 @@ function Head({ title, lead, children }: { title: string; lead: string; children
 function Tabs({ tab, pending, orders, actor }: { tab: StockTab | "part"; pending: number; orders: number; actor: Operator }) {
   // Purchasing handles requests from "หน้าที่ของฉัน" instead.
   const items: [StockTab, string, number?][] = [["list","รายการสต็อก"],
-    ...(requestsInMine(actor) ? [] : [["requests","คำขอเบิกจากช่าง",pending] as [StockTab, string, number]]),["orders","สั่งซื้ออะไหล่",orders]];
+    ...(requestsInMine(actor) ? [] : [["requests","คำขอเบิกจากช่าง",pending] as [StockTab, string, number]]),
+    // Whoever can order has its own "สั่งซื้ออะไหล่" button in the side menu; others still see the orders here.
+    ...(canOrderParts(actor) ? [] : [["orders","สั่งซื้ออะไหล่",orders] as [StockTab, string, number]])];
   if (canManageStock(actor)) items.push(["new","+ เพิ่มอะไหล่ใหม่"]);
   return <nav className="stock-tabs" aria-label="เมนูสต็อก">{items.map(([id, label, count]) =>
     <Link key={id} href={id === "list" ? "/admin?view=stock" : `/admin?view=stock&tab=${id}`} aria-current={tab === id ? "page" : undefined}>

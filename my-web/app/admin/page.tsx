@@ -73,7 +73,7 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   if (view === "stock") {
     if (!hasAccess(actor,"stock")) redirect("/admin");
     const stockTab: StockTab = tab === "requests" || tab === "orders" || tab === "new" ? tab : "list";
-    return <AdminShell actor={actor} jobs={await listJobs()} section="stock">
+    return <AdminShell actor={actor} jobs={await listJobs()} section={stockTab === "orders" ? "orders" : "stock"}>
       <StockView actor={actor} tab={stockTab} code={typeof part === "string" ? part : undefined} orderFor={typeof orderFor === "string" ? orderFor : undefined} po={typeof po === "string" ? po : undefined} add={typeof add === "string" ? add.slice(0, 200) : undefined} />
     </AdminShell>;
   }
