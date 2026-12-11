@@ -99,7 +99,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
         <input type="search" aria-label="ค้นหาใบงาน" placeholder="ค้นหาเลขงาน ลูกค้า รุ่น หรือ S/N" value={query} onChange={event => setQuery(event.target.value)} />
       </div>
       {visible.length ? <div className="queue-table"><table>
-        <thead><tr><th>ใบงาน / เครื่องมือ</th><th>ลูกค้า</th><th>{statusOnly ? "สถานะการตอบรับ" : "สถานะล่าสุด"}</th><th>อัปเดต</th>{actions && <th>จัดการ</th>}</tr></thead>
+        <thead><tr><th>ใบงาน / เครื่องมือ</th><th>ลูกค้า</th><th>{statusOnly ? "สถานะการตอบรับ" : "สถานะล่าสุด"}</th><th>อัปเดต</th>{(actions || handoverQueue) && <th>จัดการ</th>}</tr></thead>
         <tbody>{visible.map(job => {
           const jobLabel = <><span className="job-number">{jobNumber(job.id)}</span><strong>{job.equipment}</strong></>;
           const approved = statusOnly && quotationResponseLabel(job.status, job.quotationStatus) === "ได้รับการยืนยันแล้ว";
@@ -125,6 +125,12 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
             {workAction}
           </div></td>
           <td><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>
+          {handoverQueue && <td><div className="page-actions queue-actions">
+            {/* Customer service and delivery open the job at its hand-over card. */}
+            <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}#handover`}>
+              {stageIndex === 4 && canSet(actor, appointedStatus) ? "แจ้งลูกค้า / นัดส่งมอบ"
+                : stageIndex === 5 && canSet(actor, "ส่งมอบแล้ว") ? "ส่งมอบเครื่อง" : "เปิดใบงาน"}</Link>
+          </div></td>}
           {actions && <td><div className="page-actions queue-actions">
             {partsQueue && <Link className="ghost-button" href={`/admin?job=${job.id}&queue=parts#part-request`}>ขอเบิกอะไหล่</Link>}
             {analysisQueue && <Link className="ghost-button" href={`/admin?job=${job.id}&queue=analysis#analysis`}>วิเคราะห์อาการ</Link>}
