@@ -23,20 +23,14 @@
 .admin-page .stock-filters button:hover { transform: translateY(-1px); box-shadow: 0 2px 4px rgb(21 41 65 / .14), 0 6px 14px rgb(21 41 65 / .12); }
 .admin-page .stock-filters button:active { transform: translateY(1px); box-shadow: 0 1px 1px rgb(21 41 65 / .18); }
 
-/* Sidebar shortcut buttons: one colour each so they are easy to tell apart,
+/* Sidebar shortcut buttons: all one blue,
    raised with a solid darker edge underneath that sinks when pressed. */
 .admin-page .shell-side .shell-create:is(.create-intake, .create-analysis, .create-quotation, .create-parts, .create-stock, .create-receiving) {
-  --tone: #2f7d5b; --tone-hover: #358c66; --tone-edge: #1f5a40;
+  --tone: #2f6fb5; --tone-hover: #387cc6; --tone-edge: #1f4d80; /* blue */
   border: 1px solid rgb(255 255 255 / .14); background: var(--tone); color: #fff; font-weight: 700;
   box-shadow: 0 3px 0 var(--tone-edge), 0 5px 12px rgb(0 0 0 / .28);
   transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease;
 }
-.admin-page .shell-side .shell-create.create-intake { --tone: #2f7d5b; --tone-hover: #358c66; --tone-edge: #1f5a40; }     /* green */
-.admin-page .shell-side .shell-create.create-analysis { --tone: #2f6fb5; --tone-hover: #387cc6; --tone-edge: #1f4d80; }   /* blue */
-.admin-page .shell-side .shell-create.create-quotation { --tone: #b0641c; --tone-hover: #c27022; --tone-edge: #7d4612; }  /* amber */
-.admin-page .shell-side .shell-create.create-parts { --tone: #7650b0; --tone-hover: #835cc0; --tone-edge: #54377f; }      /* purple */
-.admin-page .shell-side .shell-create.create-stock { --tone: #0e7c86; --tone-hover: #128b96; --tone-edge: #09565d; }      /* teal */
-.admin-page .shell-side .shell-create.create-receiving { --tone: #b0435e; --tone-hover: #c14d69; --tone-edge: #7c2f42; }  /* rose */
 .admin-page .shell-side .shell-create:is(.create-intake, .create-analysis, .create-quotation, .create-parts, .create-stock, .create-receiving):hover {
   background: var(--tone-hover); transform: translateY(-1px);
   box-shadow: 0 4px 0 var(--tone-edge), 0 8px 16px rgb(0 0 0 / .32);
