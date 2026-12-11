@@ -3,24 +3,27 @@ import { refreshOperator } from "../accounts/staff";
 import type { AppTransaction } from "../../../lib/postgres.mjs";
 import { canOpenJob, canRequestParts, hasAccess, operatorName, waitingStatus, type Operator } from "./permissions";
 import { jobSummaryQuery, repairDatabase } from "./store";
-import { jobNumber, partsStage, workflow } from "./model";
+import { approvedStatus, jobNumber, noChargeStatus, partsStage, workflow } from "./model";
 import { nextPartCode } from "../stock/store";
 
 export async function readJobParts(actor: Operator, job: number, status: string) {
   if (!canOpenJob(actor, status) || !(actor.owner || actor.roles.some(r => r === "technician" || r === "purchasing"))) return null;
   const db = await repairDatabase();
-  const [stock, requests, orders] = await db.batch([
+  const [stock, requests, orders, decisions] = await db.batch([
     {sql:"SELECT code,name,brand,model,on_hand,updated_at FROM part_stock ORDER BY name,brand,model,code", args:[]},
     {sql:`SELECT request_key,part_code,part_name,quantity,requested_by,requested_at,status,handled_by FROM part_requests
       WHERE job_id=? ORDER BY requested_at DESC,request_key`, args:[job]},
     {sql:`SELECT l.part_code,o.number FROM purchase_order_lines l JOIN purchase_orders o ON o.id=l.po_id
       WHERE l.status='ordered' AND l.part_code IN (SELECT part_code FROM part_requests WHERE job_id=?) ORDER BY o.number`, args:[job]},
+    {sql:"SELECT COUNT(*) AS n FROM repair_updates WHERE job_id=? AND status IN (?,?)", args:[job, approvedStatus, noChargeStatus]},
   ], "read");
   const ordered = new Map<string, string>();
   for (const row of orders.rows) if (!ordered.has(String(row.part_code))) ordered.set(String(row.part_code), String(row.number));
   const photos = await photographedParts();
   return {
     photos,
+    /** Requests staff may send: one per approval (or free assessment), so a later approved extra cost allows one more. */
+    rounds: Number(decisions.rows[0]?.n ?? 0),
     stock: stock.rows.map(row => ({code:String(row.code), name:[row.name,row.brand,row.model].filter(Boolean).join(" · "), on_hand:Number(row.on_hand), updated_at:row.updated_at == null ? null : String(row.updated_at)})),
     requests: requests.rows.map(row => ({
       request_key:String(row.request_key), part_code:String(row.part_code), part_name:String(row.part_name),
@@ -49,12 +52,16 @@ export async function requestParts(actor: Operator, job: number, lines: PartRequ
     if (!active || !current || !canRequestParts(active, String(current.status), typeof current.quotationStatus === "string" ? current.quotationStatus : null)) {
       return "ขอเบิกได้เฉพาะใบงานที่ลูกค้ายืนยันใบเสนอราคาแล้วหรือไม่มีค่าใช้จ่าย และบัญชีมีสิทธิ์เบิก";
     }
-    // Staff send one request per job; they may send again only after purchasing rejected every line.
-    // The admin may add parts later. A resend of this same form (same keys) is still accepted.
+    // Staff send one request per approval of the job (the first approval or free assessment, then each approved extra cost).
+    // A request purchasing rejected in full does not count. The admin may add parts any time.
+    // A resend of this same form (same keys) is still accepted. One form shares one requested_at.
     if (!active.owner) {
-      const earlier = await tx.execute({sql:`SELECT 1 FROM part_requests WHERE job_id=? AND status<>'rejected'
-        AND request_key NOT IN (${lines.map(() => "?").join(",")}) LIMIT 1`, args:[job, ...lines.map(line => line.key)]});
-      if (earlier.rows.length) return "ใบงานนี้ส่งคำขอเบิกอะไหล่ไปแล้ว ถ้าต้องการอะไหล่เพิ่มกรุณาแจ้งผู้ดูแลระบบ";
+      const used = await tx.execute({sql:`SELECT
+          (SELECT COUNT(DISTINCT requested_at) FROM part_requests WHERE job_id=? AND status<>'rejected'
+            AND request_key NOT IN (${lines.map(() => "?").join(",")})) AS sent,
+          (SELECT COUNT(*) FROM repair_updates WHERE job_id=? AND status IN (?,?)) AS rounds`,
+        args:[job, ...lines.map(line => line.key), job, approvedStatus, noChargeStatus]});
+      if (Number(used.rows[0].sent) >= Number(used.rows[0].rounds)) return "ใบงานนี้ส่งคำขอเบิกอะไหล่ไปแล้ว ถ้าต้องการอะไหล่เพิ่มกรุณาแจ้งผู้ดูแลระบบ";
     }
     const now = new Date().toISOString();
     let saved = 0;

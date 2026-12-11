@@ -1,7 +1,7 @@
 import "server-only";
 import { postgresUrl, database, usesPostgres } from "../../../lib/admin-db.mjs";
-import { allowedChange, canRecordEstimate, correctionTargets, handoffAfter, waitingStatus, type Operator } from "./permissions";
-import { approvedStatus, cancelledStatus, jobNumber, noChargeStatus, partsStage, returnStage, workflow } from "./model";
+import { allowedChange, canRecordEstimate, canReportExtraCost, correctionTargets, handoffAfter, waitingStatus, type Operator } from "./permissions";
+import { approvedStatus, cancelledStatus, chargedStatus, jobNumber, noChargeStatus, partsStage, returnStage, stageOf, workflow } from "./model";
 import { calculateQuote, emptyLine, newQuotation, type Quotation, type QuoteVersion } from "./quotation";
 import { canDecideQuotation, canEditQuotation, canOpenJob, hasAccess, operatorName } from "./permissions";
 import { refreshOperator } from "../accounts/staff";
@@ -427,6 +427,11 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     if (correction) {
       if (!hasAccess(actor,"rollback") || !current || handoff || !input.note.trim() ||
           !correctionTargets(current).includes(input.status)) return "forbidden";
+    } else if (current && input.status === chargedStatus && stageOf(current) !== workflow[1]) {
+      // "พบค่าใช้จ่ายเพิ่ม": a free job sent back to quotation from the parts or repair stage.
+      const summary = (await tx.execute(jobSummaryQuery(jobId))).rows[0];
+      const quotationStatus = typeof summary?.quotationStatus === "string" ? summary.quotationStatus : null;
+      if (handoff || !canReportExtraCost(actor, current, quotationStatus)) return "forbidden";
     } else if (!allowedChange(actor,current,input.status) || (handoff && !nextStage)) return "forbidden";
     // Parts to replace belong only to the technician's analysis.
     if (input.findings?.length && (correction || !current || input.status !== analysisStatus)) return "forbidden";

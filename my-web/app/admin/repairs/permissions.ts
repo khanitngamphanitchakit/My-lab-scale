@@ -27,6 +27,14 @@ export function operatorName(actor: Operator) {
   return actor.displayName?.trim() || actor.username;
 }
 
+/** A job assessed as free that turns out to need paid work: sales (or the admin) sends it back to quotation,
+ * so the customer approves the cost before the paid part is done. Only while in the parts or repair stage, before QC passes. */
+export function canReportExtraCost(actor: Operator, status: string, quotationStatus: string | null) {
+  const stage = stageOf(status);
+  return quotationStatus === noChargeStatus && (stage === workflow[2] || stage === workflow[3]) && status !== repairDoneStatus &&
+    hasAccess(actor, "updateJob") && canSet(actor, chargedStatus) && canOpenJob(actor, status);
+}
+
 export function canRequestParts(actor: Operator, status: string, quotationStatus: string | null) {
   // Parts are requested once the customer approved the quotation, or the job was assessed as free of charge.
   return [approvedStatus, noChargeStatus].includes(quotationStatus ?? status) && status !== "ปิดงานแล้ว" &&
