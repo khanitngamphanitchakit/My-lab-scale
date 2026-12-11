@@ -60,8 +60,9 @@ export function poProblem(input: PoInput): string | null {
     if (!whole(line.quantity, 100000) || Number(line.quantity) < 1) return `${at}: กรุณากรอกจำนวนเป็นจำนวนเต็ม`;
     if (!money.test(line.price.trim())) return `${at}: กรุณากรอกราคาต่อหน่วยเป็นตัวเลข`;
     if (line.discount.trim() && !money.test(line.discount.trim())) return `${at}: กรุณากรอกส่วนลดเป็นตัวเลข`;
+    if (!poTotals([line], "")) return `${at}: ส่วนลดมากกว่าจำนวนเงิน กรุณาตรวจส่วนลด`;
   }
   if (input.discount.trim() && !money.test(input.discount.trim())) return "กรุณากรอกส่วนลดท้ายใบเป็นตัวเลข";
-  if (!poTotals(input.lines, input.discount)) return "ส่วนลดมากกว่าราคา กรุณาตรวจส่วนลด";
+  if (!poTotals(input.lines, input.discount)) return "ส่วนลดท้ายใบมากกว่าราคารวม กรุณาตรวจส่วนลด";
   return null;
 }
