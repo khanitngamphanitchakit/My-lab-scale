@@ -199,7 +199,7 @@ function ContactChannelFields() {
       {contactChannels.map(option => <option key={option}>{option}</option>)}
     </select></label>
     {channel === otherChannel && <label>ระบุช่องทาง<input name="contactVia" required maxLength={100}
-      placeholder="เช่น ตัวแทนจำหน่าย หรือ งานแสดงสินค้า" autoComplete="off" /></label>}
+      placeholder="เช่น วอร์คอิน/หน้างาน" autoComplete="off" /></label>}
     {box && <label key={channel}>{box.label}<input name="contactDetail" type={box.type} required maxLength={200}
       placeholder={box.placeholder} autoComplete="off" /></label>}
   </>;
