@@ -33,10 +33,10 @@ export function AdminShell({ actor, jobs, section, children }: {
       <Link href="/admin" className="shell-brand" aria-label="My Lab Scale · งานซ่อม">
         <Image src="/logo.png" alt="My Lab Scale" width={92} height={36} />
       </Link>
-      {canSet(actor, "รับเครื่องแล้ว") && <Link href="/admin?job=new" className="shell-create">+ รับเครื่องใหม่</Link>}
-      {hasAccess(actor,"analysis") && <Link href="/admin?queue=analysis" className="shell-create" aria-current={section === "analysis" ? "page" : undefined}>+ วิเคราะห์อาการ</Link>}
-      {hasAccess(actor,"quotation") && <Link href="/admin?queue=quotation" className="shell-create" aria-current={section === "quotation" ? "page" : undefined}>+ ออกใบเสนอราคา</Link>}
-      {hasAccess(actor,"parts") && <Link href="/admin?queue=parts" className="shell-create" aria-current={section === "parts" ? "page" : undefined}>+ ขอเบิกอะไหล่</Link>}
+      {canSet(actor, "รับเครื่องแล้ว") && <Link href="/admin?job=new" className="shell-create create-intake">+ รับเครื่องใหม่</Link>}
+      {hasAccess(actor,"analysis") && <Link href="/admin?queue=analysis" className="shell-create create-analysis" aria-current={section === "analysis" ? "page" : undefined}>+ วิเคราะห์อาการ</Link>}
+      {hasAccess(actor,"quotation") && <Link href="/admin?queue=quotation" className="shell-create create-quotation" aria-current={section === "quotation" ? "page" : undefined}>+ ออกใบเสนอราคา</Link>}
+      {hasAccess(actor,"parts") && <Link href="/admin?queue=parts" className="shell-create create-parts" aria-current={section === "parts" ? "page" : undefined}>+ ขอเบิกอะไหล่</Link>}
       <nav className="shell-queues" aria-label="คิวงานซ่อม">
         {hasAccess(actor,"dashboard") && <Link href="/admin?view=dashboard" aria-current={section === "dashboard" ? "page" : undefined}>แดชบอร์ด</Link>}
         {hasAccess(actor,"stock") && <Link href="/admin?view=stock" aria-current={section === "stock" ? "page" : undefined}>สต็อกอะไหล่</Link>}
