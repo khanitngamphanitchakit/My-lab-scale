@@ -20,9 +20,8 @@
 .repair-form fieldset { min-width: 0; display: grid; gap: .9rem; }
 .repair-form label { display: grid; gap: .35rem; font-weight: 600; }
 .repair-form :is(input:not([type=file]), textarea, select) { width: 100%; min-height: 44px; padding: .6rem .75rem; background: #fff; border: 1px solid #cddad4; border-radius: 8px; font: inherit; font-weight: 400; }
-.repair-form :is(input, textarea, select):focus { border-color: var(--aqua); outline: 3px solid #2f8f7826; outline-offset: 0; }
+.repair-form :is(input, textarea, select):focus-visible { border-color: var(--brand); outline: 3px solid #28568c; outline-offset: 2px; }
 .repair-form textarea { resize: vertical; }
-.repair-form fieldset:disabled { opacity: .7; }
 .repair-form .deposit-fields { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); padding: .8rem 1rem 1rem; border: 1px solid var(--rule); border-radius: 8px; }
 .repair-form .deposit-fields legend { padding: 0 .35rem; font-weight: 650; }
 .repair-form fieldset:disabled .deposit-fields { opacity: 1; }
@@ -63,9 +62,9 @@ div.handover-form { display: grid; gap: .8rem; }
 .handover-foot { margin: 0; color: var(--muted); font-size: .82rem; text-align: center; }
 .photo-tools { gap: .6rem; }
 .photo-tools span { font-size: .9rem; }
-.file-button { position: relative; border: 1px solid var(--navy); border-radius: 5px; padding: .55rem .9rem; overflow: hidden; }
+.file-button { position: relative; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #a4aeb9; border-radius: 8px; padding: .55rem .9rem; overflow: hidden; background: white; color: var(--navy); cursor: pointer; }
 .file-button input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
-.file-button:focus-within { outline: 3px solid #1977aa; }
+.file-button:focus-within { outline: 3px solid #28568c; outline-offset: 2px; }
 .repair-thumbs { gap: .6rem; }
 .repair-thumbs img { width: 6.5rem; height: 5rem; object-fit: cover; border-radius: 4px; }
 .repair-thumbs button { cursor: pointer; text-decoration: underline; }
@@ -98,7 +97,6 @@ div.handover-form { display: grid; gap: .8rem; }
 }
 .repair-camera .photo-controls, .repair-camera p { margin-top: 1rem; }
 .photo-controls button { cursor: pointer; }
-.photo-controls button:disabled { cursor: default; opacity: .55; }
 
 .desk-header {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
@@ -110,9 +108,9 @@ div.handover-form { display: grid; gap: .8rem; }
 .workflow-rail, .queue-panel { background: white; border: 1px solid var(--rule); border-radius: 9px; }
 .workflow-rail { padding: .85rem; }
 .workflow-rail h2 { padding: .4rem .5rem; font-size: 1.1rem; margin-bottom: .4rem; }
-.workflow-rail button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .5rem; padding: .72rem .5rem; border-radius: 5px; cursor: pointer; text-align: left; }
+.workflow-rail button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .5rem; padding: .72rem .5rem; border-radius: 8px; cursor: pointer; text-align: left; }
 .workflow-rail button:hover { background: var(--paper); }
-.workflow-rail button[aria-pressed=true] { background: #def5f1; color: #164f52; font-weight: 700; }
+.workflow-rail button[aria-pressed=true] { background: var(--brand-soft); color: var(--brand); box-shadow: inset 3px 0 var(--brand); font-weight: 700; }
 .workflow-rail button span { display: flex; align-items: center; gap: .55rem; }
 .workflow-rail small, .job-progress span { font-family: monospace; }
 .workflow-rail small { color: var(--muted); }
@@ -182,10 +180,14 @@ div.handover-form { display: grid; gap: .8rem; }
 .page-head p { margin-top: .35rem; color: var(--muted); font-size: .92rem; }
 .page-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
 .ghost-button {
-  display: inline-flex; align-items: center; gap: .45rem; min-height: 42px; padding: .55rem 1rem;
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-width: 44px; min-height: 44px; padding: .55rem 1rem; cursor: pointer;
   background: white; border: 1px solid var(--rule); border-radius: 8px; text-decoration: none; font-weight: 600; font-size: .92rem;
 }
-.ghost-button:hover { border-color: var(--aqua); color: var(--brand); }
+.admin-page :is(.ghost-button, .file-button):hover:not(:disabled) { background: var(--paper); border-color: #738296; }
+.admin-page :is(.ghost-button, .file-button):active:not(:disabled) { background: #dce3eb; }
+.admin-page :is(.text-link, .repair-back, .repair-link, .staff-edit-link, .dash-more) { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 8px; }
+.admin-page :is(.text-link, .repair-back, .repair-link, .staff-edit-link):hover:not(:disabled) { text-decoration: underline; text-underline-offset: .2em; }
+.admin-page :is(.text-link, .repair-back, .repair-link, .staff-edit-link):active:not(:disabled) { text-decoration-thickness: 2px; }
 
 .surface { min-width: 0; padding: clamp(1.1rem, 2.4vw, 1.5rem); background: white; border: 1px solid var(--rule); border-radius: 12px; }
 .surface-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
@@ -208,8 +210,9 @@ div.handover-form { display: grid; gap: .8rem; }
 .count-pill { background: var(--brand-soft); color: var(--brand-strong); }
 .repair-status { background: var(--brand-soft); color: var(--brand-strong); font-size: .85rem; }
 
-.job-views { display: inline-flex; gap: .25rem; margin-top: 1.1rem; padding: .25rem; border: 1px solid var(--rule); border-bottom: 1px solid var(--rule); border-radius: 10px; background: white; }
-.job-views a { padding: .45rem .9rem; border-radius: 7px; font-size: .9rem; }
+.job-views { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: .25rem; margin-top: 1.1rem; padding: .25rem; border: 1px solid var(--rule); border-radius: 8px; background: white; }
+.job-views a { display: inline-flex; align-items: center; padding: .45rem .9rem; border-radius: 8px; font-size: .9rem; }
+.job-views a:hover:not([aria-current]) { background: var(--paper); }
 .job-views [aria-current] { border-bottom: 0; background: var(--brand); color: white; font-weight: 650; }
 .repair-work > .surface { margin-top: 1.25rem; }
 
@@ -301,8 +304,8 @@ div.handover-form { display: grid; gap: .8rem; }
 .part-picker > input { width: 100%; }
 .part-picker-list { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0; max-height: 18rem; overflow-y: auto; margin: 0; padding: .3rem 0; list-style: none; background: #fff; border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / .12); font-weight: 400; }
 .part-picker-list li { display: grid; gap: .1rem; padding: .45rem .75rem; cursor: pointer; }
-.part-picker-list li.active { background: #e7f6f3; }
-.part-picker-list li[aria-selected="true"] span { font-weight: 700; color: #127c7c; }
+.part-picker-list li.active { background: var(--brand-soft); box-shadow: inset 3px 0 var(--brand); }
+.part-picker-list li[aria-selected="true"] span { font-weight: 700; color: var(--brand); }
 .part-picker-list small { color: var(--muted); font-size: .78rem; }
 .finding-row .repair-link { margin-top: 2.2rem; }
 .finding-stock { display: block; margin-top: .2rem; color: #127c7c; font-size: .8rem; font-weight: 600; }
@@ -315,10 +318,9 @@ div.handover-form { display: grid; gap: .8rem; }
 .queue-table :is(time, .repair-status) { white-space: nowrap; }
 .queue-actions { align-items: center; gap: .5rem; }
 .queue-actions :is(.button, .ghost-button):not(.queue-icon-button) {
-  display: inline-flex; align-items: center; justify-content: center; height: 40px; min-height: 0;
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
   padding: 0 .8rem; border-radius: 8px; font-size: .88rem; white-space: nowrap;
 }
-.queue-table .queue-actions .queue-icon-button { width: 40px; height: 40px; min-height: 0; }
 .queue-actions .button { border: 1px solid var(--brand); }
 .queue-actions .quote-cancel { background: white; }
 .queue-actions .quote-cancel:hover { background: #fef3f2; color: #b42318; }
