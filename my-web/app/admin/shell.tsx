@@ -6,6 +6,7 @@ import { PendingSubmit } from "./pending-submit";
 import { canSet, canManageIntake, canViewOverview, canViewReceiving, hasAccess, matchesQueue, menuLabels, roleNames, type Operator, type QueueFilter } from "./repairs/permissions";
 import type { RepairJob } from "./repairs/store";
 import "./shell.css";
+import "./buttons.css";
 
 const queues: { id: QueueFilter; label: string }[] = [
   { id: "mine", label: "หน้าที่ของฉัน" },
