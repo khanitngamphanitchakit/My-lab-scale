@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionLabel } from "../action-label";
+
 import { useState, type FormEvent } from "react";
 import { submitPartRequest } from "./actions";
 import type { readJobParts } from "./parts-store";
@@ -116,7 +118,7 @@ export function PartsPanel({ job, data, canRequest: allowed, canAddMore = false,
         <div className="request-actions">
           <button type="button" className="ghost-button" onClick={() => setLines(all => [...all, blankLine()])}>+ เพิ่มรายการ</button>
           <button className="button" type="submit" disabled={!ready || duplicate}>
-            {busy ? "กำลังส่ง…" : `ส่งคำขอเบิกอะไหล่${lines.length > 1 ? ` (${lines.length} รายการ)` : ""}`}</button>
+            <ActionLabel busy={busy} pendingText="กำลังส่ง…">{`ส่งคำขอเบิกอะไหล่${lines.length > 1 ? ` (${lines.length} รายการ)` : ""}`}</ActionLabel></button>
         </div>
       </fieldset>
     </form> : <p>ยังไม่มีข้อมูลสต๊อกอะไหล่สำหรับเลือกเบิก</p>)}

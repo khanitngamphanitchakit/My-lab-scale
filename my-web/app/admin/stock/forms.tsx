@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionLabel } from "../action-label";
+
 import Link from "next/link";
 import { useActionState, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -37,7 +39,7 @@ function ActionForm({ action, submit, children, className = "repair-form", dange
     <fieldset disabled={pending}>
       {children}
       <div className="stock-buttons">
-        <button className="button" type="submit" name={decision && "decision"} value={decision}>{pending ? "กำลังบันทึก…" : submit}</button>
+        <button className="button" type="submit" name={decision && "decision"} value={decision}><ActionLabel busy={pending}>{submit}</ActionLabel></button>
         {danger}
       </div>
       {state.message && !state.ok && <p role="status" className="repair-error">{state.message}</p>}
