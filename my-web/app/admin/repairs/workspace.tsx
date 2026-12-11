@@ -100,6 +100,8 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
       ...findings.map(f => `อะไหล่ที่เปลี่ยน: ${f.description}${f.part_code ? ` (${f.part_code})` : ""} × ${f.quantity}`),
       ...oldestFirst.filter(entry => stageOf(entry.status) === workflow[3]).map(entry => `${entry.status}: ${entry.note}`),
     ].slice(-8);
+    // At "แจ้งซ่อมเสร็จ" and "ส่งมอบเครื่อง" the quotation is only for reference, so it starts folded.
+    const handoverStage = current === workflow[4] || current === workflow[5];
     // Someone in the hand-over queue who cannot act on this step yet sees who the job is waiting for.
     const notifies = hasAccess(actor,"updateJob") && canSet(actor, appointedStatus);
     const delivers = hasAccess(actor,"updateJob") && canSet(actor, deliveredStatus);
@@ -185,7 +187,10 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
             id: photo.id, label: `รูปที่ ${i + 1} · ${entries.find(entry => entry.id === photo.update_id)?.status ?? ""}`,
           }))} />
       </div> : <div className="job-layout">
-        {preAnalysis ? beforeQuotation : <QuotationPanel job={id} actor={actor} findings={findings} decision={decision} />}
+        {preAnalysis ? beforeQuotation : handoverStage ? <details className="surface quote-fold">
+          <summary>ใบเสนอราคา <small>กดเพื่อดู</small></summary>
+          <QuotationPanel job={id} actor={actor} findings={findings} decision={decision} />
+        </details> : <QuotationPanel job={id} actor={actor} findings={findings} decision={decision} />}
         <div className="job-main">
           {current === workflow[partsStage] && canWork(actor, job.status) &&
             <section className="surface form-card">
