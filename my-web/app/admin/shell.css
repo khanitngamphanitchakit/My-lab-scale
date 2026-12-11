@@ -1,20 +1,24 @@
 ﻿body:has(.admin-page) > .masthead { display: none; }
 
 .admin-page {
-  --brand: #1d375b;
-  --brand-strong: #172e4a;
-  --brand-soft: #e9eff6;
-  --brand-line: #cbd9e8;
-  --side: #395779;
+  --brand: #285a88;
+  --brand-strong: #1d4265;
+  --brand-soft: #eaf1f8;
+  --brand-line: #b9cde0;
+  --side: #263649;
   --surface: #fff;
-  --canvas: #f2f6f8;
-  --navy: #1d375b;
-  --ink: #152941;
-  --aqua: #35c2c6;
-  --orange: #ad6500;
-  --paper: #f2f6f8;
-  --rule: #d4dfeb;
-  --muted: #526783;
+  --canvas: #f3f4f6;
+  --navy: var(--brand-strong);
+  --ink: #202a35;
+  --paper: #f5f6f8;
+  --rule: #d4dae1;
+  --muted: #52606e;
+  --success: #276349;
+  --success-soft: #e7f2eb;
+  --warning: #795313;
+  --warning-soft: #fcf2da;
+  --danger: #973e36;
+  --danger-soft: #f9eae8;
   --sans: "Noto Sans Thai", "Leelawadee UI", "Segoe UI", Tahoma, sans-serif;
   min-height: 100dvh;
   background: var(--canvas);
@@ -27,8 +31,8 @@
 .admin-page summary { padding-block: .6rem; cursor: pointer; }
 .admin-page label:has(> :is([type=checkbox], [type=radio])) { min-height: 44px; min-width: 44px; }
 .admin-page .button { background: var(--brand); color: white; border-radius: 8px; min-height: 44px; padding: .6rem 1.2rem; }
-.admin-page .button:hover:not(:disabled) { background: #2b4e78; }
-.admin-page .button:active:not(:disabled) { background: #122843; }
+.admin-page .button:hover:not(:disabled) { background: var(--brand-strong); }
+.admin-page .button:active:not(:disabled) { background: #15324f; }
 .admin-page :is(button, a) > svg { width: 18px; height: 18px; flex: none; }
 .admin-page button:disabled { background: #eaedf0; border-color: #c1c7ce; color: #495461; cursor: not-allowed; opacity: 1; }
 .admin-page button[aria-busy=true] { cursor: progress; }
@@ -62,28 +66,29 @@
 .shell-side {
   position: sticky; top: 0; height: 100dvh; overflow-y: auto;
   display: flex; flex-direction: column; gap: 1.1rem;
-  padding: .8rem; background: #f7f8fa; color: #263343; border-inline-end: 1px solid var(--rule);
+  padding: .8rem; background: var(--side); color: #eff3f7; border-inline-end: 1px solid var(--side);
 }
 .shell-brand { display: grid; place-items: center; min-height: 48px; padding: .4rem; background: white; border-radius: 8px; }
-.shell-create { display: grid; place-items: center; min-height: 44px; padding: .5rem; border: 1px solid var(--brand-line); border-radius: 8px; background: white; color: var(--brand); text-decoration: none; text-align: center; font-size: .85rem; font-weight: 650; }
+.shell-create { display: grid; place-items: center; min-height: 44px; padding: .5rem; border: 1px solid #697c90; border-radius: 8px; background: #33475c; color: white; text-decoration: none; text-align: center; font-size: .85rem; font-weight: 650; }
 .shell-side nav { display: grid; gap: .2rem; }
 .shell-side nav a {
   display: flex; align-items: center; justify-content: space-between; gap: .5rem;
   padding: .6rem .75rem; border-radius: 8px; text-decoration: none; font-size: .9rem;
 }
 .shell-queues { margin-bottom: 1rem; }
-.shell-side :is(nav a, .shell-create):hover { background: #e5e9ee; }
-.shell-side :is(nav a, .shell-create):active { background: #d4dbe3; }
+.shell-side :is(nav a, .shell-create):hover { background: #3c5269; }
+.shell-side :is(nav a, .shell-create):active { background: #45617b; }
+.shell-side :focus-visible { outline-color: #c5e2ff; }
 .shell-side :is(nav a, .shell-create)[aria-current=page],
-.admin-shell:has(.intake-create) .shell-create[href="/admin?job=new"] { background: var(--brand); color: white; font-weight: 700; }
-.shell-user { margin-top: auto; display: flex; align-items: center; gap: .35rem; padding: .55rem; border-radius: 8px; background: #e8ebef; }
+.admin-shell:has(.intake-create) .shell-create[href="/admin?job=new"] { background: #dbeafa; color: #193c60; font-weight: 700; }
+.shell-user { margin-top: auto; display: flex; align-items: center; gap: .35rem; padding: .55rem; border-radius: 8px; background: #1c2938; }
 .shell-who { min-width: 0; flex: 1; }
 .shell-who strong, .shell-who small { display: block; overflow-wrap: anywhere; }
 .shell-who strong { font-size: .8rem; font-weight: 600; }
-.shell-who small { color: #475362; font-size: .8rem; }
+.shell-who small { color: #c6d1dd; font-size: .8rem; }
 .shell-user button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; cursor: pointer; }
-.shell-user button:hover { background: white; }
-.shell-user button:active { background: #d4dbe3; }
+.shell-user button:hover:not(:disabled) { background: #3c5269; }
+.shell-user button:active:not(:disabled) { background: #45617b; }
 .shell-content { min-width: 0; padding: clamp(1rem, 2.2vw, 2rem); }
 
 .accounts-head { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; margin-bottom: 1.15rem; }
@@ -95,15 +100,16 @@
 .staff-table { overflow-x: auto; border: 1px solid var(--rule); background: white; border-radius: 9px; }
 .staff-table table { width: 100%; min-width: 610px; text-align: left; font-size: .8rem; border-collapse: collapse; }
 .staff-table :is(th, td) { padding: .7rem .85rem; border-bottom: 1px solid #e5ecf3; }
-.staff-table thead th { font-weight: 550; color: var(--muted); }
+.staff-table thead th { background: var(--paper); font-weight: 550; color: var(--muted); }
 .staff-table tbody th { font-weight: 650; }
 .staff-table tbody tr:last-child > * { border-bottom: 0; }
 .staff-table td:nth-child(2) { color: var(--muted); overflow-wrap: anywhere; }
 .staff-table td:nth-child(n+5) { width: 1%; white-space: nowrap; }
 .staff-departments { display: flex; flex-wrap: wrap; gap: .3rem; }
-.staff-chip { display: inline-block; border-radius: 999px; padding: .12rem .6rem; background: var(--brand-soft); color: #0c5960; font-size: .73rem; }
+.staff-chip { display: inline-block; border-radius: 999px; padding: .12rem .6rem; background: var(--success-soft); color: var(--success); font-size: .73rem; }
 .staff-chip.inactive { background: #eaf0f4; color: var(--muted); }
-.staff-edit-link { color: #056874; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.staff-departments .staff-chip { background: var(--paper); color: var(--ink); }
+.staff-edit-link { color: var(--brand); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
 .accounts-note, .account-feedback { margin: 1rem 0; }
 .account-editor { max-width: 44rem; margin-top: 1.25rem; padding: 1rem; background: white; border: 1px solid var(--rule); border-radius: 9px; }
 .profile-details { display: grid; gap: .9rem; }

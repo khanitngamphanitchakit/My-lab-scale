@@ -17,7 +17,7 @@
   background: var(--paper); color: var(--muted); font-size: .72rem; font-weight: 700; }
 .dash-stage-count { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
 .dash-meter { grid-column: 1 / -1; height: 6px; border-radius: 999px; background: var(--paper); overflow: hidden; }
-.dash-meter span { display: block; height: 100%; min-width: 0; border-radius: 0 4px 4px 0; background: var(--side); }
+.dash-meter span { display: block; height: 100%; min-width: 0; border-radius: 0 4px 4px 0; background: var(--brand); }
 .dash-closed { padding: .9rem 0 0; border-top: 1px solid var(--rule); border-bottom: 0; color: var(--muted); font-size: .92rem; }
 .dash-closed strong { font-size: 1.15rem; color: var(--muted); }
 
@@ -42,8 +42,8 @@
 .dash-goal { display: grid; gap: .55rem; padding: 1.1rem 1.2rem; border: 1px solid var(--rule); border-radius: 14px; }
 .dash-goal > span:first-child { color: var(--muted); font-size: .9rem; }
 .dash-goal strong { font-size: 1.15rem; font-weight: 700; color: var(--ink); }
-.dash-goal-meter { display: block; height: 12px; border-radius: 999px; background: #dff3f2; overflow: hidden; }
-.dash-goal-meter span { display: block; height: 100%; border-radius: 999px; background: #127c7c; }
+.dash-goal-meter { display: block; height: 12px; border-radius: 999px; background: var(--brand-soft); overflow: hidden; }
+.dash-goal-meter span { display: block; height: 100%; border-radius: 999px; background: var(--brand); }
 .dash-goal small { justify-self: end; color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
 
 /* Recent activity list. */
@@ -59,7 +59,7 @@
 /* Oldest-idle cards. */
 .dash-stale-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 .dash-stale-card { display: grid; gap: .3rem; padding: .85rem .9rem; border: 1px solid var(--rule); border-radius: 12px; text-decoration: none; color: var(--ink); min-width: 0; }
-.dash-stale-card:hover { border-color: var(--aqua); }
+.dash-stale-card:hover { border-color: var(--brand); }
 .dash-stale-top { display: flex; align-items: center; gap: .45rem; padding-bottom: .45rem; margin-bottom: .15rem; border-bottom: 1px solid var(--rule); font-size: .8rem; color: var(--ink); font-weight: 650; }
 .dash-stale-top i { width: .6rem; height: .6rem; border-radius: 2px; flex: none; }
 .dash-stale-card strong { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

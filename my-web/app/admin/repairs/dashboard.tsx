@@ -23,9 +23,9 @@ function ago(iso: string, now: number) {
 
 // Timeliness against each stage's limit. A validated three-color order; every slice also carries its name and count.
 const timeliness = [
-  { key: "onTime", label: "ตรงเวลา", color: "#3fbcae" },
-  { key: "near", label: "ใกล้กำหนด (เหลือ 1 วัน)", color: "#3366b3" },
-  { key: "late", label: "เกินกำหนด", color: "#b5540c" },
+  { key: "onTime", label: "ตรงเวลา", color: "var(--success)" },
+  { key: "near", label: "ใกล้กำหนด (เหลือ 1 วัน)", color: "var(--warning)" },
+  { key: "late", label: "เกินกำหนด", color: "var(--danger)" },
 ] as const;
 type Timeliness = (typeof timeliness)[number]["key"];
 
