@@ -3,14 +3,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { logout } from "./actions";
 import { PendingSubmit } from "./pending-submit";
-import { canSet, canManageIntake, canViewOverview, canViewReceiving, hasAccess, hasOrderButton, matchesQueue, menuLabels, roleNames, type Operator, type QueueFilter } from "./repairs/permissions";
+import { canSet, canManageIntake, canViewOverview, canViewReceiving, hasAccess, hasOrderButton, canOpenDeliverQueue, canOpenNotifyQueue, matchesQueue, menuLabels, roleNames, type Operator, type QueueFilter } from "./repairs/permissions";
 import type { RepairJob } from "./repairs/store";
 import "./shell.css";
 import "./buttons.css";
 import "./motion.css";
 import { Toaster } from "./toast";
 
-const queues: { id: QueueFilter; label: string }[] = [
+const queues: { id: Exclude<QueueFilter, "notify" | "deliver">; label: string }[] = [
   { id: "mine", label: "หน้าที่ของฉัน" },
   { id: "all", label: "งานทั้งหมด" },
   { id: "billing", label: menuLabels.billing },
@@ -37,6 +37,8 @@ export function AdminShell({ actor, jobs, section, children }: {
       {hasAccess(actor,"analysis") && <Link href="/admin?queue=analysis" className="shell-create create-analysis" aria-current={section === "analysis" ? "page" : undefined}>วิเคราะห์อาการ</Link>}
       {hasAccess(actor,"quotation") && <Link href="/admin?queue=quotation" className="shell-create create-quotation" aria-current={section === "quotation" ? "page" : undefined}>ออกใบเสนอราคา</Link>}
       {hasAccess(actor,"parts") && <Link href="/admin?queue=parts" className="shell-create create-parts" aria-current={section === "parts" ? "page" : undefined}>ขอเบิกอะไหล่</Link>}
+      {canOpenNotifyQueue(actor) && <Link href="/admin?queue=notify" className="shell-create create-notify" aria-current={section === "notify" ? "page" : undefined}>แจ้งซ่อมเสร็จ</Link>}
+      {canOpenDeliverQueue(actor) && <Link href="/admin?queue=deliver" className="shell-create create-deliver" aria-current={section === "deliver" ? "page" : undefined}>ส่งมอบเครื่อง</Link>}
       {hasAccess(actor,"stock") && <Link href="/admin?view=stock" className="shell-create create-stock" aria-current={section === "stock" ? "page" : undefined}>สต็อกอะไหล่</Link>}
       {hasOrderButton(actor) && <Link href="/admin?view=stock&tab=orders" className="shell-create create-orders" aria-current={section === "orders" ? "page" : undefined}>สั่งซื้ออะไหล่</Link>}
       {canViewReceiving(actor) && <Link href="/admin?view=receiving" className="shell-create create-receiving" aria-current={section === "receiving" ? "page" : undefined}>อะไหล่ที่รอรับ</Link>}

@@ -51,7 +51,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
   const statusOnly = awaitingResponse && tracksQuotationResponses(actor);
   const partsQueue = filter === "parts";
   const analysisQueue = filter === "analysis";
-  const handoverQueue = filter === "handover";
+  const handoverQueue = filter === "handover" || filter === "notify" || filter === "deliver";
   const documentQueue = awaitingResponse || handoverQueue || filter === "quotation" || partsQueue || analysisQueue;
   const menuRoles = jobMenuRoles(actor);
   const editable = !awaitingResponse && !handoverQueue && !partsQueue && !analysisQueue && hasAccess(actor,"editIntake"), deletable = !awaitingResponse && !handoverQueue && !partsQueue && !analysisQueue && hasAccess(actor,"deleteJob");
@@ -95,7 +95,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
         <div><strong>{stage.role}</strong><p>{stage.activity}</p></div>
         <p><b>เอกสาร / ระบบ</b> {stage.records.join(" · ")}</p>
       </div>}
-      <div className="queue-toolbar"><h2>{statusOnly ? "สถานะการตอบรับใบเสนอราคา" : handoverQueue ? "งานผ่าน QC รอส่งมอบ" : awaitingResponse ? "ใบเสนอราคารอตอบรับ" : item?.label ?? "ใบงานทั้งหมด"} <small>{visible.length}</small></h2>
+      <div className="queue-toolbar"><h2>{statusOnly ? "สถานะการตอบรับใบเสนอราคา" : filter === "notify" ? "งานซ่อมเสร็จ รอแจ้งลูกค้า" : filter === "deliver" ? "งานรอส่งมอบเครื่อง" : handoverQueue ? "งานผ่าน QC รอส่งมอบ" : awaitingResponse ? "ใบเสนอราคารอตอบรับ" : item?.label ?? "ใบงานทั้งหมด"} <small>{visible.length}</small></h2>
         <input type="search" aria-label="ค้นหาใบงาน" placeholder="ค้นหาเลขงาน ลูกค้า รุ่น หรือ S/N" value={query} onChange={event => setQuery(event.target.value)} />
       </div>
       {visible.length ? <div className="queue-table"><table>
@@ -146,7 +146,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
           </div></td>}
         </tr>; })}</tbody>
       </table></div> : <div className="queue-empty">
-        <h3>{term ? "ไม่พบใบงานที่ค้นหา" : statusOnly ? "ยังไม่มีใบเสนอราคาที่รอตอบรับหรือได้รับการยืนยัน" : handoverQueue ? "ยังไม่มีงานที่ผ่าน QC รอส่งมอบ" : awaitingResponse ? "ไม่มีใบเสนอราคารอตอบรับ" : partsQueue ? "ยังไม่มีใบงานที่รอขอเบิกอะไหล่" : stage ? "ยังไม่มีใบงานในขั้นตอนนี้" : "ยังไม่มีใบงานซ่อม"}</h3>
+        <h3>{term ? "ไม่พบใบงานที่ค้นหา" : statusOnly ? "ยังไม่มีใบเสนอราคาที่รอตอบรับหรือได้รับการยืนยัน" : filter === "notify" ? "ยังไม่มีงานที่รอแจ้งลูกค้า" : filter === "deliver" ? "ยังไม่มีงานที่รอส่งมอบ" : handoverQueue ? "ยังไม่มีงานที่ผ่าน QC รอส่งมอบ" : awaitingResponse ? "ไม่มีใบเสนอราคารอตอบรับ" : partsQueue ? "ยังไม่มีใบงานที่รอขอเบิกอะไหล่" : stage ? "ยังไม่มีใบงานในขั้นตอนนี้" : "ยังไม่มีใบงานซ่อม"}</h3>
         {term ? <button className="repair-link" onClick={() => setQuery("")}>ล้างคำค้นหา</button>
           : !documentQueue && canOpen && (!stage || stage === workflow[0]) && <Link className="repair-link" href="/admin?job=new">เปิดใบงานซ่อมใหม่</Link>}
       </div>}
