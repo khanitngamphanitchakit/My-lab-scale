@@ -15,7 +15,7 @@ import { ManagerOverview } from "./repairs/manager-overview";
 import { PartRequests, StockView, type StockTab } from "./stock/view";
 import { ReceivingView } from "./stock/receiving";
 import { countPendingRequests, requestsInMine } from "./stock/store";
-import { canOpenDeliverQueue, canOpenNotifyQueue, canViewOverview, canViewReceiving, hasAccess, roleNames, type QueueFilter } from "./repairs/permissions";
+import { canOpenBillQueue, canOpenDeliverQueue, canOpenNotifyQueue, canViewOverview, canViewReceiving, hasAccess, roleNames, type QueueFilter } from "./repairs/permissions";
 
 export const metadata: Metadata = {
   title: "ระบบติดตามงานซ่อม | My Lab Scale",
@@ -58,7 +58,7 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   const { job, view, result, edit, queue, tab, part, order: orderFor, po, add } = await searchParams;
   if ((view === "accounts" || view === "review") && !hasAccess(actor,view)) redirect("/admin");
   const home = !view && !queue && !job;
-  const order: Exclude<QueueFilter, "notify" | "deliver">[] = actor.owner ? ["all","mine"] : ["mine","all","quotation","billing","closed"];
+  const order: Exclude<QueueFilter, "notify" | "deliver" | "bill">[] = actor.owner ? ["all","mine"] : ["mine","all","quotation","billing","closed"];
   const firstQueue = order.find(key => hasAccess(actor,key));
   const overview = view === "overview" || (home && canViewOverview(actor) && (actor.roles.includes("manager") || !firstQueue));
   if (overview && !canViewOverview(actor)) redirect("/admin");
@@ -80,14 +80,14 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   const dashboard = view === "dashboard";
   if (dashboard && !hasAccess(actor,"dashboard")) redirect("/admin");
   if ((queue === "all" || queue === "mine" || queue === "closed" || queue === "billing" || queue === "handover" || queue === "quotation" || queue === "analysis" || queue === "parts") && !hasAccess(actor,queue)) redirect("/admin");
-  if ((queue === "notify" && !canOpenNotifyQueue(actor)) || (queue === "deliver" && !canOpenDeliverQueue(actor))) redirect("/admin");
+  if ((queue === "notify" && !canOpenNotifyQueue(actor)) || (queue === "deliver" && !canOpenDeliverQueue(actor)) || (queue === "bill" && !canOpenBillQueue(actor))) redirect("/admin");
   if (home && !overview && !firstQueue) {
     if (hasAccess(actor,"intake")) redirect("/admin?job=new");
     if (hasAccess(actor,"profile")) redirect("/admin?view=profile");
     if (hasAccess(actor,"accounts")) redirect("/admin?view=accounts");
   }
   const selected = typeof job === "string" ? job : undefined;
-  const filter = queue === "mine" || queue === "closed" || queue === "billing" || queue === "handover" || queue === "quotation" || queue === "analysis" || queue === "parts" || queue === "all" || queue === "notify" || queue === "deliver"
+  const filter = queue === "mine" || queue === "closed" || queue === "billing" || queue === "handover" || queue === "quotation" || queue === "analysis" || queue === "parts" || queue === "all" || queue === "notify" || queue === "deliver" || queue === "bill"
     ? queue : selected ? "all" : firstQueue ?? "mine";
   const section = selected && filter !== "billing" && filter !== "quotation" && filter !== "analysis" && filter !== "parts" ? "job" : filter;
   const requestsOnly = actor.roles.every(role => role === "purchasing");

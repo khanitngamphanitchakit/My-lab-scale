@@ -193,9 +193,11 @@ export function canRecordEstimate(actor: Operator, current: string, target: stri
 
 export const invoicedStatus = "ออกใบแจ้งหนี้แล้ว";
 
-export type QueueFilter = "mine" | "all" | "analysis" | "quotation" | "parts" | "billing" | "handover" | "notify" | "deliver" | "closed";
+export type QueueFilter = "mine" | "all" | "analysis" | "quotation" | "parts" | "billing" | "handover" | "notify" | "deliver" | "bill" | "closed";
 /** The side-menu buttons for customer service (tell the customer the repair is done) and delivery (hand the instrument over). */
 export const canOpenNotifyQueue = (actor: Operator) => hasAccess(actor, "handover") && (actor.owner || actor.roles.includes("cs"));
+/** Finance's side-menu button: jobs to bill, and paid jobs to close. */
+export const canOpenBillQueue = (actor: Operator) => hasAccess(actor, "invoice");
 export const canOpenDeliverQueue = (actor: Operator) => hasAccess(actor, "handover") && (actor.owner || actor.roles.includes("delivery"));
 
 /** Passed QC and with customer service or delivery, but not yet handed to the customer. */
@@ -214,6 +216,7 @@ export function matchesQueue(actor: Operator, status: string, filter: QueueFilte
       ? quotationResponseLabel(status, quotationStatus) !== null : awaitsQuotationResponse(status));
     case "handover": return hasAccess(actor, "handover") && awaitsHandover(status);
     case "notify": return canOpenNotifyQueue(actor) && stageOf(status) === workflow[4];
+    case "bill": return canOpenBillQueue(actor) && (stageOf(status) === workflow[6] || (stageOf(status) === workflow[7] && status !== "ปิดงานแล้ว"));
     case "deliver": return canOpenDeliverQueue(actor) && stageOf(status) === workflow[5] && status !== "ส่งมอบแล้ว";
     case "closed": return status === "ปิดงานแล้ว";
     case "all": return true;

@@ -52,12 +52,13 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
   const partsQueue = filter === "parts";
   const analysisQueue = filter === "analysis";
   const handoverQueue = filter === "handover" || filter === "notify" || filter === "deliver";
-  const documentQueue = awaitingResponse || handoverQueue || filter === "quotation" || partsQueue || analysisQueue;
+  const billQueue = filter === "bill";
+  const documentQueue = awaitingResponse || handoverQueue || billQueue || filter === "quotation" || partsQueue || analysisQueue;
   const menuRoles = jobMenuRoles(actor);
   const editable = !awaitingResponse && !handoverQueue && !partsQueue && !analysisQueue && hasAccess(actor,"editIntake"), deletable = !awaitingResponse && !handoverQueue && !partsQueue && !analysisQueue && hasAccess(actor,"deleteJob");
   const showQuoteActions = documentQueue ||
     (menuRoles.includes("technician") && (filter === "mine" || filter === "all"));
-  const actions = !statusOnly && !handoverQueue && (manage || editable || deletable || showQuoteActions || (actor.owner && !documentQueue));
+  const actions = !statusOnly && !handoverQueue && !billQueue && (manage || editable || deletable || showQuoteActions || (actor.owner && !documentQueue));
   const canOpen = canSet(actor, "รับเครื่องแล้ว");
   const menu = personal ? [
     ...(canOpen ? [{ stage: 0, label: "รับแจ้งและตรวจรับเครื่อง", role: undefined }] : []),
@@ -95,11 +96,11 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
         <div><strong>{stage.role}</strong><p>{stage.activity}</p></div>
         <p><b>เอกสาร / ระบบ</b> {stage.records.join(" · ")}</p>
       </div>}
-      <div className="queue-toolbar"><h2>{statusOnly ? "สถานะการตอบรับใบเสนอราคา" : filter === "notify" ? "งานซ่อมเสร็จ รอแจ้งลูกค้า" : filter === "deliver" ? "งานรอส่งมอบเครื่อง" : handoverQueue ? "งานผ่าน QC รอส่งมอบ" : awaitingResponse ? "ใบเสนอราคารอตอบรับ" : item?.label ?? "ใบงานทั้งหมด"} <small>{visible.length}</small></h2>
+      <div className="queue-toolbar"><h2>{statusOnly ? "สถานะการตอบรับใบเสนอราคา" : filter === "notify" ? "งานซ่อมเสร็จ รอแจ้งลูกค้า" : filter === "deliver" ? "งานรอส่งมอบเครื่อง" : billQueue ? "งานรอวางบิลและปิดงาน" : handoverQueue ? "งานผ่าน QC รอส่งมอบ" : awaitingResponse ? "ใบเสนอราคารอตอบรับ" : item?.label ?? "ใบงานทั้งหมด"} <small>{visible.length}</small></h2>
         <input type="search" aria-label="ค้นหาใบงาน" placeholder="ค้นหาเลขงาน ลูกค้า รุ่น หรือ S/N" value={query} onChange={event => setQuery(event.target.value)} />
       </div>
       {visible.length ? <div className="queue-table"><table>
-        <thead><tr><th>ใบงาน / เครื่องมือ</th><th>ลูกค้า</th><th>{statusOnly ? "สถานะการตอบรับ" : "สถานะล่าสุด"}</th><th>อัปเดต</th>{(actions || handoverQueue) && <th>จัดการ</th>}</tr></thead>
+        <thead><tr><th>ใบงาน / เครื่องมือ</th><th>ลูกค้า</th><th>{statusOnly ? "สถานะการตอบรับ" : "สถานะล่าสุด"}</th><th>อัปเดต</th>{(actions || handoverQueue || billQueue) && <th>จัดการ</th>}</tr></thead>
         <tbody>{visible.map(job => {
           const jobLabel = <><span className="job-number">{jobNumber(job.id)}</span><strong>{job.equipment}</strong></>;
           const approved = statusOnly && quotationResponseLabel(job.status, job.quotationStatus) === "ได้รับการยืนยันแล้ว";
@@ -125,6 +126,11 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
             {workAction}
           </div></td>
           <td><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>
+          {billQueue && <td><div className="page-actions queue-actions">
+            {/* Finance opens the job at the invoice form, the issued invoice, or the status form to close it. */}
+            <Link className="ghost-button" href={`/admin?job=${job.id}&queue=bill#${job.status === waitingStatus(6) ? "billing" : stageIndex === 7 ? "status" : "invoice"}`}>
+              {job.status === waitingStatus(6) ? "วางบิล" : stageIndex === 7 ? "ปิดงาน" : "เปิดใบงาน"}</Link>
+          </div></td>}
           {handoverQueue && <td><div className="page-actions queue-actions">
             {/* Customer service and delivery open the job at its hand-over card. */}
             <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}#handover`}>
@@ -152,7 +158,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
           </div></td>}
         </tr>; })}</tbody>
       </table></div> : <div className="queue-empty">
-        <h3>{term ? "ไม่พบใบงานที่ค้นหา" : statusOnly ? "ยังไม่มีใบเสนอราคาที่รอตอบรับหรือได้รับการยืนยัน" : filter === "notify" ? "ยังไม่มีงานที่รอแจ้งลูกค้า" : filter === "deliver" ? "ยังไม่มีงานที่รอส่งมอบ" : handoverQueue ? "ยังไม่มีงานที่ผ่าน QC รอส่งมอบ" : awaitingResponse ? "ไม่มีใบเสนอราคารอตอบรับ" : partsQueue ? "ยังไม่มีใบงานที่รอขอเบิกอะไหล่" : stage ? "ยังไม่มีใบงานในขั้นตอนนี้" : "ยังไม่มีใบงานซ่อม"}</h3>
+        <h3>{term ? "ไม่พบใบงานที่ค้นหา" : statusOnly ? "ยังไม่มีใบเสนอราคาที่รอตอบรับหรือได้รับการยืนยัน" : filter === "notify" ? "ยังไม่มีงานที่รอแจ้งลูกค้า" : filter === "deliver" ? "ยังไม่มีงานที่รอส่งมอบ" : billQueue ? "ยังไม่มีงานที่รอวางบิล" : handoverQueue ? "ยังไม่มีงานที่ผ่าน QC รอส่งมอบ" : awaitingResponse ? "ไม่มีใบเสนอราคารอตอบรับ" : partsQueue ? "ยังไม่มีใบงานที่รอขอเบิกอะไหล่" : stage ? "ยังไม่มีใบงานในขั้นตอนนี้" : "ยังไม่มีใบงานซ่อม"}</h3>
         {term ? <button className="repair-link" onClick={() => setQuery("")}>ล้างคำค้นหา</button>
           : !documentQueue && canOpen && (!stage || stage === workflow[0]) && <Link className="repair-link" href="/admin?job=new">เปิดใบงานซ่อมใหม่</Link>}
       </div>}

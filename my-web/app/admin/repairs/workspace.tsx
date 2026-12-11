@@ -186,7 +186,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
       </nav>}
 
       {!customerReview && job.status === waitingStatus(billingStage) && canSet(actor, invoicedStatus) &&
-        <section className="surface form-card">
+        <section className="surface form-card" id="billing">
           <h2>{inspectionOnly ? "ออกบิลค่าตรวจเช็ค" : "ออกบิล"}</h2>
           {inspectionOnly && <p className="info-note">{inspectionOnly.note}</p>}
           {depositText && <p className="info-note">ลูกค้าชำระมัดจำค่าตรวจเช็คตอนรับเครื่องแล้ว {depositText} หักออกจากยอดบิล</p>}
@@ -236,14 +236,15 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     billing: ["รอตอบรับ", statusOnly ? "ติดตามใบเสนอราคาที่รอตอบรับและใบที่ลูกค้ายืนยันแล้ว" : "บันทึกผลเมื่อลูกค้ายืนยันใบเสนอราคาหรือยกเลิกการซ่อม"],
     handover: ["รอส่งมอบ", "ใบงานที่ช่างทำงานและ QC เสร็จแล้ว รอฝ่ายบริการลูกค้าแจ้งลูกค้าและส่งมอบเครื่อง"],
     notify: ["แจ้งซ่อมเสร็จ", "ใบงานที่ซ่อมและ QC เสร็จแล้ว เลือกใบงานเพื่อแจ้งลูกค้าและนัดวันส่งมอบ"],
+    bill: ["วางบิล", "ใบงานที่ส่งมอบเครื่องแล้ว เลือกใบงานเพื่อออกใบแจ้งหนี้ / ใบกำกับภาษี และปิดงานเมื่อรับชำระครบ"],
     deliver: ["ส่งมอบเครื่อง", "ใบงานที่นัดลูกค้าแล้ว เลือกใบงานเพื่อส่งเครื่องคืนหรือให้ลูกค้ามารับ แล้วบันทึกส่งมอบ"],
   };
-  const [title, lead] = filter === "billing" || filter === "handover" || filter === "notify" || filter === "deliver" || filter === "quotation" || filter === "parts" || filter === "analysis" ? headings[filter]
+  const [title, lead] = filter === "billing" || filter === "handover" || filter === "notify" || filter === "deliver" || filter === "bill" || filter === "quotation" || filter === "parts" || filter === "analysis" ? headings[filter]
     : manage ? ["จัดการใบงานทั้งหมด", "ค้นหาใบงานเพื่อแก้ไขข้อมูลรับเครื่องหรือลบออกจากคิว"]
     : ["รายการงานซ่อม", "เลือกใบงานเพื่อดูรายละเอียดและอัปเดตสถานะ"];
   return <section className="repair-work">
     <PageHead title={title} lead={lead} back={false}>
-      {filter !== "billing" && filter !== "handover" && filter !== "notify" && filter !== "deliver" && filter !== "parts" && !analysisMenu && !quotationMenu && canOpen && <Link className="button" href="/admin?job=new">+ เปิดใบงานซ่อม</Link>}
+      {filter !== "billing" && filter !== "handover" && filter !== "notify" && filter !== "deliver" && filter !== "bill" && filter !== "parts" && !analysisMenu && !quotationMenu && canOpen && <Link className="button" href="/admin?job=new">+ เปิดใบงานซ่อม</Link>}
     </PageHead>
     <JobQueue key={filter} jobs={jobs.filter(job => matchesQueue(actor, job.status, filter, job.quotationStatus))} actor={actor} filter={filter} manage={manage} requests={filter === "mine" ? requests : undefined} />
   </section>;
