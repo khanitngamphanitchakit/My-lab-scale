@@ -38,15 +38,25 @@ let people: Awaited<ReturnType<typeof team>>;
 beforeAll(async () => { people = await team(); });
 
 describe("sidebar menu", () => {
+  // Owner's call 2026-12-14: work queues a department already sees in หน้าที่ของฉัน are no longer tabs.
+  // Every other link is unchanged, and a queue may only disappear for someone who has หน้าที่ของฉัน.
+  const queueLink = /\/admin\?queue=(analysis|quotation|parts|notify|deliver|bill|billing|handover)$/;
+  function sameMenu(actor: Operator) {
+    const before = oldHrefs(actor), after = newHrefs(actor);
+    expect(after.filter(href => !queueLink.test(href)), actor.username).toEqual(before.filter(href => !queueLink.test(href)));
+    for (const href of before.filter(href => queueLink.test(href) && !after.includes(href))) expect(hasAccess(actor, "mine"), `${actor.username} ${href}`).toBe(true);
+    expect(after.filter(href => !before.includes(href)), actor.username).toEqual([]);
+  }
+
   it("matches the old menu for every department", () => {
     const everyone: Operator[] = [...Object.values(people), { username: "x", owner: false, roles: ["cs", "technician"] }];
-    for (const actor of everyone) expect(newHrefs(actor), actor.username).toEqual(oldHrefs(actor));
+    for (const actor of everyone) sameMenu(actor);
   });
 
   it("matches the old menu for access overrides", () => {
     const tech: Operator = { ...people.tech, access: { stock: true, closed: false, dashboard: true } };
     const cs: Operator = { ...people.cs, access: { all: false, accounts: true } };
-    for (const actor of [tech, cs]) expect(newHrefs(actor), actor.username).toEqual(oldHrefs(actor));
+    for (const actor of [tech, cs]) sameMenu(actor);
   });
 
   it("owner sees every link", () => {
