@@ -33,12 +33,12 @@ function Tile({ href, label, value, note, alert }: { href?: string; label: strin
 }
 
 function Trend({ rows }: { rows: { month: string; label: string; received: number; closed: number }[] }) {
-  const width = 560, height = 230, left = 34, right = 8, plotTop = 18, bottom = 30;
+  const width = 400, height = 220, left = 30, right = 8, plotTop = 18, bottom = 30;
   const peak = Math.max(1, ...rows.flatMap(row => [row.received, row.closed]));
   const step = peak <= 5 ? 1 : peak <= 10 ? 2 : peak <= 25 ? 5 : Math.ceil(peak / 50) * 10;
   const top = Math.ceil(peak / step) * step;
   const ticks = Array.from({ length: top / step + 1 }, (_, i) => i * step);
-  const plot = height - plotTop - bottom, slot = (width - left - right) / rows.length, bar = Math.min(22, slot / 3);
+  const plot = height - plotTop - bottom, slot = (width - left - right) / rows.length, bar = Math.min(18, slot / 3);
   const y = (value: number) => plotTop + plot - (value / top) * plot;
   const last = rows.length - 1;
   // Bars grow from the baseline with a 4px rounded data end.
@@ -78,6 +78,8 @@ export function Dashboard({ actor, jobs, data, range }: { actor: Operator; jobs:
   const widest = Math.max(1, ...view.pipeline.map(row => row.onTime + row.near + row.late));
   const { money: cash } = view;
   const late = view.attention.filter(item => item.state === "late").length;
+  // At most ten of each kind on the page; the full lists live in the queues.
+  const shown = [...view.attention.filter(item => item.state === "late").slice(0, 10), ...view.attention.filter(item => item.state === "near").slice(0, 10)];
   const decided = cash.accepted.count + cash.declined;
 
   return <section className="repair-work dashboard">
@@ -110,7 +112,7 @@ export function Dashboard({ actor, jobs, data, range }: { actor: Operator; jobs:
             <input type="radio" name="dash-filter" id="dash-f-late" /><label htmlFor="dash-f-late">เกินกำหนด {late}</label>
             <input type="radio" name="dash-filter" id="dash-f-near" /><label htmlFor="dash-f-near">ใกล้กำหนด {view.attention.length - late}</label>
           </div>
-          <ul className="dash-list">{view.attention.map(item => {
+          <ul className="dash-list">{shown.map(item => {
             const href = jobLink(item.id);
             const body = <>
               <span className="dash-job">{jobNumber(item.id)}</span>
@@ -124,6 +126,7 @@ export function Dashboard({ actor, jobs, data, range }: { actor: Operator; jobs:
             </>;
             return <li key={item.id} data-state={item.state}>{href ? <Link href={href}>{body}</Link> : <div>{body}</div>}</li>;
           })}</ul>
+          {shown.length < view.attention.length && <p className="dash-footnote">แสดง {shown.length} จาก {view.attention.length} งาน เรียงจากเกินกำหนดนานที่สุด</p>}
         </> : <p className="dash-empty">ไม่มีงานเกินหรือใกล้กำหนด</p>}
       </section>
 
