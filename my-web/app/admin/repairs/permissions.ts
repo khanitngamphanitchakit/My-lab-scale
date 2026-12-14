@@ -60,8 +60,10 @@ export function hasAccess(actor: Operator, key: AccessKey): boolean {
     // Purchasing works from the parts box and does not need the job history.
     case "history": return roles.some(role => role !== "purchasing");
     case "dashboard": return roles.includes("cs") || roles.includes("purchasing") || roles.includes("finance");
-    // Stage 1 (intake) belongs to customer service only (owner's stage table, 2026-12-14).
-    case "editIntake": case "deleteJob": case "intake": return roles.includes("cs");
+    // Opening a job (stage 1) is customer service's (owner's stage table, 2026-12-14);
+    // every department may correct or delete one from the ⋮ menu (owner's call, same day).
+    case "intake": return roles.includes("cs");
+    case "editIntake": case "deleteJob": return roles.length > 0;
     case "exportQuote": return roles.includes("cs") || roles.includes("technician");
     // Technicians analyse; sales prepares quotations (and keeps the technician's job menus).
     case "analysis": return actor.roles.includes("technician");
