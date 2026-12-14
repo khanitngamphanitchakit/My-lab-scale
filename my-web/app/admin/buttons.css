@@ -1,7 +1,7 @@
 /* Flat buttons (redesign spec 5.2): no shadows and no lift or press movement.
    Primary = solid ink, secondary = rule border on white, danger = late text. */
 .admin-page :is(.button, .ghost-button, .file-button) { border-radius: 6px; }
-.admin-page .ghost-button { color: var(--ink); }
+:where(.admin-page) .ghost-button { color: var(--ink); }
 
 /* "⋮" row menu (row-menu.tsx): a native popover placed under its button. */
 .ghost-button.row-menu-button { display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none; padding: 0; }
