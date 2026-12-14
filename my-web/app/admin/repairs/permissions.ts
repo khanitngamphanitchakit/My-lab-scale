@@ -212,7 +212,8 @@ export function awaitsHandover(status: string) {
 
 export function matchesQueue(actor: Operator, status: string, filter: QueueFilter, quotationStatus: string | null = null) {
   switch (filter) {
-    case "mine": return status !== "ปิดงานแล้ว" && (actor.owner || canDecideQuotation(actor, status) || availableStatuses({...actor, roles: jobMenuRoles(actor)},status).length > 0);
+    // Each person's own steps only (sales no longer borrows the technician's repair steps here).
+    case "mine": return status !== "ปิดงานแล้ว" && (actor.owner || canDecideQuotation(actor, status) || availableStatuses(actor, status).length > 0);
     case "analysis": return canAnalyse(actor, status);
     case "quotation": return hasAccess(actor, "quotation");
     case "parts": return hasAccess(actor, "parts");
@@ -234,7 +235,8 @@ export function technicianQueueInMine(actor: Operator) {
 /** หน้าที่ของฉัน: the jobs this person records the next step on, plus (technicians) jobs ready for a part request. */
 export function inMyQueue(actor: Operator, status: string, quotationStatus: string | null) {
   return matchesQueue(actor, status, "mine", quotationStatus) ||
-    (technicianQueueInMine(actor) && hasAccess(actor, "parts") && canRequestParts(actor, status, quotationStatus));
+    (technicianQueueInMine(actor) && hasAccess(actor, "parts") && canRequestParts(actor, status, quotationStatus)) ||
+    (!actor.owner && actor.roles.includes("sales") && hasAccess(actor, "mine") && (canAssessCharge(actor, status) || awaitsQuotationResponse(status)));
 }
 
 export function canOpenJob(actor: Operator, status: string) {

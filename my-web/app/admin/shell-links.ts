@@ -1,6 +1,6 @@
 import {
-  canManageIntake, canOpenBillQueue, canRequestParts, inMyQueue, technicianQueueInMine, canOpenDeliverQueue, canOpenNotifyQueue, canSet, canViewOverview, canViewReceiving,
-  hasAccess, hasOrderButton, matchesQueue, menuLabels, type Operator, type QueueFilter,
+  canManageIntake, canOpenBillQueue, canRequestParts, inMyQueue, canOpenDeliverQueue, canOpenNotifyQueue, canSet, canViewOverview, canViewReceiving,
+  hasAccess, hasOrderButton, matchesQueue, menuLabels, type AccessKey, type Operator, type QueueFilter,
 } from "./repairs/permissions";
 import type { RepairJob } from "./repairs/store";
 
@@ -19,19 +19,28 @@ const countIn = (actor: Operator, jobs: Pick<RepairJob, "status" | "quotationSta
   jobs.filter(job => key === "parts" ? canRequestParts(actor, job.status, job.quotationStatus)
     : key === "mine" ? inMyQueue(actor, job.status, job.quotationStatus) : matchesQueue(actor, job.status, key, job.quotationStatus)).length;
 
+// The access switch behind each queue, for "switched on for this person by hand".
+const mergedAccess: Partial<Record<QueueFilter, AccessKey>> = {
+  analysis: "analysis", quotation: "quotation", parts: "parts", notify: "handover", deliver: "handover", bill: "invoice", billing: "billing", handover: "handover",
+};
+
 /** One tab per work queue the person may open, with the same condition and wording the sidebar link had, and its job count. */
 export function queueTabs(actor: Operator, jobs: Pick<RepairJob, "status" | "quotationStatus">[]): ShellLink[] {
+  // Owner's call 2026-12-14: each department works from หน้าที่ของฉัน, so a queue it already lists there is not a tab too.
+  // Kept as tabs: the owner's, a page switched on for one person by hand, purchasing's job list, and anyone without หน้าที่ของฉัน.
+  const inMine = (key: QueueFilter) => !actor.owner && hasAccess(actor, "mine") && actor.access?.[mergedAccess[key] ?? "mine"] !== true &&
+    !(key === "parts" && actor.roles.includes("purchasing"));
   const tabs: [QueueFilter, string, boolean][] = [
     ["mine", menuLabels.mine, hasAccess(actor, "mine")],
-    // A technician finds analyses and part requests in หน้าที่ของฉัน; purchasing keeps its parts tab.
-    ["analysis", menuLabels.analysis, hasAccess(actor, "analysis") && !technicianQueueInMine(actor)],
-    ["quotation", menuLabels.quotation, hasAccess(actor, "quotation")],
-    ["parts", menuLabels.parts, hasAccess(actor, "parts") && !(technicianQueueInMine(actor) && !actor.roles.includes("purchasing"))],
-    ["notify", "แจ้งซ่อมเสร็จ", canOpenNotifyQueue(actor)],
-    ["deliver", "ส่งมอบเครื่อง", canOpenDeliverQueue(actor)],
-    ["bill", "วางบิล", canOpenBillQueue(actor)],
-    ["billing", menuLabels.billing, hasAccess(actor, "billing")],
-    ["handover", menuLabels.handover, hasAccess(actor, "handover")],
+    ["analysis", menuLabels.analysis, hasAccess(actor, "analysis") && !inMine("analysis")],
+    ["quotation", menuLabels.quotation, hasAccess(actor, "quotation") && !inMine("quotation")],
+    // Purchasing's "my work" is the technicians' requests; this tab is the jobs waiting for parts, named so.
+    ["parts", actor.roles.includes("purchasing") && !actor.owner ? "ใบงานรอเบิกอะไหล่" : menuLabels.parts, hasAccess(actor, "parts") && !inMine("parts")],
+    ["notify", "แจ้งซ่อมเสร็จ", canOpenNotifyQueue(actor) && !inMine("notify")],
+    ["deliver", "ส่งมอบเครื่อง", canOpenDeliverQueue(actor) && !inMine("deliver")],
+    ["bill", "วางบิล", canOpenBillQueue(actor) && !inMine("bill")],
+    ["billing", menuLabels.billing, hasAccess(actor, "billing") && !inMine("billing")],
+    ["handover", menuLabels.handover, hasAccess(actor, "handover") && !inMine("handover")],
   ];
   return tabs.filter(([, , show]) => show).map(([key, label]) => ({ key, href: `/admin?queue=${key}`, label, count: countIn(actor, jobs, key) }));
 }
