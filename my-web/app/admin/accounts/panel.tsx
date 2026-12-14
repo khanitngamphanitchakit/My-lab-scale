@@ -4,6 +4,7 @@ import { manageStaff } from "./actions";
 import { legacyStaffId, roleNames } from "../repairs/permissions";
 import { AccessFields } from "./access-fields";
 import { DeleteAccount } from "./delete-account";
+import { RowMenu } from "../row-menu";
 import { PendingSubmit } from "../pending-submit";
 import "../repairs/workspace.css";
 
@@ -56,9 +57,10 @@ export async function AccountsPanel({ result, edit, editable }: { result?: strin
           <td><div className="staff-departments">{account.roles.length ? account.roles.map(role => <span className="staff-chip" key={role}>{roleNames[role]}</span>) : "ยังไม่ระบุแผนก"}</div></td>
           <td>{Object.keys(account.access).length ? "กำหนดรายบุคคล" : "ตามแผนก"}</td>
           <td><span className={account.active ? "staff-chip" : "staff-chip inactive"}>{account.active ? "ใช้งานอยู่" : "ปิดใช้งาน"}</span></td>
-          <td>{editable && <div className="job-actions"><Link className="staff-edit-link" aria-label={`แก้ไขบัญชี ${account.displayName || account.username}`}
-            href={`/admin?view=accounts&edit=${encodeURIComponent(account.username)}#staff-editor`}>แก้ไข</Link>
-            <DeleteAccount username={account.username} /></div>}</td>
+          <td>{editable && <RowMenu label={`ตัวเลือกบัญชี ${account.displayName || account.username}`}
+            editHref={`/admin?view=accounts&edit=${encodeURIComponent(account.username)}#staff-editor`}>
+            <DeleteAccount username={account.username} />
+          </RowMenu>}</td>
         </tr>)}
       </tbody>
     </table></div>
