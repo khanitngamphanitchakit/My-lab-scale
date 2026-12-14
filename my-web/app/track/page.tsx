@@ -84,7 +84,7 @@ async function Lookup({ searchParams }: PageProps<"/track">) {
 export default function TrackPage(props: PageProps<"/track">) {
   return <main className="track">
     <h1>ติดตามงานซ่อม</h1>
-    <p className="track-lead">กรอกรหัสติดตามจากใบติดตามงานซ่อม (เช่น MLS-00012-K7QX4P) หรือสแกน QR บนใบนั้น</p>
+    <p className="track-lead">กรอกรหัสติดตามจากใบติดตามงานซ่อม (เช่น <span className="track-nowrap">MLS-00012-K7QX4P</span>) หรือสแกน QR บนใบนั้น</p>
     <Suspense fallback={<p className="track-loading" aria-busy="true">กำลังโหลด…</p>}><Lookup {...props} /></Suspense>
   </main>;
 }
