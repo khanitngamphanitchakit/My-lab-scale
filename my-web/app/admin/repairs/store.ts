@@ -154,6 +154,10 @@ export async function repairDatabase() {
       id INTEGER PRIMARY KEY, ip_hash TEXT NOT NULL, created_at TEXT NOT NULL)`,
     "CREATE INDEX IF NOT EXISTS repair_tracking_attempts_ip ON repair_tracking_attempts(ip_hash, created_at)",
     "CREATE INDEX IF NOT EXISTS repair_tracking_attempts_time ON repair_tracking_attempts(created_at)",
+    `CREATE TABLE IF NOT EXISTS staff_login_attempts (
+      id INTEGER PRIMARY KEY, ip_hash TEXT NOT NULL, created_at TEXT NOT NULL)`,
+    "CREATE INDEX IF NOT EXISTS staff_login_attempts_ip ON staff_login_attempts(ip_hash, created_at)",
+    "CREATE INDEX IF NOT EXISTS staff_login_attempts_time ON staff_login_attempts(created_at)",
   ], "write").then(() => upgradeSqliteParts(db)).catch(error => { initialization = undefined; throw error; });
   await initialization;
   return db;
