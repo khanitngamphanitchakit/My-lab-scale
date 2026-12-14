@@ -6,6 +6,7 @@ import { recordQuotation } from "./actions";
 import { canEditQuotation, canPreviewQuotation, hasAccess, type Operator } from "./permissions";
 import { additionalFields, bahtWords, calculateQuote, contactFields, documentFields, emptyLine, isFlatFee, lineFields, lineHasVat, money, parseQuotation, quotationColumns, quotationCompany, quotationCondition, showsQuoteField, type Quotation, type QuoteLine, type QuoteTextField, type QuoteVersion } from "./quotation";
 import type { Finding } from "./findings";
+import { PrintButtons } from "../purchase/po-controls";
 import "./quotation.css";
 
 type Draft = {
@@ -111,10 +112,9 @@ export function QuotationPanel({job, actor, findings = [], decision, readOnly}: 
   // Parts requests only need the quotation the customer received, not the editor.
   if (readOnly && !canPreviewQuotation(actor)) return null;
   if (readOnly) return <section id="quotation" className="surface quote-panel">
-    <div className="surface-head"><div><h2>ใบเสนอราคาที่ส่งให้ลูกค้า</h2><p>ใช้ตรวจรายการอะไหล่ก่อนขอเบิก</p></div></div>
+    <div className="surface-head"><div><h2>ใบเสนอราคาที่ส่งให้ลูกค้า</h2><p>ใช้ตรวจรายการอะไหล่ก่อนขอเบิก</p></div>
+      {hasAccess(actor,"printQuote") && <div className="page-actions"><PrintButtons number={sent.number || "ใบเสนอราคา"} document="quotation" /></div>}</div>
     <div className="quote-preview"><div className="quote-table-preview"><QuotePaper quote={sent}/></div></div>
-    {hasAccess(actor,"printQuote") && <div className="page-actions quote-actions">
-      <button className="ghost-button" type="button" onClick={() => window.print()}>พิมพ์ใบเสนอราคา</button></div>}
   </section>;
   return <EditableQuotation job={job} actor={actor} findings={findings} decision={decision} />;
 }
@@ -167,7 +167,8 @@ function EditableQuotation({job, actor, findings, decision}: {job:number; actor:
     finally { setBusy(false); }
   }
   return <section id="quotation" className="surface quote-panel">
-    <div className="surface-head"><h2>ใบเสนอราคา</h2></div>
+    <div className="surface-head"><h2>ใบเสนอราคา</h2>
+      {showPreview && hasAccess(actor,"printQuote") && <div className="page-actions"><PrintButtons number={quote.number || "ใบเสนอราคา"} document="quotation" /></div>}</div>
     {findings.length > 0 && <div className="quote-intake">
       <div><strong>อะไหล่ / สิ่งที่ต้องเปลี่ยน (จากช่างเทคนิค)</strong>
         <ul>{findings.map((item,i) => <li key={i}>{findingText(item)} × {item.quantity}</li>)}</ul></div>
@@ -214,7 +215,6 @@ function EditableQuotation({job, actor, findings, decision}: {job:number; actor:
       {(editable || exportable) && <button className="button" type="button" disabled={busy || (!exportable && !dirty && version > 0)} onClick={save}>
         {editable && (dirty || version === 0 || !exportable) ? (exportable ? "บันทึกใบเสนอราคาและดาวน์โหลด Excel" : "บันทึกใบเสนอราคา") : "ดาวน์โหลดใบเสนอราคา Excel"}
       </button>}
-      {showPreview && hasAccess(actor,"printQuote") && <button className="ghost-button" type="button" onClick={() => window.print()}>พิมพ์ใบเสนอราคา</button>}
       {(editable || exportable) && <span role="status">{dirty && (!message || message === "เริ่มดาวน์โหลดไฟล์ Excel แล้ว" || message === "บันทึกใบเสนอราคาแล้ว") ? "มีข้อมูลรอบันทึก" : message}</span>}
     </div>
     {decision}
