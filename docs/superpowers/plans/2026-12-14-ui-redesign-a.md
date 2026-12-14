@@ -104,7 +104,7 @@
 - [ ] **Step 1: Write the failing tests** in `tests/shell-links.test.ts`. Copy today's conditions into a test-only `oldHrefs(actor): string[]` (one line per link from `shell.tsx` at tag `before-redesign`). Then:
   - `matches the old menu for every department`: for each operator in `team()` plus `{username:"x",owner:false,roles:["cs","technician"]}`, sorted hrefs of `shellMenu(op, []).groups.flatMap(g => g.links)` (plus `/admin?job=new` when `create`) equal sorted `oldHrefs(op)`.
   - `matches the old menu for access overrides`: same check for a technician with `access: { stock: true, closed: false, dashboard: true }` and a cs with `access: { all: false, accounts: true }`.
-  - `owner sees every link`: owner operator `{username:"admin",owner:true,roles:[]}` → 4 groups, 18 links, `create === true`.
+  - `owner sees every link`: `owner` from `tests/helpers.ts` → 4 groups, `create === true`, and its hrefs equal `oldHrefs(owner)` (18 links when every condition holds for the owner).
   - `counts jobs like before`: two jobs whose status matches `mine` for the technician → the `mine` link has `count: 2`; `analysis` link has no `count`.
   - `drops empty groups`: an operator with no roles and every access key false → no "อะไหล่"/"รายงาน" groups.
 - [ ] **Step 2:** `npx vitest run tests/shell-links.test.ts` → FAIL.
