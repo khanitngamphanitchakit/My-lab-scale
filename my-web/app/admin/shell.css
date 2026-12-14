@@ -89,7 +89,9 @@
 /* The one create button: solid ink-2 on the ink sidebar, flat like every button. */
 .shell-create { display: grid; place-items: center; min-height: 44px; padding: .5rem; border: 1px solid #3A5A78; border-radius: 6px; background: var(--ink-2); color: white; text-decoration: none; text-align: center; font-size: .92rem; font-weight: 650; }
 .shell-side nav { display: grid; gap: .1rem; }
-.shell-group h2 { margin: 0 0 .2rem; padding: 0 .75rem; color: #B9C7D4; font-size: .78rem; font-weight: 600; line-height: 1.3; }
+/* Group headings must read as headings, not as dim links: amber, bold, with a rule between groups. */
+.shell-group h2 { margin: 0 0 .35rem; padding: 0 .75rem; color: var(--amber); font-size: .88rem; font-weight: 700; letter-spacing: .02em; line-height: 1.3; }
+.shell-group + .shell-group { margin-top: .5rem; padding-top: .85rem; border-top: 1px solid #3A5A78; }
 .shell-count { color: #D5DDE4; font-size: .82rem; font-variant-numeric: tabular-nums; }
 .shell-side [aria-current=page] .shell-count { color: var(--ink); }
 .shell-side nav a {
