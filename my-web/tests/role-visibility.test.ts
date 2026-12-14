@@ -1,0 +1,49 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { queueTabs, shellMenu } from "@/app/admin/shell-links";
+import { canOpenJob, canSet, type Operator } from "@/app/admin/repairs/permissions";
+import { team } from "./helpers";
+
+/** What one department sees: the create button, its queue tabs, then the other sidebar links. */
+function sees(actor: Operator) {
+  const menu = shellMenu(actor, []);
+  return [
+    ...(menu.create ? ["รับเครื่องใหม่"] : []),
+    ...queueTabs(actor, []).map(tab => tab.label),
+    ...menu.groups.flatMap(group => group.links).filter(link => link.label !== "งานของฉัน").map(link => link.label),
+  ];
+}
+
+let people: Awaited<ReturnType<typeof team>>;
+beforeAll(async () => { people = await team(); });
+
+// The owner's table of the 8 stages (2026-12-14): each department sees the pages of its own stages;
+// everyone keeps "งานทั้งหมด" / "ปิดแล้ว"; technicians still send part requests.
+describe("pages per department follow the stage table", () => {
+  it("customer service: intake, notify, hand-over", () => {
+    expect(sees(people.cs)).toEqual(["รับเครื่องใหม่", "หน้าที่ของฉัน", "แจ้งซ่อมเสร็จ", "รอส่งมอบ", "จัดการใบงานทั้งหมด", "ปิดแล้ว", "แดชบอร์ด", "บัญชีของฉัน"]);
+  });
+  it("technician: analysis, part requests, quotation answers; no intake, stock or hand-over", () => {
+    expect(sees(people.tech)).toEqual(["หน้าที่ของฉัน", "วิเคราะห์อาการ", "ขอเบิกอะไหล่", "รอตอบรับ", "งานทั้งหมด", "ปิดแล้ว", "บัญชีของฉัน"]);
+  });
+  it("sales: quotation and its answers only", () => {
+    expect(sees(people.sales)).toEqual(["หน้าที่ของฉัน", "ออกใบเสนอราคา", "รอตอบรับ", "งานทั้งหมด", "ปิดแล้ว", "บัญชีของฉัน"]);
+  });
+  it("purchasing: parts, stock, orders, receiving", () => {
+    expect(sees(people.buyer)).toEqual(["หน้าที่ของฉัน", "ขอเบิกอะไหล่", "งานทั้งหมด", "ปิดแล้ว", "สต็อกอะไหล่", "สั่งซื้ออะไหล่", "อะไหล่ที่รอรับ", "แดชบอร์ด", "บัญชีของฉัน"]);
+  });
+  it("delivery: deliver and hand-over", () => {
+    expect(sees(people.delivery)).toEqual(["หน้าที่ของฉัน", "ส่งมอบเครื่อง", "รอส่งมอบ", "งานทั้งหมด", "ปิดแล้ว", "บัญชีของฉัน"]);
+  });
+  it("finance: billing and closing; no quotation answers", () => {
+    expect(sees(people.finance)).toEqual(["หน้าที่ของฉัน", "วางบิล", "งานทั้งหมด", "ปิดแล้ว", "แดชบอร์ด", "บัญชีของฉัน"]);
+  });
+  it("only customer service opens a new job", () => {
+    expect(canSet(people.cs, "รับเครื่องแล้ว")).toBe(true);
+    expect(canSet(people.tech, "รับเครื่องแล้ว")).toBe(false);
+    expect(canSet(people.sales, "รับเครื่องแล้ว")).toBe(false);
+  });
+  it("finance still opens a job waiting for its invoice even without the all-jobs page", () => {
+    const finance: Operator = { ...people.finance, access: { all: false } };
+    expect(canOpenJob(finance, "รอเริ่มขั้นตอน วางบิล / ชำระเงิน")).toBe(true);
+  });
+});

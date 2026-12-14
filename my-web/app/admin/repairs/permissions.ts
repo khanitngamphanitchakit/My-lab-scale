@@ -60,18 +60,21 @@ export function hasAccess(actor: Operator, key: AccessKey): boolean {
     // Purchasing works from the parts box and does not need the job history.
     case "history": return roles.some(role => role !== "purchasing");
     case "dashboard": return roles.includes("cs") || roles.includes("purchasing") || roles.includes("finance");
-    case "editIntake": case "deleteJob":
-    case "intake": case "exportQuote": return roles.includes("cs") || roles.includes("technician");
+    // Stage 1 (intake) belongs to customer service only (owner's stage table, 2026-12-14).
+    case "editIntake": case "deleteJob": case "intake": return roles.includes("cs");
+    case "exportQuote": return roles.includes("cs") || roles.includes("technician");
     // Technicians analyse; sales prepares quotations (and keeps the technician's job menus).
     case "analysis": return actor.roles.includes("technician");
     case "quotation": case "editQuote": return actor.roles.includes("sales");
     // Purchasing uses the same request form, e.g. to add a part the technician could not find.
-    case "parts": return roles.includes("technician") || roles.includes("purchasing");
-    case "stock": return roles.some(role => role === "technician" || role === "purchasing" || role === "manager");
+    // Technicians still send part requests; sales does not (stage 3 is purchasing's).
+    case "parts": return actor.roles.includes("technician") || roles.includes("purchasing");
+    case "stock": return roles.some(role => role === "purchasing" || role === "manager");
     case "manageStock": return roles.includes("purchasing");
     case "orderParts": return roles.includes("purchasing") || roles.includes("technician");
-    case "billing": return roles.includes("technician") || roles.includes("finance");
-    case "handover": return roles.includes("cs") || roles.includes("technician") || roles.includes("delivery");
+    // Quotation answers are stage 2 (technician / sales); hand-over is stages 5–6 (customer service / delivery).
+    case "billing": return roles.includes("technician");
+    case "handover": return roles.includes("cs") || roles.includes("delivery");
     case "invoice": return roles.includes("finance");
     case "accounts": case "review": return false;
     default: return true;
@@ -227,7 +230,7 @@ export function canOpenJob(actor: Operator, status: string) {
   return hasAccess(actor,"all") || hasAccess(actor,"overview") || hasAccess(actor,"quotation") ||
     (hasAccess(actor,"mine") && matchesQueue(actor,status,"mine")) ||
     (hasAccess(actor,"closed") && matchesQueue(actor,status,"closed")) || matchesQueue(actor,status,"billing") || matchesQueue(actor,status,"handover") ||
-    (hasAccess(actor,"billing") && hasAccess(actor,"invoice") && status === waitingStatus(6));
+    (hasAccess(actor,"invoice") && status === waitingStatus(6));
 }
 
 export function visibleStage(actor: Operator, stage: (typeof workflow)[number]) {
