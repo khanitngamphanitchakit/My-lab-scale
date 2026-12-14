@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.1.124"],
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
   partialPrefetching: true,
+  // The site's front page is the customer repair tracking page.
+  async redirects() {
+    return [{ source: "/", destination: "/track", permanent: false }];
+  },
   // The customer tracking page carries the tracking code in its URL: never cache it or leak it to other sites.
   async headers() {
     const privateHeaders = [

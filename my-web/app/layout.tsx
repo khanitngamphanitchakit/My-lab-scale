@@ -6,8 +6,8 @@ import Image from "next/image";
 const siteName = "";
 
 export const metadata: Metadata = {
-  title: `${siteName} · สมุดคู่สี`,
-  description: "สำรวจคู่สีจากธรรมชาติ พร้อมรหัสสีสำหรับงานออกแบบ",
+  title: "My Lab Scale",
+  description: "ติดตามงานซ่อมเครื่องมือห้องแล็บกับ My Lab Scale",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
