@@ -72,8 +72,9 @@ export function hasAccess(actor: Operator, key: AccessKey): boolean {
     case "stock": return roles.some(role => role === "purchasing" || role === "manager");
     case "manageStock": return roles.includes("purchasing");
     case "orderParts": return roles.includes("purchasing") || roles.includes("technician");
-    // Quotation answers are stage 2 (technician / sales); hand-over is stages 5–6 (customer service / delivery).
-    case "billing": return roles.includes("technician");
+    // Quotation answers: sales records them (owner's call 2026-12-14: technicians work from หน้าที่ของฉัน only).
+    // Hand-over is stages 5–6 (customer service / delivery).
+    case "billing": return actor.roles.includes("sales");
     case "handover": return roles.includes("cs") || roles.includes("delivery");
     case "invoice": return roles.includes("finance");
     case "accounts": case "review": return false;

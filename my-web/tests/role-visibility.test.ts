@@ -23,8 +23,8 @@ describe("pages per department follow the stage table", () => {
   it("customer service: intake, notify, hand-over", () => {
     expect(sees(people.cs)).toEqual(["รับเครื่องใหม่", "หน้าที่ของฉัน", "แจ้งซ่อมเสร็จ", "รอส่งมอบ", "จัดการใบงานทั้งหมด", "ปิดแล้ว", "แดชบอร์ด", "บัญชีของฉัน"]);
   });
-  it("technician: analysis and part requests live in หน้าที่ของฉัน, so only quotation answers stay a tab", () => {
-    expect(sees(people.tech)).toEqual(["หน้าที่ของฉัน", "รอตอบรับ", "งานทั้งหมด", "ปิดแล้ว", "บัญชีของฉัน"]);
+  it("technician works from หน้าที่ของฉัน only: no analysis, parts or quotation-answer tabs", () => {
+    expect(sees(people.tech)).toEqual(["หน้าที่ของฉัน", "งานทั้งหมด", "ปิดแล้ว", "บัญชีของฉัน"]);
   });
   it("a job ready for a part request is in the technician's own queue, and counted there", () => {
     const ready = { status: "รอเริ่มขั้นตอน จัดการอะไหล่", quotationStatus: approvedStatus };
