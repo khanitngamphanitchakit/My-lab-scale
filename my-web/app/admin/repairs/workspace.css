@@ -366,14 +366,14 @@ div.handover-form { display: grid; gap: .8rem; }
 /* The customer column keeps room for a name and breaks between words, not inside them. */
 .queue-table .q-customer { min-width: 8rem; overflow-wrap: break-word; }
 /* Medium screens: the stage filter moves above the list so the table gets the full width. */
-@media (max-width: 1280px) {
+@media (max-width: 1400px) {
   .workflow-dashboard { grid-template-columns: minmax(0, 1fr); }
   .workflow-rail { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); column-gap: .5rem; }
   .workflow-rail h2 { grid-column: 1 / -1; }
 }
 
 /* Narrow screens: each job becomes a card (job and date on top, customer, status, then actions) instead of a squeezed table. */
-@media (max-width: 1000px) {
+@media (max-width: 1060px) {
   .queue-table { overflow: visible; }
   .queue-table table { min-width: 0; }
   .queue-table :is(table, tbody, tr, td) { display: block; }
