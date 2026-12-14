@@ -6,6 +6,8 @@ import type { AppTransaction } from "../../lib/postgres.mjs";
 import { customerProgress, generateCode, normalizeCode, parseJobNumber, type Progress } from "./tracking";
 
 const maxFailures = 10;
+/** Site-wide ceiling: guesses spread over many addresses stop here, and so do the writes they cause. */
+const maxSiteFailures = 100;
 const lockMinutes = 15;
 const keepAttemptsMs = 24 * 60 * 60 * 1000;
 
@@ -23,10 +25,6 @@ async function insertCode(db: Executor, jobId: number): Promise<string> {
   throw new Error("Could not issue a unique tracking code");
 }
 
-/** Gives a newly created job its tracking code, inside the job's own transaction. */
-export async function issueTrackingCode(tx: AppTransaction, jobId: number): Promise<string> {
-  return insertCode(tx, jobId);
-}
 
 /** The job's code; jobs created before tracking existed get one now. */
 export async function readTrackingCode(jobId: number): Promise<string> {
@@ -43,6 +41,16 @@ export async function readTrackingCode(jobId: number): Promise<string> {
   }
 }
 
+/** The job's code, or null when tracking is unavailable (e.g. its migration is not applied yet). Never throws. */
+export async function safeTrackingCode(jobId: number): Promise<string | null> {
+  try {
+    return await readTrackingCode(jobId);
+  } catch (error) {
+    console.error("Customer tracking unavailable:", error);
+    return null;
+  }
+}
+
 /** Replaces a leaked code; the old one stops working at once. Null when the job does not exist or was deleted. */
 export async function regenerateTrackingCode(jobId: number): Promise<string | null> {
   const db = await repairDatabase();
@@ -55,7 +63,7 @@ export async function regenerateTrackingCode(jobId: number): Promise<string | nu
     await tx.commit();
     return code;
   } finally {
-    tx.close();
+    await tx.close();
   }
 }
 
@@ -75,10 +83,11 @@ async function verify(jobInput: string, codeInput: string, ipHash: string): Prom
   const db = await repairDatabase();
   const now = Date.now();
   const since = new Date(now - lockMinutes * 60 * 1000).toISOString();
-  const failures = await db.execute({
-    sql: "SELECT COUNT(*) AS n FROM repair_tracking_attempts WHERE ip_hash=? AND created_at>?", args: [ipHash, since],
-  });
-  if (Number(failures.rows[0].n) > maxFailures) return { kind: "locked" };
+  const failures = (await db.execute({
+    sql: `SELECT COUNT(*) AS site, COUNT(CASE WHEN ip_hash=? THEN 1 END) AS mine
+      FROM repair_tracking_attempts WHERE created_at>?`, args: [ipHash, since],
+  })).rows[0];
+  if (Number(failures.mine) > maxFailures || Number(failures.site) >= maxSiteFailures) return { kind: "locked" };
 
   const id = parseJobNumber(jobInput);
   const code = normalizeCode(codeInput);
@@ -91,10 +100,13 @@ async function verify(jobInput: string, codeInput: string, ipHash: string): Prom
   if (row && code && timingSafeEqual(expected, given)) {
     return { kind: "ok", id: Number(row.id), equipment: String(row.equipment), serial: String(row.serial) };
   }
-  await db.execute({
-    sql: "INSERT INTO repair_tracking_attempts(ip_hash,created_at) VALUES (?,?)", args: [ipHash, new Date(now).toISOString()],
-  });
-  await db.execute({ sql: "DELETE FROM repair_tracking_attempts WHERE created_at<?", args: [new Date(now - keepAttemptsMs).toISOString()] });
+  // One short write per failure; old rows are pruned only on an address's first failure in the window.
+  const record = { sql: "INSERT INTO repair_tracking_attempts(ip_hash,created_at) VALUES (?,?)", args: [ipHash, new Date(now).toISOString()] };
+  if (Number(failures.mine) === 0) {
+    await db.batch([record, { sql: "DELETE FROM repair_tracking_attempts WHERE created_at<?", args: [new Date(now - keepAttemptsMs).toISOString()] }], "write");
+  } else {
+    await db.execute(record);
+  }
   return { kind: "notFound" };
 }
 

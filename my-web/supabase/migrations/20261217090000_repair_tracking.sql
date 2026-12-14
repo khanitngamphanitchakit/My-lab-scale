@@ -15,6 +15,7 @@ create table repair_tracking_attempts (
   created_at timestamptz not null default now()
 );
 create index repair_tracking_attempts_ip on repair_tracking_attempts(ip_hash, created_at);
+create index repair_tracking_attempts_time on repair_tracking_attempts(created_at);
 
 -- Give every existing job a code.
 do $$

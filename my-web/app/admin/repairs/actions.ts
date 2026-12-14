@@ -11,7 +11,7 @@ import { canDecideQuotation, canOpenJob, canRegenerateTracking } from "./permiss
 import { addRequestedPart, requestParts, type PartRequestLine } from "./parts-store";
 import { cleanPhoto } from "./photo-server";
 import { analysisStatus, parseFindings } from "./findings";
-import { regenerateTrackingCode } from "../../track/tracking-store";
+import { regenerateTrackingCode, safeTrackingCode } from "../../track/tracking-store";
 
 
 export async function submitPartRequest(job: number, lines: PartRequestLine[]) {
@@ -204,6 +204,8 @@ export async function recordRepair(form: FormData) {
   const id = await saveRepair({ job, latest, customer, equipment, serial, status, note, key, photos, kind, reference, estimateSatang, quotation, decisionVersion, contact, findings, deposit, contactChannel },actor,field("handoff") === "on",field("correction") === "1");
   if (id === "forbidden") return {error:"บัญชีนี้ไม่มีสิทธิ์บันทึกสถานะหรือส่งต่อใบงานในขั้นตอนนี้"};
   if (!id) return { error: "ใบงานนี้มีการอัปเดตจากอีกหน้าต่าง กรุณาโหลดข้อมูลล่าสุดก่อนบันทึก" };
+  // Outside the job's transaction: a tracking problem must never stop taking in an instrument.
+  if (!job) await safeTrackingCode(id);
   revalidatePath("/admin");
   return { id };
 }
