@@ -149,7 +149,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
       <Link href={`/admin?job=${id}`} aria-current={!customerReview ? "page" : undefined}>บันทึกภายใน</Link>
       <Link href={`/admin?job=${id}&view=review`} aria-current={customerReview ? "page" : undefined}>ข้อมูลสำหรับลูกค้า</Link>
     </nav>;
-    const header = <JobHeader serial={job.serial} equipment={job.equipment} status={statusLabel(job.status)} tone={tone} timing={timings[id]} role={role}
+    const header = <JobHeader serial={job.serial} equipment={job.equipment} status={statusLabel(job.status)} rawStatus={job.status} tone={tone} timing={timings[id]} role={role}
       views={menuMode ? undefined : views} facts={<dl className="job-facts">
         <div><dt>ลูกค้า</dt><dd>{job.customer}</dd></div>
         {contactChannel && <div><dt>ลูกค้าติดต่อมาทาง</dt><dd>{contactChannel.channel}{contactChannel.via && ` (${contactChannel.via})`}{contactChannel.detail && ` · ${contactChannel.detail}`}</dd></div>}

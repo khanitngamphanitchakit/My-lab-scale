@@ -403,8 +403,7 @@ div.handover-form { display: grid; gap: .8rem; }
 @media (max-width: 1400px) { .workflow-rail { display: flex; } }
 
 /* Job page, round B (spec 6.4): header with the scale, the one shadowed "ต้องทำตอนนี้" panel, folded references, timeline beside. */
-.job-header .scale { margin: .9rem 0 .4rem; }
-.job-header-line { display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; margin: .2rem 0 .9rem; color: var(--muted); font-size: .92rem; }
+.job-header-line { display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; margin: .8rem 0 .9rem; color: var(--muted); font-size: .92rem; }
 .job-header-line b { color: var(--ink); }
 .job-header-time.late { color: var(--late); font-weight: 700; }
 .job-header-time.near { color: var(--warning); font-weight: 700; }
@@ -421,7 +420,6 @@ div.handover-form { display: grid; gap: .8rem; }
 @media (max-width: 700px) {
   .queue-table .q-actions .queue-actions { display: grid; }
   .queue-table .q-actions :is(.button, .ghost-button):not(.row-menu-button) { width: 100%; min-height: 48px; }
-  .job-header .scale-cell:not(.current) .scale-title { visibility: hidden; }
   .job-header .job-facts { grid-template-columns: minmax(0, 1fr); }
   .now-panel { padding: 1rem .9rem 5.5rem; }
   .now-panel .handover-submit { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -10px 0 white, 0 calc(10px + env(safe-area-inset-bottom)) 0 white; }
