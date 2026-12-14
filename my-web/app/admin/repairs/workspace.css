@@ -1,383 +1,383 @@
-.repair-work { max-width: 76rem; margin: 0 auto; color: var(--ink); }
-.repair-work h1 { font-size: clamp(1.8rem, 4vw, 2.65rem); font-weight: 750; line-height: 1.35; overflow-wrap: anywhere; }
-.repair-work h2 { font-size: 1.35rem; font-weight: 700; margin-bottom: 1.15rem; }
-.repair-work h3 { font-size: 1.1rem; font-weight: 680; }
-.job-heading, .job-actions, .photo-controls, .photo-tools, .repair-thumbs { display: flex; align-items: center; flex-wrap: wrap; gap: .85rem; }
-.job-heading { justify-content: space-between; }
-.repair-back, .repair-link { color: var(--navy); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
-.repair-back { display: inline-block; margin-bottom: 1.1rem; }
-.job-meta, .job-number, .repair-work time, .repair-empty, .photo-tools span { color: var(--muted); }
-.job-number { font-family: monospace; font-weight: 700; letter-spacing: .04em; }
-.job-meta, .job-index li, .repair-timeline p { overflow-wrap: anywhere; }
-.job-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; align-items: start; }
-.repair-card { min-width: 0; margin-top: 1.25rem; padding: clamp(1.1rem, 3vw, 2rem); border: 1px solid var(--rule); border-top: 4px solid var(--brand); border-radius: 9px; background: white; }
-.form-card { max-width: 42rem; }
-.repair-status { display: inline-block; padding: .25rem .75rem; border-radius: 100px; background: var(--brand-soft); color: var(--brand-strong); font-weight: 650; }
-.job-index li { border-top: 1px solid var(--rule); }
-.job-index li a { display: flex; gap: 1rem; justify-content: space-between; align-items: center; padding: 1rem .25rem; text-decoration: none; }
-.job-index li a:hover h3 { text-decoration: underline; }
-.job-index time { display: block; margin-top: .4rem; font-size: .9rem; }
-.repair-form fieldset { min-width: 0; display: grid; gap: .9rem; }
-.repair-form label { display: grid; gap: .35rem; font-weight: 600; }
-.repair-form :is(input:not([type=file]), textarea, select) { width: 100%; min-height: 44px; padding: .6rem .75rem; background: #fff; border: 1px solid var(--rule); border-radius: 8px; font: inherit; font-weight: 400; }
-.repair-form :is(input, textarea, select):focus-visible { border-color: var(--brand); outline: 3px solid var(--brand); outline-offset: 2px; }
-.repair-form textarea { resize: vertical; }
-.repair-form .deposit-fields { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); padding: .8rem 1rem 1rem; border: 1px solid var(--rule); border-radius: 8px; }
-.repair-form .deposit-fields legend { padding: 0 .35rem; font-weight: 650; }
-.repair-form fieldset:disabled .deposit-fields { opacity: 1; }
-/* Delivery step: header chips, method cards and a calmer form. */
-.handover-head { display: grid; gap: .6rem; margin-bottom: 1.1rem; }
-.handover-head h2 { margin: 0; }
-.handover-meta { display: flex; flex-wrap: wrap; gap: .45rem; }
-.handover-chip { display: inline-flex; align-items: center; padding: .3rem .75rem; border-radius: 999px; background: var(--paper, #f1f5f9); color: var(--muted); font-size: .82rem; font-weight: 600; }
-.handover-chip.date { background: var(--brand-soft); color: var(--brand); }
-.handover-form fieldset { gap: 1.1rem; }
-.handover-form label { font-size: .9rem; color: var(--ink); }
-.handover-form label small { color: var(--muted); font-weight: 400; }
-.handover-form ::placeholder { color: var(--muted); }
-.repair-form .handover-methods { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: .7rem; margin: 0; padding: 0; border: 0; }
-.repair-form .handover-methods legend { margin-bottom: .45rem; padding: 0; font-size: .9rem; font-weight: 600; }
-.repair-form .handover-methods .method-option { display: flex; align-items: flex-start; gap: .7rem; padding: .85rem 1rem; border: 1.5px solid var(--rule); border-radius: 10px; background: #fff; cursor: pointer; transition: border-color .15s, background .15s; }
-.repair-form .handover-methods .method-option:hover { border-color: #9fb7d1; }
-.repair-form .handover-methods .method-option:has(input:checked) { border-color: var(--brand); background: #f3f8fd; box-shadow: 0 0 0 3px #1d375b14; }
-.repair-form .handover-methods input[type=radio] { flex: none; width: 1.1rem; height: 1.1rem; min-height: 0; margin: .15rem 0 0; padding: 0; accent-color: var(--brand); }
-.repair-form .handover-methods .method-option span { display: grid; gap: .15rem; }
-.repair-form .handover-methods .method-option strong { font-size: .95rem; }
-.repair-form .handover-methods .method-option small { color: var(--muted); font-size: .8rem; font-weight: 400; line-height: 1.4; }
-.handover-submit { width: 100%; min-height: 48px; margin-top: .2rem; font-size: 1rem; }
-.handover-summary { margin-bottom: 1rem; padding: .9rem 1rem; border-left: 3px solid var(--brand); border-radius: 0 10px 10px 0; background: var(--paper, #f1f5f9); }
-.handover-summary h3 { margin: 0 0 .45rem; font-size: .9rem; }
-.handover-summary ul { display: grid; gap: .3rem; margin: 0; padding-left: 1.1rem; color: var(--ink); font-size: .86rem; line-height: 1.5; }
-.handover-contact { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .7rem 1rem; margin-bottom: 1.2rem; padding: .9rem 1rem; border: 1px solid var(--rule); border-radius: 10px; }
-.handover-contact div { display: grid; gap: .15rem; min-width: 0; }
-.handover-contact small { color: var(--muted); font-size: .78rem; }
-.handover-contact strong, .handover-contact a { font-size: .95rem; font-weight: 600; overflow-wrap: anywhere; }
-.handover-contact a { color: var(--brand); text-decoration: underline; text-underline-offset: 2px; }
-.handover-contact a:hover { text-decoration: underline; }
-.handover-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
-.handover-actions .handover-submit { flex: 1 1 14rem; width: auto; }
-.handover-actions .ghost-button { min-height: 48px; padding-inline: 1.2rem; }
-div.handover-form { display: grid; gap: .8rem; }
-.handover-waiting { margin: 0; padding: .9rem 1rem; border-radius: 10px; background: var(--warning-soft); color: var(--warning); font-size: .9rem; line-height: 1.55; }
-.handover-foot { margin: 0; color: var(--muted); font-size: .82rem; text-align: center; }
-.photo-tools { gap: .6rem; }
-.photo-tools span { font-size: .9rem; }
-.file-button { position: relative; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #a4aeb9; border-radius: 6px; padding: .55rem .9rem; overflow: hidden; background: white; color: var(--navy); cursor: pointer; }
-.file-button input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
-.file-button:focus-within { outline: 3px solid var(--brand); outline-offset: 2px; }
-.repair-thumbs { gap: .6rem; }
-.repair-thumbs img { width: 6.5rem; height: 5rem; object-fit: cover; border-radius: 4px; }
-.repair-thumbs button { cursor: pointer; text-decoration: underline; }
-.repair-error { color: var(--danger); }
-.repair-timeline li { border-left: 2px solid var(--brand); padding: 0 0 1.5rem 1rem; }
-.repair-timeline li:last-child { padding-bottom: 0; }
-.repair-timeline time { font-size: .9rem; }
-.repair-timeline p { white-space: pre-wrap; margin: .4rem 0 .7rem; }
-@media (max-width: 760px) { .job-columns { grid-template-columns: 1fr; gap: 0; } .job-index li a { align-items: flex-start; flex-wrap: wrap; } }
-
-.repair-camera {
-  margin: auto;
-  width: min(36rem, 94vw);
-  max-height: 94dvh;
-  overflow: auto;
-  padding: clamp(1rem, 3vw, 1.6rem);
-  border: 1px solid var(--rule);
-  border-radius: 12px;
-  background: white;
-  color: var(--ink);
-}
-.repair-camera::backdrop { background: rgb(10 26 42 / 72%); }
-.repair-camera :is(video, canvas):not([hidden]) {
-  display: block;
-  width: 100%;
-  max-height: 58dvh;
-  object-fit: contain;
-  background: #112135;
-  border-radius: 6px;
-}
-.repair-camera .photo-controls, .repair-camera p { margin-top: 1rem; }
-.photo-controls button { cursor: pointer; }
-
-.desk-header {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
-  padding: clamp(1.3rem, 3vw, 2.25rem); color: white;
-  background: var(--navy); border-radius: 12px; border-bottom: 4px solid var(--brand);
-}
-.desk-header .repair-link { color: white; }
-.workflow-dashboard { display: grid; grid-template-columns: minmax(13.5rem, 1fr) minmax(0, 2.8fr); gap: 1.2rem; margin-top: 1.2rem; align-items: start; }
-.workflow-rail, .queue-panel { background: white; border: 1px solid var(--rule); border-radius: 9px; }
-.workflow-rail { padding: .85rem; }
-.workflow-rail h2 { padding: .4rem .5rem; font-size: 1.1rem; margin-bottom: .4rem; }
-.workflow-rail button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .5rem; padding: .72rem .5rem; border-radius: 8px; cursor: pointer; text-align: left; }
-.workflow-rail button:hover { background: var(--paper); }
-.workflow-rail button[aria-pressed=true] { background: var(--brand-soft); color: var(--brand); box-shadow: inset 3px 0 var(--brand); font-weight: 700; }
-.workflow-rail button span { display: flex; align-items: center; gap: .55rem; }
-.workflow-rail small, .job-progress span { font-family: monospace; }
-.workflow-rail small { color: var(--muted); }
-.workflow-rail b { font-size: .9rem; }
-.queue-toolbar, .queue-guide { padding: 1rem 1.25rem; }
-.queue-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
-.queue-toolbar h2 { margin: 0; }
-.queue-toolbar h2 small { font: 600 .95rem var(--sans); color: var(--muted); }
-.queue-toolbar input { width: min(100%, 16rem); border: 1px solid #8ba0ad; background: white; border-radius: 5px; padding: .55rem .7rem; }
-.queue-guide, .stage-guide { background: var(--brand-soft); color: var(--navy); }
-.queue-guide { border-radius: 9px 9px 0 0; }
-.queue-guide > p { margin-top: .5rem; }
-.queue-table { overflow-x: auto; }
-.queue-table table { width: 100%; border-collapse: collapse; text-align: left; }
-.queue-table :is(th, td) { padding: .8rem; border-top: 1px solid var(--rule); }
-.queue-table th { background: var(--paper); font-size: .9rem; }
-.queue-table td { overflow-wrap: anywhere; }
-.queue-response { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
-.queue-table td a { display: block; min-height: 44px; min-width: 44px; align-content: center; color: var(--navy); }
-.queue-table td strong { display: block; }
-.queue-table td a:hover strong { text-decoration: underline; }
-.queue-empty { padding: 2.5rem 1rem; text-align: center; border-top: 1px solid var(--rule); color: var(--muted); }
-.queue-empty .repair-link { display: inline-block; margin-top: .5rem; }
-.job-progress { display: grid; grid-template-columns: repeat(8, 1fr); margin-top: 1.5rem; gap: 2px; }
-.job-progress li { border-top: 3px solid var(--rule); padding: .45rem; color: var(--muted); font-size: .9rem; }
-.job-progress span { display: block; font-weight: 700; }
-.job-progress .visited { border-color: var(--brand); }
-.job-progress li[aria-current=step] { background: var(--navy); color: white; border-color: var(--brand-line); }
-.stage-guide { padding: .75rem 1rem; border-left: 3px solid var(--brand); }
-.job-reference { border-block: 1px solid var(--rule); padding: .8rem 0; }
-.job-reference summary { cursor: pointer; font-weight: 600; }
-.job-reference label { margin-top: .65rem; }
-.history-reference { background: var(--paper); padding: .5rem; }
-.job-views { display: flex; gap: 1rem; margin-top: 1.5rem; border-bottom: 1px solid var(--rule); }
-.job-views a { padding: .55rem .25rem; text-decoration: none; }
-.job-views [aria-current] { font-weight: 700; border-bottom: 3px solid var(--brand-line); }
-.review-help, .review-stamp { margin-bottom: 1rem; color: var(--muted); }
-.review-stamp { font-weight: 600; }
-.review-content p { white-space: pre-wrap; overflow-wrap: anywhere; margin-block: .65rem; }
-.review-content .repair-status { overflow-wrap: anywhere; }
-.review-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: .7rem; }
-.review-photos label { padding: .5rem; border: 1px solid var(--rule); border-radius: 6px; cursor: pointer; }
-.review-photos label:has(:checked) { border-color: var(--brand); background: var(--brand-soft); }
-.review-photos img { width: 100%; height: 5rem; object-fit: cover; }
-.repair-form .review-photos input[type=checkbox] { width: 1rem; height: 1rem; vertical-align: middle; }
-.review-author { display: block; margin-bottom: .5rem; color: var(--muted); }
-.review-dialog .job-actions { margin-top: 1rem; }
-@media (max-width: 800px) {
-  .workflow-dashboard { grid-template-columns: minmax(0, 1fr); }
-  .workflow-rail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .workflow-rail h2 { grid-column: 1 / -1; }
-  .job-progress { grid-template-columns: repeat(4, 1fr); }
-  .queue-toolbar input { width: 100%; }
-  .queue-table table { min-width: 35rem; }
-}
-
-.staff-fields { margin-top: .8rem; }
-.repair-form .staff-access { grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); }
-.staff-access legend { margin-bottom: .5rem; font-weight: 600; }
-.repair-form .staff-roles { display: grid; grid-template-columns: repeat(auto-fit,minmax(9rem,1fr)); gap: .5rem; }
-.repair-form .staff-roles label, .repair-form .handoff-option { display: flex; align-items: center; gap: .45rem; }
-.repair-form .staff-roles input[type=checkbox], .repair-form .handoff-option input[type=checkbox] { width: 1rem; height: 1rem; }
-
-/* ---------- RepairDesk detail layout ---------- */
-.page-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.4rem; }
-.repair-work .page-head h1 { font-size: clamp(1.6rem, 3vw, 2.1rem); font-weight: 700; line-height: 1.3; }
-.page-head p { margin-top: .35rem; color: var(--muted); font-size: .92rem; }
-.page-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
-.ghost-button {
-  display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-width: 44px; min-height: 44px; padding: .55rem 1rem; cursor: pointer;
-  background: white; border: 1px solid var(--rule); border-radius: 6px; text-decoration: none; font-weight: 600; font-size: .92rem;
-}
-.admin-page :is(.text-link, .repair-back, .repair-link, .staff-edit-link) { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 8px; }
-.admin-page :is(.text-link, .repair-back, .repair-link, .staff-edit-link):hover:not(:disabled) { text-decoration: underline; text-underline-offset: .2em; }
-.admin-page :is(.text-link, .repair-back, .repair-link, .staff-edit-link):active:not(:disabled) { text-decoration-thickness: 2px; }
-
-.surface { min-width: 0; padding: clamp(1.1rem, 2.4vw, 1.5rem); background: white; border: 1px solid var(--rule); border-radius: 12px; }
-.surface-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
-.repair-work .surface h2 { margin: 0; font-size: 1.2rem; font-weight: 700; }
-.surface-head p, .surface-lead { margin-top: .25rem; color: var(--muted); font-size: .85rem; }
-.surface-lead { margin-bottom: 1.1rem; }
-
-.job-summary { padding: clamp(1.1rem, 2.4vw, 1.4rem) clamp(1.1rem, 2.4vw, 1.5rem); background: var(--brand-soft); border: 1px solid var(--brand-line); border-radius: 12px; }
-.job-summary-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--brand-line); }
-.job-summary .job-number { color: var(--brand); font-family: inherit; font-size: .82rem; font-weight: 600; letter-spacing: 0; }
-.repair-work .job-summary h2 { margin: .15rem 0 0; font-size: clamp(1.25rem, 2.4vw, 1.6rem); font-weight: 700; overflow-wrap: anywhere; }
-.job-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; padding-top: 1rem; }
-.job-facts dt { color: var(--muted); font-size: .78rem; }
-.job-facts dd { margin-top: .2rem; font-weight: 650; font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.status-pill, .count-pill { display: inline-block; padding: .25rem .75rem; border-radius: 999px; font-size: .82rem; font-weight: 650; white-space: nowrap; }
-.status-pill.active { background: var(--brand-soft); color: var(--brand-strong); }
-.status-pill.waiting { background: var(--warning-soft); color: var(--warning); }
-.status-pill.done { background: var(--success-soft); color: var(--success); }
-.count-pill { background: var(--brand-soft); color: var(--brand-strong); }
-.repair-status { background: var(--brand-soft); color: var(--brand-strong); font-size: .85rem; }
-
-.job-views { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: .25rem; margin-top: 1.1rem; padding: .25rem; border: 1px solid var(--rule); border-radius: 8px; background: white; }
-.job-views a { display: inline-flex; align-items: center; padding: .45rem .9rem; border-radius: 8px; font-size: .9rem; }
-.job-views a:hover:not([aria-current]) { background: var(--paper); }
-.job-views [aria-current] { border-bottom: 0; background: var(--brand); color: white; font-weight: 650; }
-.repair-work > .surface { margin-top: 1.25rem; }
-
-.queue-actions { flex-wrap: nowrap; }
-.job-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: start; margin-top: 1.25rem; }
-.job-main, .job-side { display: grid; gap: 1.25rem; min-width: 0; }
-
-.progress-bar { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-bottom: 1.1rem; }
-.progress-bar span { height: 5px; border-radius: 99px; background: var(--rule); }
-.progress-bar .done { background: var(--brand); }
-.progress-bar .current { background: #6986a1; }
-
-.stepper li { position: relative; display: flex; align-items: center; gap: .9rem; padding: .7rem .75rem; border-radius: 10px; }
-.stepper li + li { margin-top: .2rem; }
-.stepper li:not(:last-child)::before { content: ""; position: absolute; left: calc(.75rem + 13px); top: calc(.7rem + 28px); bottom: calc(-.7rem - .2rem + 2px); width: 2px; background: var(--rule); }
-.stepper li.done:not(:last-child)::before { background: #6986a1; }
-.step-dot { position: relative; z-index: 1; display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--paper); color: var(--muted); font-size: .8rem; font-weight: 700; }
-.stepper .done .step-dot { background: var(--brand-soft); color: var(--brand); }
-.stepper .current { background: var(--brand-soft); border: 1px solid var(--brand-line); }
-.stepper .current .step-dot { background: var(--brand); color: white; }
-.step-body { min-width: 0; flex: 1; }
-.step-body strong { display: block; font-size: .95rem; font-weight: 650; }
-.stepper .current .step-body strong { color: var(--brand); }
-.stepper .todo .step-body strong { color: var(--muted); }
-.step-body small { display: block; color: var(--muted); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.step-state { flex: none; font-size: .75rem; font-weight: 600; color: var(--muted); }
-.stepper .done .step-state { color: var(--brand); }
-.stepper .current .step-state { padding: .2rem .6rem; border-radius: 999px; background: white; border: 1px solid var(--brand-line); color: var(--brand-strong); }
-
-.update-card .repair-form fieldset { gap: 1rem; }
-.update-card .repair-form label { font-size: .88rem; }
-.update-card .button[type=submit] { width: 100%; min-height: 46px; }
-.repair-form .stage-guide { padding: .7rem .85rem; border: 0; border-radius: 8px; background: var(--paper); color: var(--ink); font-size: .85rem; }
-.repair-form .stage-guide strong { color: var(--brand-strong); }
-.repair-form .stage-guide p { margin-top: .15rem; color: var(--muted); }
-.repair-form .job-reference { border-color: var(--rule); font-size: .88rem; }
-.repair-form .file-button { border-color: var(--rule); border-radius: 6px; background: white; font-size: .88rem; cursor: pointer; }
-.repair-form .file-button:hover { border-color: var(--brand); }
-.repair-form .handoff-option { padding: .65rem .75rem; border-radius: 8px; background: var(--brand-soft); color: var(--brand-strong); font-weight: 600; }
-.info-note { padding: .7rem .85rem; border-radius: 8px; background: var(--paper); color: var(--muted); font-size: .88rem; }
-
-.latest-card h2 { display: flex; align-items: center; gap: .5rem; padding-bottom: .8rem; margin-bottom: .8rem !important; border-bottom: 1px solid var(--rule); }
-.latest-card h2 svg { color: var(--brand); }
-.latest-card p { font-size: .92rem; overflow-wrap: anywhere; }
-.latest-card small { display: block; margin-top: .25rem; color: var(--muted); font-size: .8rem; }
-.text-link { display: inline-block; margin-top: .8rem; color: var(--brand); font-size: .85rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
-
-#history { scroll-margin-top: 1rem; }
-.repair-timeline li { position: relative; border-left: 2px solid var(--rule); padding: 0 0 1.25rem 1.1rem; }
-.repair-timeline li::before { content: ""; position: absolute; left: -6px; top: .35rem; width: 10px; height: 10px; border-radius: 50%; background: white; border: 2px solid var(--brand); }
-.repair-timeline li:first-child::before { background: var(--brand); border-color: var(--brand); }
-.timeline-meta { display: flex; flex-wrap: wrap; gap: .3rem; color: var(--muted); font-size: .8rem; }
-.repair-work .repair-timeline h3 { margin-top: .15rem; font-size: 1rem; font-weight: 650; }
-.repair-timeline p { font-size: .9rem; color: var(--ink); }
-.history-reference { border-radius: 6px; font-size: .85rem; }
-
-.workflow-rail, .queue-panel { border-radius: 12px; }
-.queue-table th { font-weight: 600; color: var(--muted); }
-
-@media (max-width: 1100px) { .job-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 900px) { .job-layout { grid-template-columns: 1fr; } }
-@media (max-width: 520px) {
-  .job-facts { grid-template-columns: 1fr; }
-  .step-state { display: none; }
-  .stepper .current .step-state { display: none; }
-}
-
-
-.queue-note { color: var(--muted); font-size: .88rem; white-space: nowrap; }
-
-
-
-/* Technician analysis: parts to replace */
-.findings-editor { display: grid; gap: .6rem; padding: .9rem; border: 1px solid var(--rule); border-radius: 8px; }
-.findings-editor legend { padding: 0 .35rem; font-weight: 700; }
-.findings-editor > p { margin: 0; color: var(--muted); font-size: .85rem; }
-.finding-row { display: grid; grid-template-columns: minmax(0, 1fr) 6rem auto; gap: .6rem; align-items: start; }
-.finding-row label { min-width: 0; }
-.finding-field { display: grid; gap: .35rem; min-width: 0; font-weight: 600; }
-.part-picker { position: relative; }
-.part-picker > input { width: 100%; }
-.part-picker-list { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0; max-height: 18rem; overflow-y: auto; margin: 0; padding: .3rem 0; list-style: none; background: #fff; border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / .12); font-weight: 400; }
-.part-picker-list li { display: grid; gap: .1rem; padding: .45rem .75rem; cursor: pointer; }
-.part-picker-list li.active { background: var(--brand-soft); box-shadow: inset 3px 0 var(--brand); }
-.part-picker-list li[aria-selected="true"] span { font-weight: 700; color: var(--brand); }
-.part-picker-list small { color: var(--muted); font-size: .78rem; }
-.finding-row .repair-link { margin-top: 2.2rem; }
-.finding-stock { display: block; margin-top: .2rem; color: var(--success); font-size: .8rem; font-weight: 600; }
-.finding-stock.out { color: var(--danger); }
-.findings-editor > .ghost-button { justify-self: start; }
-@media (max-width: 560px) { .finding-row { grid-template-columns: minmax(0, 1fr) 5rem; } .finding-row .repair-link { grid-column: 1 / -1; justify-self: start; padding: 0; } }
-.history-findings { margin: .35rem 0 0; padding-left: 1.2rem; font-size: .9rem; }
-
-/* Job list row: keep every cell and action on one tidy line, all actions the same height and shape. */
-.queue-table :is(time, .repair-status) { white-space: nowrap; }
-.queue-actions { align-items: center; gap: .5rem; }
-.queue-actions :is(.button, .ghost-button):not(.row-menu-button) {
-  display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
-  padding: 0 .8rem; border-radius: 6px; font-size: .88rem; white-space: nowrap;
-}
-.queue-actions .button { border: 1px solid var(--brand); }
-.queue-actions .quote-cancel { background: white; }
-.queue-actions .quote-cancel:hover { background: var(--danger-soft); color: var(--danger); }
-.queue-table .job-number { white-space: nowrap; overflow-wrap: normal; }
-/* On narrow screens the edit/delete pair moves under the main action as one group. */
-.queue-table .queue-actions { flex-wrap: wrap; }
-.queue-actions .quote-decision-inline .page-actions { flex-wrap: nowrap; gap: .5rem; }
-
-/* Parts issued: the technician starts the repair from here. */
-.start-repair { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border: 2px solid var(--brand); }
-.start-repair h2 { margin: 0 0 .25rem; }
-.start-repair p { margin: 0; }
-.start-repair .start-repair-button { min-width: 140px; }
-.start-repair .repair-error { flex-basis: 100%; }
-
-/* A part not in the stock list, added from the request form with its photo. */
-.new-part-open { justify-self: start; margin-top: .5rem; }
-.new-part { display: grid; gap: .75rem; margin: .75rem 0 0; padding: 1rem; border: 1px dashed var(--brand); border-radius: 10px; background: white; }
-.new-part legend { font-weight: 700; padding: 0 .4rem; }
-.new-part-grid { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
-.new-part-photo { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
-.new-part-photo img, .part-photo-link img { width: 120px; height: 120px; object-fit: cover; border-radius: 8px; border: 1px solid #d4ddd9; }
-.new-part-photo > span { display: grid; place-items: center; width: 120px; height: 120px; border-radius: 8px; border: 1px dashed #a6b3bf; color: var(--muted); font-size: .85rem; }
-.part-photo-link { display: inline-block; margin-top: .5rem; }
-.part-photo-link img { width: 80px; height: 80px; }
-.part-cell { display: flex; align-items: center; gap: .6rem; }
-.part-cell .part-photo-link { margin: 0; flex: none; }
-.part-cell .part-photo-link img { width: 48px; height: 48px; }
-.part-photo-link.large img { width: 200px; height: 200px; }
-.part-photo-detail { margin: .25rem 0 1rem; }
-.part-photo-field { display: grid; gap: .5rem; margin: .75rem 0; }
-.part-photo-label { font-weight: 700; }
-
-/* Quotation folded away at the notify and delivery steps. */
-.quote-fold { padding: 0; }
-.quote-fold > summary { cursor: pointer; padding: 1rem clamp(1.1rem, 2.4vw, 1.4rem); font-size: 1.05rem; font-weight: 700; }
-.quote-fold > summary small { margin-left: .5rem; color: var(--muted, #64748b); font-size: .82rem; font-weight: 500; }
-.quote-fold[open] > summary small { display: none; }
-.quote-fold > .surface { border: 0; box-shadow: none; margin: 0; }
-.quote-fold > .quote-panel > .surface-head { display: none; }
-
-/* The customer column keeps room for a name and breaks between words, not inside them. */
-.queue-table .q-customer { min-width: 8rem; overflow-wrap: break-word; }
-/* Medium screens: the stage filter moves above the list so the table gets the full width. */
-@media (max-width: 1400px) {
-  .workflow-dashboard { grid-template-columns: minmax(0, 1fr); }
-  .workflow-rail { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); column-gap: .5rem; }
-  .workflow-rail h2 { grid-column: 1 / -1; }
-}
-
-/* Narrow screens: each job becomes a card (job and date on top, customer, status, then actions) instead of a squeezed table. */
-@media (max-width: 1060px) {
-  .queue-table { overflow: visible; }
-  .queue-table table { min-width: 0; }
-  .queue-table :is(table, tbody, tr, td) { display: block; }
-  .queue-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .queue-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem .75rem; padding: .85rem 1rem; border-top: 1px solid var(--rule); }
-  .queue-table tbody td { padding: 0; border: 0; }
-  .queue-table .q-job { grid-column: 1; grid-row: 1; }
-  .queue-table .q-job a { min-height: 0; }
-  .queue-table .q-date { grid-column: 2; grid-row: 1; color: var(--muted); font-size: .85rem; text-align: right; }
-  .queue-table :is(.q-customer, .q-status, .q-actions) { grid-column: 1 / -1; }
-  .queue-table .q-customer { color: var(--muted); font-size: .9rem; }
-  .queue-table .repair-status, .queue-note { white-space: normal; }
-  .queue-table .q-actions { padding-top: .25rem; }
-  .queue-table .q-actions .queue-actions { justify-content: flex-start; }
-}
+.repair-work { max-width: 76rem; margin: 0 auto; color: var(--ink); }
+.repair-work h1 { font-size: clamp(1.8rem, 4vw, 2.65rem); font-weight: 750; line-height: 1.35; overflow-wrap: anywhere; }
+.repair-work h2 { font-size: 1.35rem; font-weight: 700; margin-bottom: 1.15rem; }
+.repair-work h3 { font-size: 1.1rem; font-weight: 680; }
+.job-heading, .job-actions, .photo-controls, .photo-tools, .repair-thumbs { display: flex; align-items: center; flex-wrap: wrap; gap: .85rem; }
+.job-heading { justify-content: space-between; }
+.repair-back, .repair-link { color: var(--navy); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.repair-back { display: inline-block; margin-bottom: 1.1rem; }
+.job-meta, .job-number, .repair-work time, .repair-empty, .photo-tools span { color: var(--muted); }
+.job-number { font-family: monospace; font-weight: 700; letter-spacing: .04em; }
+.job-meta, .job-index li, .repair-timeline p { overflow-wrap: anywhere; }
+.job-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; align-items: start; }
+.repair-card { min-width: 0; margin-top: 1.25rem; padding: clamp(1.1rem, 3vw, 2rem); border: 1px solid var(--rule); border-top: 4px solid var(--brand); border-radius: 9px; background: white; }
+.form-card { max-width: 42rem; }
+.repair-status { display: inline-block; padding: .25rem .75rem; border-radius: 100px; background: var(--brand-soft); color: var(--brand-strong); font-weight: 650; }
+.job-index li { border-top: 1px solid var(--rule); }
+.job-index li a { display: flex; gap: 1rem; justify-content: space-between; align-items: center; padding: 1rem .25rem; text-decoration: none; }
+.job-index li a:hover h3 { text-decoration: underline; }
+.job-index time { display: block; margin-top: .4rem; font-size: .9rem; }
+.repair-form fieldset { min-width: 0; display: grid; gap: .9rem; }
+.repair-form label { display: grid; gap: .35rem; font-weight: 600; }
+.repair-form :is(input:not([type=file]), textarea, select) { width: 100%; min-height: 44px; padding: .6rem .75rem; background: #fff; border: 1px solid var(--rule); border-radius: 8px; font: inherit; font-weight: 400; }
+.repair-form :is(input, textarea, select):focus-visible { border-color: var(--brand); outline: 3px solid var(--brand); outline-offset: 2px; }
+.repair-form textarea { resize: vertical; }
+.repair-form .deposit-fields { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); padding: .8rem 1rem 1rem; border: 1px solid var(--rule); border-radius: 8px; }
+.repair-form .deposit-fields legend { padding: 0 .35rem; font-weight: 650; }
+.repair-form fieldset:disabled .deposit-fields { opacity: 1; }
+/* Delivery step: header chips, method cards and a calmer form. */
+.handover-head { display: grid; gap: .6rem; margin-bottom: 1.1rem; }
+.handover-head h2 { margin: 0; }
+.handover-meta { display: flex; flex-wrap: wrap; gap: .45rem; }
+.handover-chip { display: inline-flex; align-items: center; padding: .3rem .75rem; border-radius: 999px; background: var(--paper, #f1f5f9); color: var(--muted); font-size: .82rem; font-weight: 600; }
+.handover-chip.date { background: var(--brand-soft); color: var(--brand); }
+.handover-form fieldset { gap: 1.1rem; }
+.handover-form label { font-size: .9rem; color: var(--ink); }
+.handover-form label small { color: var(--muted); font-weight: 400; }
+.handover-form ::placeholder { color: var(--muted); }
+.repair-form .handover-methods { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: .7rem; margin: 0; padding: 0; border: 0; }
+.repair-form .handover-methods legend { margin-bottom: .45rem; padding: 0; font-size: .9rem; font-weight: 600; }
+.repair-form .handover-methods .method-option { display: flex; align-items: flex-start; gap: .7rem; padding: .85rem 1rem; border: 1.5px solid var(--rule); border-radius: 10px; background: #fff; cursor: pointer; transition: border-color .15s, background .15s; }
+.repair-form .handover-methods .method-option:hover { border-color: #9fb7d1; }
+.repair-form .handover-methods .method-option:has(input:checked) { border-color: var(--brand); background: #f3f8fd; box-shadow: 0 0 0 3px #1d375b14; }
+.repair-form .handover-methods input[type=radio] { flex: none; width: 1.1rem; height: 1.1rem; min-height: 0; margin: .15rem 0 0; padding: 0; accent-color: var(--brand); }
+.repair-form .handover-methods .method-option span { display: grid; gap: .15rem; }
+.repair-form .handover-methods .method-option strong { font-size: .95rem; }
+.repair-form .handover-methods .method-option small { color: var(--muted); font-size: .8rem; font-weight: 400; line-height: 1.4; }
+.handover-submit { width: 100%; min-height: 48px; margin-top: .2rem; font-size: 1rem; }
+.handover-summary { margin-bottom: 1rem; padding: .9rem 1rem; border-left: 3px solid var(--brand); border-radius: 0 10px 10px 0; background: var(--paper, #f1f5f9); }
+.handover-summary h3 { margin: 0 0 .45rem; font-size: .9rem; }
+.handover-summary ul { display: grid; gap: .3rem; margin: 0; padding-left: 1.1rem; color: var(--ink); font-size: .86rem; line-height: 1.5; }
+.handover-contact { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .7rem 1rem; margin-bottom: 1.2rem; padding: .9rem 1rem; border: 1px solid var(--rule); border-radius: 10px; }
+.handover-contact div { display: grid; gap: .15rem; min-width: 0; }
+.handover-contact small { color: var(--muted); font-size: .78rem; }
+.handover-contact strong, .handover-contact a { font-size: .95rem; font-weight: 600; overflow-wrap: anywhere; }
+.handover-contact a { color: var(--brand); text-decoration: underline; text-underline-offset: 2px; }
+.handover-contact a:hover { text-decoration: underline; }
+.handover-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.handover-actions .handover-submit { flex: 1 1 14rem; width: auto; }
+.handover-actions .ghost-button { min-height: 48px; padding-inline: 1.2rem; }
+div.handover-form { display: grid; gap: .8rem; }
+.handover-waiting { margin: 0; padding: .9rem 1rem; border-radius: 10px; background: var(--warning-soft); color: var(--warning); font-size: .9rem; line-height: 1.55; }
+.handover-foot { margin: 0; color: var(--muted); font-size: .82rem; text-align: center; }
+.photo-tools { gap: .6rem; }
+.photo-tools span { font-size: .9rem; }
+.file-button { position: relative; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #a4aeb9; border-radius: 6px; padding: .55rem .9rem; overflow: hidden; background: white; color: var(--navy); cursor: pointer; }
+.file-button input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.file-button:focus-within { outline: 3px solid var(--brand); outline-offset: 2px; }
+.repair-thumbs { gap: .6rem; }
+.repair-thumbs img { width: 6.5rem; height: 5rem; object-fit: cover; border-radius: 4px; }
+.repair-thumbs button { cursor: pointer; text-decoration: underline; }
+.repair-error { color: var(--danger); }
+.repair-timeline li { border-left: 2px solid var(--brand); padding: 0 0 1.5rem 1rem; }
+.repair-timeline li:last-child { padding-bottom: 0; }
+.repair-timeline time { font-size: .9rem; }
+.repair-timeline p { white-space: pre-wrap; margin: .4rem 0 .7rem; }
+@media (max-width: 760px) { .job-columns { grid-template-columns: 1fr; gap: 0; } .job-index li a { align-items: flex-start; flex-wrap: wrap; } }
+
+.repair-camera {
+  margin: auto;
+  width: min(36rem, 94vw);
+  max-height: 94dvh;
+  overflow: auto;
+  padding: clamp(1rem, 3vw, 1.6rem);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: white;
+  color: var(--ink);
+}
+.repair-camera::backdrop { background: rgb(10 26 42 / 72%); }
+.repair-camera :is(video, canvas):not([hidden]) {
+  display: block;
+  width: 100%;
+  max-height: 58dvh;
+  object-fit: contain;
+  background: #112135;
+  border-radius: 6px;
+}
+.repair-camera .photo-controls, .repair-camera p { margin-top: 1rem; }
+.photo-controls button { cursor: pointer; }
+
+.desk-header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: clamp(1.3rem, 3vw, 2.25rem); color: white;
+  background: var(--navy); border-radius: 12px; border-bottom: 4px solid var(--brand);
+}
+.desk-header .repair-link { color: white; }
+.workflow-dashboard { display: grid; grid-template-columns: minmax(13.5rem, 1fr) minmax(0, 2.8fr); gap: 1.2rem; margin-top: 1.2rem; align-items: start; }
+.workflow-rail, .queue-panel { background: white; border: 1px solid var(--rule); border-radius: 9px; }
+.workflow-rail { padding: .85rem; }
+.workflow-rail h2 { padding: .4rem .5rem; font-size: 1.1rem; margin-bottom: .4rem; }
+.workflow-rail button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .5rem; padding: .72rem .5rem; border-radius: 8px; cursor: pointer; text-align: left; }
+.workflow-rail button:hover { background: var(--paper); }
+.workflow-rail button[aria-pressed=true] { background: var(--brand-soft); color: var(--brand); box-shadow: inset 3px 0 var(--brand); font-weight: 700; }
+.workflow-rail button span { display: flex; align-items: center; gap: .55rem; }
+.workflow-rail small, .job-progress span { font-family: monospace; }
+.workflow-rail small { color: var(--muted); }
+.workflow-rail b { font-size: .9rem; }
+.queue-toolbar, .queue-guide { padding: 1rem 1.25rem; }
+.queue-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
+.queue-toolbar h2 { margin: 0; }
+.queue-toolbar h2 small { font: 600 .95rem var(--sans); color: var(--muted); }
+.queue-toolbar input { width: min(100%, 16rem); border: 1px solid #8ba0ad; background: white; border-radius: 5px; padding: .55rem .7rem; }
+.queue-guide, .stage-guide { background: var(--brand-soft); color: var(--navy); }
+.queue-guide { border-radius: 9px 9px 0 0; }
+.queue-guide > p { margin-top: .5rem; }
+.queue-table { overflow-x: auto; }
+.queue-table table { width: 100%; border-collapse: collapse; text-align: left; }
+.queue-table :is(th, td) { padding: .8rem; border-top: 1px solid var(--rule); }
+.queue-table th { background: var(--paper); font-size: .9rem; }
+.queue-table td { overflow-wrap: anywhere; }
+.queue-response { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.queue-table td a { display: block; min-height: 44px; min-width: 44px; align-content: center; color: var(--navy); }
+.queue-table td strong { display: block; }
+.queue-table td a:hover strong { text-decoration: underline; }
+.queue-empty { padding: 2.5rem 1rem; text-align: center; border-top: 1px solid var(--rule); color: var(--muted); }
+.queue-empty .repair-link { display: inline-block; margin-top: .5rem; }
+.job-progress { display: grid; grid-template-columns: repeat(8, 1fr); margin-top: 1.5rem; gap: 2px; }
+.job-progress li { border-top: 3px solid var(--rule); padding: .45rem; color: var(--muted); font-size: .9rem; }
+.job-progress span { display: block; font-weight: 700; }
+.job-progress .visited { border-color: var(--brand); }
+.job-progress li[aria-current=step] { background: var(--navy); color: white; border-color: var(--brand-line); }
+.stage-guide { padding: .75rem 1rem; border-left: 3px solid var(--brand); }
+.job-reference { border-block: 1px solid var(--rule); padding: .8rem 0; }
+.job-reference summary { cursor: pointer; font-weight: 600; }
+.job-reference label { margin-top: .65rem; }
+.history-reference { background: var(--paper); padding: .5rem; }
+.job-views { display: flex; gap: 1rem; margin-top: 1.5rem; border-bottom: 1px solid var(--rule); }
+.job-views a { padding: .55rem .25rem; text-decoration: none; }
+.job-views [aria-current] { font-weight: 700; border-bottom: 3px solid var(--brand-line); }
+.review-help, .review-stamp { margin-bottom: 1rem; color: var(--muted); }
+.review-stamp { font-weight: 600; }
+.review-content p { white-space: pre-wrap; overflow-wrap: anywhere; margin-block: .65rem; }
+.review-content .repair-status { overflow-wrap: anywhere; }
+.review-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: .7rem; }
+.review-photos label { padding: .5rem; border: 1px solid var(--rule); border-radius: 6px; cursor: pointer; }
+.review-photos label:has(:checked) { border-color: var(--brand); background: var(--brand-soft); }
+.review-photos img { width: 100%; height: 5rem; object-fit: cover; }
+.repair-form .review-photos input[type=checkbox] { width: 1rem; height: 1rem; vertical-align: middle; }
+.review-author { display: block; margin-bottom: .5rem; color: var(--muted); }
+.review-dialog .job-actions { margin-top: 1rem; }
+@media (max-width: 800px) {
+  .workflow-dashboard { grid-template-columns: minmax(0, 1fr); }
+  .workflow-rail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .workflow-rail h2 { grid-column: 1 / -1; }
+  .job-progress { grid-template-columns: repeat(4, 1fr); }
+  .queue-toolbar input { width: 100%; }
+  .queue-table table { min-width: 35rem; }
+}
+
+.staff-fields { margin-top: .8rem; }
+.repair-form .staff-access { grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); }
+.staff-access legend { margin-bottom: .5rem; font-weight: 600; }
+.repair-form .staff-roles { display: grid; grid-template-columns: repeat(auto-fit,minmax(9rem,1fr)); gap: .5rem; }
+.repair-form .staff-roles label, .repair-form .handoff-option { display: flex; align-items: center; gap: .45rem; }
+.repair-form .staff-roles input[type=checkbox], .repair-form .handoff-option input[type=checkbox] { width: 1rem; height: 1rem; }
+
+/* ---------- RepairDesk detail layout ---------- */
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.4rem; }
+.repair-work .page-head h1 { font-size: clamp(1.6rem, 3vw, 2.1rem); font-weight: 700; line-height: 1.3; }
+.page-head p { margin-top: .35rem; color: var(--muted); font-size: .92rem; }
+.page-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.ghost-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-width: 44px; min-height: 44px; padding: .55rem 1rem; cursor: pointer;
+  background: white; border: 1px solid var(--rule); border-radius: 6px; text-decoration: none; font-weight: 600; font-size: .92rem;
+}
+.admin-page :is(.text-link, .repair-back, .repair-link, .staff-edit-link) { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 8px; }
+.admin-page :is(.text-link, .repair-back, .repair-link, .staff-edit-link):hover:not(:disabled) { text-decoration: underline; text-underline-offset: .2em; }
+.admin-page :is(.text-link, .repair-back, .repair-link, .staff-edit-link):active:not(:disabled) { text-decoration-thickness: 2px; }
+
+.surface { min-width: 0; padding: clamp(1.1rem, 2.4vw, 1.5rem); background: white; border: 1px solid var(--rule); border-radius: 12px; }
+.surface-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
+.repair-work .surface h2 { margin: 0; font-size: 1.2rem; font-weight: 700; }
+.surface-head p, .surface-lead { margin-top: .25rem; color: var(--muted); font-size: .85rem; }
+.surface-lead { margin-bottom: 1.1rem; }
+
+.job-summary { padding: clamp(1.1rem, 2.4vw, 1.4rem) clamp(1.1rem, 2.4vw, 1.5rem); background: var(--brand-soft); border: 1px solid var(--brand-line); border-radius: 12px; }
+.job-summary-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--brand-line); }
+.job-summary .job-number { color: var(--brand); font-family: inherit; font-size: .82rem; font-weight: 600; letter-spacing: 0; }
+.repair-work .job-summary h2 { margin: .15rem 0 0; font-size: clamp(1.25rem, 2.4vw, 1.6rem); font-weight: 700; overflow-wrap: anywhere; }
+.job-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; padding-top: 1rem; }
+.job-facts dt { color: var(--muted); font-size: .78rem; }
+.job-facts dd { margin-top: .2rem; font-weight: 650; font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.status-pill, .count-pill { display: inline-block; padding: .25rem .75rem; border-radius: 999px; font-size: .82rem; font-weight: 650; white-space: nowrap; }
+.status-pill.active { background: var(--brand-soft); color: var(--brand-strong); }
+.status-pill.waiting { background: var(--warning-soft); color: var(--warning); }
+.status-pill.done { background: var(--success-soft); color: var(--success); }
+.count-pill { background: var(--brand-soft); color: var(--brand-strong); }
+.repair-status { background: var(--brand-soft); color: var(--brand-strong); font-size: .85rem; }
+
+.job-views { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: .25rem; margin-top: 1.1rem; padding: .25rem; border: 1px solid var(--rule); border-radius: 8px; background: white; }
+.job-views a { display: inline-flex; align-items: center; padding: .45rem .9rem; border-radius: 8px; font-size: .9rem; }
+.job-views a:hover:not([aria-current]) { background: var(--paper); }
+.job-views [aria-current] { border-bottom: 0; background: var(--brand); color: white; font-weight: 650; }
+.repair-work > .surface { margin-top: 1.25rem; }
+
+.queue-actions { flex-wrap: nowrap; }
+.job-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: start; margin-top: 1.25rem; }
+.job-main, .job-side { display: grid; gap: 1.25rem; min-width: 0; }
+
+.progress-bar { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-bottom: 1.1rem; }
+.progress-bar span { height: 5px; border-radius: 99px; background: var(--rule); }
+.progress-bar .done { background: var(--brand); }
+.progress-bar .current { background: #6986a1; }
+
+.stepper li { position: relative; display: flex; align-items: center; gap: .9rem; padding: .7rem .75rem; border-radius: 10px; }
+.stepper li + li { margin-top: .2rem; }
+.stepper li:not(:last-child)::before { content: ""; position: absolute; left: calc(.75rem + 13px); top: calc(.7rem + 28px); bottom: calc(-.7rem - .2rem + 2px); width: 2px; background: var(--rule); }
+.stepper li.done:not(:last-child)::before { background: #6986a1; }
+.step-dot { position: relative; z-index: 1; display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--paper); color: var(--muted); font-size: .8rem; font-weight: 700; }
+.stepper .done .step-dot { background: var(--brand-soft); color: var(--brand); }
+.stepper .current { background: var(--brand-soft); border: 1px solid var(--brand-line); }
+.stepper .current .step-dot { background: var(--brand); color: white; }
+.step-body { min-width: 0; flex: 1; }
+.step-body strong { display: block; font-size: .95rem; font-weight: 650; }
+.stepper .current .step-body strong { color: var(--brand); }
+.stepper .todo .step-body strong { color: var(--muted); }
+.step-body small { display: block; color: var(--muted); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step-state { flex: none; font-size: .75rem; font-weight: 600; color: var(--muted); }
+.stepper .done .step-state { color: var(--brand); }
+.stepper .current .step-state { padding: .2rem .6rem; border-radius: 999px; background: white; border: 1px solid var(--brand-line); color: var(--brand-strong); }
+
+.update-card .repair-form fieldset { gap: 1rem; }
+.update-card .repair-form label { font-size: .88rem; }
+.update-card .button[type=submit] { width: 100%; min-height: 46px; }
+.repair-form .stage-guide { padding: .7rem .85rem; border: 0; border-radius: 8px; background: var(--paper); color: var(--ink); font-size: .85rem; }
+.repair-form .stage-guide strong { color: var(--brand-strong); }
+.repair-form .stage-guide p { margin-top: .15rem; color: var(--muted); }
+.repair-form .job-reference { border-color: var(--rule); font-size: .88rem; }
+.repair-form .file-button { border-color: var(--rule); border-radius: 6px; background: white; font-size: .88rem; cursor: pointer; }
+.repair-form .file-button:hover { border-color: var(--brand); }
+.repair-form .handoff-option { padding: .65rem .75rem; border-radius: 8px; background: var(--brand-soft); color: var(--brand-strong); font-weight: 600; }
+.info-note { padding: .7rem .85rem; border-radius: 8px; background: var(--paper); color: var(--muted); font-size: .88rem; }
+
+.latest-card h2 { display: flex; align-items: center; gap: .5rem; padding-bottom: .8rem; margin-bottom: .8rem !important; border-bottom: 1px solid var(--rule); }
+.latest-card h2 svg { color: var(--brand); }
+.latest-card p { font-size: .92rem; overflow-wrap: anywhere; }
+.latest-card small { display: block; margin-top: .25rem; color: var(--muted); font-size: .8rem; }
+.text-link { display: inline-block; margin-top: .8rem; color: var(--brand); font-size: .85rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+#history { scroll-margin-top: 1rem; }
+.repair-timeline li { position: relative; border-left: 2px solid var(--rule); padding: 0 0 1.25rem 1.1rem; }
+.repair-timeline li::before { content: ""; position: absolute; left: -6px; top: .35rem; width: 10px; height: 10px; border-radius: 50%; background: white; border: 2px solid var(--brand); }
+.repair-timeline li:first-child::before { background: var(--brand); border-color: var(--brand); }
+.timeline-meta { display: flex; flex-wrap: wrap; gap: .3rem; color: var(--muted); font-size: .8rem; }
+.repair-work .repair-timeline h3 { margin-top: .15rem; font-size: 1rem; font-weight: 650; }
+.repair-timeline p { font-size: .9rem; color: var(--ink); }
+.history-reference { border-radius: 6px; font-size: .85rem; }
+
+.workflow-rail, .queue-panel { border-radius: 12px; }
+.queue-table th { font-weight: 600; color: var(--muted); }
+
+@media (max-width: 1100px) { .job-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .job-layout { grid-template-columns: 1fr; } }
+@media (max-width: 520px) {
+  .job-facts { grid-template-columns: 1fr; }
+  .step-state { display: none; }
+  .stepper .current .step-state { display: none; }
+}
+
+
+.queue-note { color: var(--muted); font-size: .88rem; white-space: nowrap; }
+
+
+
+/* Technician analysis: parts to replace */
+.findings-editor { display: grid; gap: .6rem; padding: .9rem; border: 1px solid var(--rule); border-radius: 8px; }
+.findings-editor legend { padding: 0 .35rem; font-weight: 700; }
+.findings-editor > p { margin: 0; color: var(--muted); font-size: .85rem; }
+.finding-row { display: grid; grid-template-columns: minmax(0, 1fr) 6rem auto; gap: .6rem; align-items: start; }
+.finding-row label { min-width: 0; }
+.finding-field { display: grid; gap: .35rem; min-width: 0; font-weight: 600; }
+.part-picker { position: relative; }
+.part-picker > input { width: 100%; }
+.part-picker-list { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0; max-height: 18rem; overflow-y: auto; margin: 0; padding: .3rem 0; list-style: none; background: #fff; border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / .12); font-weight: 400; }
+.part-picker-list li { display: grid; gap: .1rem; padding: .45rem .75rem; cursor: pointer; }
+.part-picker-list li.active { background: var(--brand-soft); box-shadow: inset 3px 0 var(--brand); }
+.part-picker-list li[aria-selected="true"] span { font-weight: 700; color: var(--brand); }
+.part-picker-list small { color: var(--muted); font-size: .78rem; }
+.finding-row .repair-link { margin-top: 2.2rem; }
+.finding-stock { display: block; margin-top: .2rem; color: var(--success); font-size: .8rem; font-weight: 600; }
+.finding-stock.out { color: var(--danger); }
+.findings-editor > .ghost-button { justify-self: start; }
+@media (max-width: 560px) { .finding-row { grid-template-columns: minmax(0, 1fr) 5rem; } .finding-row .repair-link { grid-column: 1 / -1; justify-self: start; padding: 0; } }
+.history-findings { margin: .35rem 0 0; padding-left: 1.2rem; font-size: .9rem; }
+
+/* Job list row: keep every cell and action on one tidy line, all actions the same height and shape. */
+.queue-table :is(time, .repair-status) { white-space: nowrap; }
+.queue-actions { align-items: center; gap: .5rem; }
+.queue-actions :is(.button, .ghost-button):not(.row-menu-button) {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+  padding: 0 .8rem; border-radius: 6px; font-size: .88rem; white-space: nowrap;
+}
+.queue-actions .button { border: 1px solid var(--brand); }
+.queue-actions .quote-cancel { background: white; }
+.queue-actions .quote-cancel:hover { background: var(--danger-soft); color: var(--danger); }
+.queue-table .job-number { white-space: nowrap; overflow-wrap: normal; }
+/* On narrow screens the edit/delete pair moves under the main action as one group. */
+.queue-table .queue-actions { flex-wrap: wrap; }
+.queue-actions .quote-decision-inline .page-actions { flex-wrap: nowrap; gap: .5rem; }
+
+/* Parts issued: the technician starts the repair from here. */
+.start-repair { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border: 2px solid var(--brand); }
+.start-repair h2 { margin: 0 0 .25rem; }
+.start-repair p { margin: 0; }
+.start-repair .start-repair-button { min-width: 140px; }
+.start-repair .repair-error { flex-basis: 100%; }
+
+/* A part not in the stock list, added from the request form with its photo. */
+.new-part-open { justify-self: start; margin-top: .5rem; }
+.new-part { display: grid; gap: .75rem; margin: .75rem 0 0; padding: 1rem; border: 1px dashed var(--brand); border-radius: 10px; background: white; }
+.new-part legend { font-weight: 700; padding: 0 .4rem; }
+.new-part-grid { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.new-part-photo { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.new-part-photo img, .part-photo-link img { width: 120px; height: 120px; object-fit: cover; border-radius: 8px; border: 1px solid #d4ddd9; }
+.new-part-photo > span { display: grid; place-items: center; width: 120px; height: 120px; border-radius: 8px; border: 1px dashed #a6b3bf; color: var(--muted); font-size: .85rem; }
+.part-photo-link { display: inline-block; margin-top: .5rem; }
+.part-photo-link img { width: 80px; height: 80px; }
+.part-cell { display: flex; align-items: center; gap: .6rem; }
+.part-cell .part-photo-link { margin: 0; flex: none; }
+.part-cell .part-photo-link img { width: 48px; height: 48px; }
+.part-photo-link.large img { width: 200px; height: 200px; }
+.part-photo-detail { margin: .25rem 0 1rem; }
+.part-photo-field { display: grid; gap: .5rem; margin: .75rem 0; }
+.part-photo-label { font-weight: 700; }
+
+/* Quotation folded away at the notify and delivery steps. */
+.quote-fold { padding: 0; }
+.quote-fold > summary { cursor: pointer; padding: 1rem clamp(1.1rem, 2.4vw, 1.4rem); font-size: 1.05rem; font-weight: 700; }
+.quote-fold > summary small { margin-left: .5rem; color: var(--muted, #64748b); font-size: .82rem; font-weight: 500; }
+.quote-fold[open] > summary small { display: none; }
+.quote-fold > .surface { border: 0; box-shadow: none; margin: 0; }
+.quote-fold > .quote-panel > .surface-head { display: none; }
+
+/* The customer column keeps room for a name and breaks between words, not inside them. */
+.queue-table .q-item { min-width: 10rem; overflow-wrap: break-word; }
+.queue-table .q-item small { display: block; color: var(--muted); font-size: .86rem; }
+/* Medium screens: the stage filter moves above the list so the table gets the full width. */
+@media (max-width: 1400px) {
+  .workflow-dashboard { grid-template-columns: minmax(0, 1fr); }
+  .workflow-rail { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); column-gap: .5rem; }
+  .workflow-rail h2 { grid-column: 1 / -1; }
+}
+
+/* Narrow screens: each job becomes a card (job and date on top, customer, status, then actions) instead of a squeezed table. */
+@media (max-width: 1060px) {
+  .queue-table { overflow: visible; }
+  .queue-table table { min-width: 0; }
+  .queue-table :is(table, tbody, tr, td) { display: block; }
+  .queue-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .queue-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem .75rem; padding: .85rem 1rem; border-top: 1px solid var(--rule); }
+  .queue-table tbody td { padding: 0; border: 0; }
+  .queue-table .q-job { grid-column: 1; grid-row: 1; }
+  .queue-table .q-job a { min-height: 0; }
+  .queue-table .q-time { grid-column: 2; grid-row: 1; font-size: .85rem; text-align: right; }
+  .queue-table :is(.q-item, .q-status, .q-actions) { grid-column: 1 / -1; }
+  .queue-table .repair-status, .queue-note { white-space: normal; }
+  .queue-table .q-actions { padding-top: .25rem; }
+  .queue-table .q-actions .queue-actions { justify-content: flex-start; }
+}
 
 /* Work-queue tabs (redesign spec 6.3): the queues that used to be sidebar links. */
 .queue-tabs { display: flex; gap: .25rem; margin: 0 0 1rem; border-bottom: 1px solid var(--rule); overflow-x: auto; scrollbar-width: thin; }
@@ -385,3 +385,19 @@ div.handover-form { display: grid; gap: .8rem; }
 .queue-tabs a:hover { color: var(--ink); }
 .queue-tabs a[aria-current=page] { border-bottom-color: var(--ink); color: var(--ink); }
 .queue-tabs b { min-width: 1.6rem; padding: .05rem .45rem; border-radius: 999px; background: var(--bench); color: var(--ink); font-size: .8rem; font-variant-numeric: tabular-nums; text-align: center; }
+
+/* Queue table, round B: stage in words, time in the stage (late / near carry colour but always words too). */
+.queue-table .q-stage { display: block; font-weight: 600; }
+.queue-table .q-time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.queue-table .q-time.late { color: var(--late); font-weight: 700; }
+.queue-table .q-time.near { color: var(--warning); font-weight: 700; }
+.queue-table tr.my-turn > td:first-child { box-shadow: inset 3px 0 0 var(--amber); }
+
+/* The stage filter is one wrapping row of chips above the table, at every width. */
+.workflow-dashboard { grid-template-columns: minmax(0, 1fr); }
+.workflow-rail { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .6rem .75rem; }
+.workflow-rail h2 { margin: 0 .35rem 0 0; padding: 0; font-size: .92rem; }
+.workflow-rail button { width: auto; min-height: 40px; padding: .35rem .8rem; border: 1px solid var(--rule); border-radius: 999px; gap: .5rem; font-size: .88rem; }
+.workflow-rail button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: white; box-shadow: none; }
+.workflow-rail button b { font-variant-numeric: tabular-nums; }
+@media (max-width: 1400px) { .workflow-rail { display: flex; } }
