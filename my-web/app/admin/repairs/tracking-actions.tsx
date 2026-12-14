@@ -46,6 +46,8 @@ export function TrackingActions({ job, url, canRegenerate }: { job: number; url:
         showToast("ออกรหัสติดตามใหม่แล้ว รหัสเดิมใช้ไม่ได้อีก");
         router.refresh();
       }
+    } catch {
+      setError("ออกรหัสใหม่ไม่สำเร็จ กรุณาลองอีกครั้ง");
     } finally {
       setBusy(false);
     }

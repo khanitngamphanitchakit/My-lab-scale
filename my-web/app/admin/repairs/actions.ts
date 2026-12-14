@@ -89,6 +89,9 @@ export async function regenerateTracking(form: FormData) {
   if (!canRegenerateTracking(actor)) return {error: "ไม่มีสิทธิ์ออกรหัสติดตามใหม่"};
   const job = Number(form.get("job"));
   if (!Number.isSafeInteger(job) || job < 1) return {error: "กรุณาเปิดใบงานอีกครั้ง"};
+  // Same rule as opening the job page: no replacing codes on jobs this account cannot see.
+  const detail = await readJob(job);
+  if (!detail || !canOpenJob(actor, detail.job.status)) return {error: "ไม่พบใบงานนี้ หรือไม่มีสิทธิ์เปิดใบงานนี้"};
   const code = await regenerateTrackingCode(job);
   if (!code) return {error: "ไม่พบใบงานนี้"};
   revalidatePath("/admin");
