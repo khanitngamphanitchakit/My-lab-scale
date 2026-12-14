@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { shellMenu } from "@/app/admin/shell-links";
+import { queueTabs, shellMenu } from "@/app/admin/shell-links";
 import {
-  canOpenBillQueue, canOpenDeliverQueue, canOpenNotifyQueue, canSet, canViewOverview, canViewReceiving, hasAccess, hasOrderButton, type Operator,
+  canOpenBillQueue, canOpenDeliverQueue, canOpenNotifyQueue, canSet, canViewOverview, canViewReceiving, hasAccess, hasOrderButton, matchesQueue, type Operator,
 } from "@/app/admin/repairs/permissions";
 import { owner, team } from "./helpers";
 
@@ -28,7 +28,9 @@ function oldHrefs(actor: Operator): string[] {
 
 function newHrefs(actor: Operator): string[] {
   const menu = shellMenu(actor, []);
-  return [...(menu.create ? ["/admin?job=new"] : []), ...menu.groups.flatMap(group => group.links.map(link => link.href))].sort();
+  // Round B: work queues moved from the sidebar into tabs; together they must still reach every old link.
+  return [...new Set([...(menu.create ? ["/admin?job=new"] : []), ...menu.groups.flatMap(group => group.links.map(link => link.href)),
+    ...queueTabs(actor, []).map(tab => tab.href)])].sort();
 }
 
 let people: Awaited<ReturnType<typeof team>>;
@@ -53,12 +55,25 @@ describe("sidebar menu", () => {
     expect(newHrefs(owner)).toEqual(oldHrefs(owner));
   });
 
-  it("counts jobs like before", () => {
+  it("tabs count like matchesQueue", () => {
     const jobs = [{ status: "รับเครื่องแล้ว", quotationStatus: null }, { status: "รับเครื่องแล้ว", quotationStatus: null }];
-    const links = shellMenu(people.tech, jobs).groups.flatMap(group => group.links);
-    expect(links.find(link => link.key === "mine")?.count).toBe(2);
-    expect(links.find(link => link.key === "analysis")).toBeDefined();
-    expect(links.find(link => link.key === "analysis")?.count).toBeUndefined();
+    const tabs = queueTabs(people.tech, jobs);
+    expect(tabs.find(tab => tab.key === "analysis")?.count).toBe(jobs.filter(job => matchesQueue(people.tech, job.status, "analysis", null)).length);
+    expect(tabs.find(tab => tab.key === "mine")?.count).toBe(2);
+  });
+
+  it("sidebar keeps one work entry that opens the first allowed tab", () => {
+    const { finance } = people;
+    const work = shellMenu(finance, []).groups.find(group => group.title === "งานซ่อม")!;
+    expect(work.links[0].label).toBe("งานของฉัน");
+    expect(work.links[0].href).toBe(queueTabs(finance, [])[0].href);
+  });
+
+  it("custom account with only parts reaches parts", () => {
+    const keys = ["dashboard", "mine", "all", "closed", "overview", "analysis", "quotation", "billing", "handover", "profile", "accounts", "review", "stock"] as const;
+    const parts: Operator = { username: "p", owner: false, roles: [], access: { ...Object.fromEntries(keys.map(key => [key, false])), parts: true } };
+    expect(queueTabs(parts, []).map(tab => tab.href)).toEqual(["/admin?queue=parts"]);
+    expect(shellMenu(parts, []).groups[0].links[0].href).toBe("/admin?queue=parts");
   });
 
   it("drops empty groups", () => {
