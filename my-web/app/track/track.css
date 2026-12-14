@@ -33,5 +33,6 @@
 .track-photos img { width: 8rem; height: 6rem; object-fit: cover; border-radius: .4rem; border: 1px solid var(--rule); }
 .track-empty { margin: 0; color: var(--muted); }
 .track-again { margin: 0; }
+.track-again-button { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding: .55rem 1.1rem; border: 1.5px solid var(--navy); border-radius: .5rem; color: var(--navy); background: white; font-weight: 650; text-decoration: none; cursor: pointer; transition: background .15s, color .15s; }
+.track-again-button:hover { background: var(--navy); color: white; }
 .track-loading { color: var(--muted); }
-.track-nowrap { white-space: nowrap; }

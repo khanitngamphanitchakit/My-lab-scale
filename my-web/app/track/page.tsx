@@ -59,7 +59,7 @@ function Result({ job, query }: { job: TrackedJob; query: string }) {
         </div>}
       </li>)}
     </ol> : <p className="track-empty">รับเรื่องแล้ว เจ้าหน้าที่จะอัปเดตความคืบหน้าที่นี่</p>}
-    <p className="track-again"><a href="/track">ค้นหางานอื่น</a></p>
+    <p className="track-again"><a className="track-again-button" href="/track"><span aria-hidden="true">←</span> ค้นหางานอื่น</a></p>
   </section>;
 }
 
@@ -84,7 +84,7 @@ async function Lookup({ searchParams }: PageProps<"/track">) {
 export default function TrackPage(props: PageProps<"/track">) {
   return <main className="track">
     <h1>ติดตามงานซ่อม</h1>
-    <p className="track-lead">กรอกรหัสติดตามจากใบติดตามงานซ่อม (เช่น <span className="track-nowrap">MLS-00012-K7QX4P</span>) หรือสแกน QR บนใบนั้น</p>
+    <p className="track-lead">กรอกรหัสติดตามจากใบติดตามงานซ่อม หรือสแกน QR บนใบนั้น</p>
     <Suspense fallback={<p className="track-loading" aria-busy="true">กำลังโหลด…</p>}><Lookup {...props} /></Suspense>
   </main>;
 }
