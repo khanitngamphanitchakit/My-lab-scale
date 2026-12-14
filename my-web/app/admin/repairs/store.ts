@@ -189,7 +189,7 @@ export async function listJobs() {
 export type Activity = { id: number; job_id: number; status: string; created_at: string; username: string | null; equipment: string; customer: string };
 export type JobDates = { job_id: number; opened: string; decision: string | null; decided: string | null; closed: string | null };
 export type HistoryEntry = { job_id: number; status: string; created_at: string };
-export type DashboardData = { now: number; history: HistoryEntry[]; recent: Activity[]; dates: JobDates[]; quotes: { job_id: number; contents: string }[] };
+export type DashboardData = { now: number; history: HistoryEntry[]; recent: Activity[]; dates: JobDates[]; quotes: { job_id: number; contents: string }[]; invoices: { job_id: number; total_satang: number }[] };
 
 // Everything the dashboard reads, in one read transaction. Plain SQL works on SQLite and Postgres.
 export async function readDashboard(): Promise<DashboardData> {
@@ -197,7 +197,7 @@ export async function readDashboard(): Promise<DashboardData> {
   const [recent, dates, quotes, history] = await db.batch([
     {sql: `SELECT u.id,u.job_id,u.status,u.created_at,a.username,j.equipment,j.customer FROM repair_updates u
            JOIN active_repair_jobs j ON j.id=u.job_id LEFT JOIN repair_actors a ON a.update_id=u.id
-           WHERE u.status NOT LIKE ? ORDER BY u.id DESC LIMIT 8`, args: ["รอเริ่มขั้นตอน%"]},
+           WHERE u.status NOT LIKE ? ORDER BY u.id DESC LIMIT 60`, args: ["รอเริ่มขั้นตอน%"]},
     {sql: `SELECT j.id AS job_id,
              (SELECT MIN(created_at) FROM repair_updates WHERE job_id=j.id) AS opened,
              (SELECT status FROM repair_updates WHERE job_id=j.id AND status IN (?,?) ORDER BY id DESC LIMIT 1) AS decision,
@@ -210,7 +210,11 @@ export async function readDashboard(): Promise<DashboardData> {
            ORDER BY u.job_id,u.id`, args: []},
   ], "read");
   const plain = <T,>(rows: unknown[]) => rows.map(row => ({...(row as object)})) as T[];
-  return { now: Date.now(), history: plain<HistoryEntry>(history.rows), recent: plain<Activity>(recent.rows), dates: plain<JobDates>(dates.rows), quotes: plain<{ job_id: number; contents: string }>(quotes.rows) };
+  // Issued invoice totals; an empty list until the repair_invoices migration is applied.
+  const invoices = await db.execute("SELECT i.job_id,i.total_satang FROM repair_invoices i JOIN active_repair_jobs j ON j.id=i.job_id")
+    .then(result => plain<{ job_id: number; total_satang: number }>(result.rows), () => []);
+  return { now: Date.now(), history: plain<HistoryEntry>(history.rows), recent: plain<Activity>(recent.rows), dates: plain<JobDates>(dates.rows),
+    quotes: plain<{ job_id: number; contents: string }>(quotes.rows), invoices };
 }
 
 export async function readJob(id: number) {
