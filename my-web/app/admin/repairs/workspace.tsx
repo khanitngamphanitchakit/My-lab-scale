@@ -24,6 +24,8 @@ import { Icon } from "../shell";
 import { isTabKey, queueTabs } from "../shell-links";
 import { InvoiceBilling, InvoiceDocument } from "../invoice/view";
 import { TrackingCard } from "./tracking-card";
+import { JobHeader } from "./job-header";
+import { waitingTitle } from "./job-panel";
 import type { JobTiming } from "./dashboard-model";
 import "./workspace.css";
 import "./tracking.css";
@@ -140,108 +142,129 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const decision = canDecideQuotation(actor, job.status) ? <QuoteDecision step="customer" job={id} latest={latest.id} allowApprove={hasAccess(actor,"handoff")} />
       : canAssessCharge(actor, job.status) ? <QuoteDecision step="assess" job={id} latest={latest.id} allowCharge={canEditQuotation(actor)} /> : undefined;
 
-    return <QuotationProvider key={id} initial={quotation} defaultAuthor={canEditQuotation(actor) ? operatorName(actor) : ""}><section className="repair-work">
-      {quotationMenu || awaitingResponse || partsMenu || analysisMenu ? <PageHead title={awaitingResponse ? "รอตอบรับ" : partsMenu ? "ขอเบิกอะไหล่" : analysisMenu ? "วิเคราะห์อาการ" : "ออกใบเสนอราคา"} lead={`เลข Job ${jobNumber(id)}`} back={false}>
+    const menuMode = quotationMenu || awaitingResponse || partsMenu || analysisMenu;
+    const role = job.status === waitingStatus(1) ? "ช่างเทคนิค" : closed ? "ปิดงานแล้ว" : current.role;
+    const views = hasAccess(actor,"review") && <nav className="job-views" aria-label="ข้อมูลใบงาน">
+      <Link href={`/admin?job=${id}`} aria-current={!customerReview ? "page" : undefined}>บันทึกภายใน</Link>
+      <Link href={`/admin?job=${id}&view=review`} aria-current={customerReview ? "page" : undefined}>ข้อมูลสำหรับลูกค้า</Link>
+    </nav>;
+    const header = <JobHeader serial={job.serial} equipment={job.equipment} status={statusLabel(job.status)} tone={tone} timing={timings[id]} role={role}
+      views={menuMode ? undefined : views} facts={<dl className="job-facts">
+        <div><dt>ลูกค้า</dt><dd>{job.customer}</dd></div>
+        {contactChannel && <div><dt>ลูกค้าติดต่อมาทาง</dt><dd>{contactChannel.channel}{contactChannel.via && ` (${contactChannel.via})`}{contactChannel.detail && ` · ${contactChannel.detail}`}</dd></div>}
+        {responseLabel && <div><dt>สถานะการตอบรับใบเสนอราคา</dt><dd>{responseLabel}</dd></div>}
+        <div><dt>รายละเอียดงาน</dt><dd title={first.note}>{first.note}</dd></div>
+        {depositText && <div><dt>มัดจำค่าตรวจเช็ค</dt><dd>{depositText}</dd></div>}
+        <div><dt>วันที่รับแจ้ง</dt><dd><time dateTime={first.created_at}>{stamp(first.created_at)}</time></dd></div>
+      </dl>} />;
+
+    // Every action keeps the exact condition it had; only where it shows changed.
+    const startNow = !customerReview && (canStartRepair(actor, job.status) || canBeginWork(actor, job.status)) && <StartRepair job={id} latest={latest.id} />;
+    const finishNow = !customerReview && canFinishWork(actor, job.status) && <section className="surface form-card finish-work">
+      <h2>ซ่อมและตรวจคุณภาพ</h2>
+      <p className="surface-lead">ซ่อม สอบเทียบ และทดสอบเรียบร้อยแล้ว กดปุ่มด้านล่างเพื่อบันทึกว่าผ่าน QC และส่งใบงานให้ฝ่ายบริการลูกค้าแจ้งลูกค้า</p>
+      <div className="request-actions"><WorkStep job={id} latest={latest.id} step="finish" /></div>
+    </section>;
+    const partsPanel = parts && (requestAllowed || parts.requests.length > 0) &&
+      <PartsPanel key={`parts-${job.id}-${parts.rounds}`} job={job.id} data={parts} canRequest={requestAllowed} findings={findings} />;
+
+    if (menuMode || customerReview) return <QuotationProvider key={id} initial={quotation} defaultAuthor={canEditQuotation(actor) ? operatorName(actor) : ""}><section className="repair-work">
+      {menuMode ? <PageHead title={awaitingResponse ? "รอตอบรับ" : partsMenu ? "ขอเบิกอะไหล่" : analysisMenu ? "วิเคราะห์อาการ" : "ออกใบเสนอราคา"} lead={`เลข Job ${jobNumber(id)}`} back={false}>
         <Link className="ghost-button" href={`/admin?queue=${filter}`}>กลับไปเลือกใบงาน</Link>
       </PageHead> : <PageHead title={`เลข Job ${jobNumber(job.id)}`} lead={job.status === waitingStatus(1)
         ? "รับเครื่องแล้ว ส่งเข้าคิวช่างเทคนิคเพื่อตรวจอาการแล้ว" : "ติดตามความคืบหน้าและบันทึกสถานะงานซ่อม"} />}
-
-      <article className="job-summary">
-        <div className="job-summary-head">
-          <div>
-            {job.serial && <p className="job-number">S/N {job.serial}</p>}
-            <h2>{job.equipment}</h2>
-          </div>
-          <span className={`status-pill ${tone}`}>{statusLabel(job.status)}</span>
-        </div>
-        <dl className="job-facts">
-          <div><dt>ลูกค้า</dt><dd>{job.customer}</dd></div>
-          {contactChannel && <div><dt>ลูกค้าติดต่อมาทาง</dt><dd>{contactChannel.channel}{contactChannel.via && ` (${contactChannel.via})`}{contactChannel.detail && ` · ${contactChannel.detail}`}</dd></div>}
-          {responseLabel && <div><dt>สถานะการตอบรับใบเสนอราคา</dt><dd>{responseLabel}</dd></div>}
-          <div><dt>รายละเอียดงาน</dt><dd title={first.note}>{first.note}</dd></div>
-          <div><dt>ผู้รับผิดชอบขั้นตอนนี้</dt><dd>{job.status === waitingStatus(1) ? "ช่างเทคนิค" : closed ? "ปิดงานแล้ว" : current.role}</dd></div>
-          {depositText && <div><dt>มัดจำค่าตรวจเช็ค</dt><dd>{depositText}</dd></div>}
-          <div><dt>วันที่รับแจ้ง</dt><dd><time dateTime={first.created_at}>{stamp(first.created_at)}</time></dd></div>
-        </dl>
-      </article>
+      {header}
       <TrackingCard job={id} actor={actor} />
-
-      {!customerReview && (canStartRepair(actor, job.status) || canBeginWork(actor, job.status)) && <StartRepair job={id} latest={latest.id} />}
-      {!customerReview && canFinishWork(actor, job.status) && <section className="surface form-card finish-work">
-        <h2>ซ่อมและตรวจคุณภาพ</h2>
-        <p className="surface-lead">ซ่อม สอบเทียบ และทดสอบเรียบร้อยแล้ว กดปุ่มด้านล่างเพื่อบันทึกว่าผ่าน QC และส่งใบงานให้ฝ่ายบริการลูกค้าแจ้งลูกค้า</p>
-        <div className="request-actions"><WorkStep job={id} latest={latest.id} step="finish" /></div>
-      </section>}
-
+      {startNow}
+      {finishNow}
       {quotationMenu || awaitingResponse ? <>
         {preAnalysis ? beforeQuotation : <QuotationPanel job={id} actor={actor} findings={findings} decision={decision} />}
         {actor.owner && history}
       </> : analysisMenu && preAnalysis ? beforeQuotation : partsMenu ? <>
-        {parts && (requestAllowed || parts.requests.length > 0) &&
-          <PartsPanel key={`parts-${job.id}-${parts.rounds}`} job={job.id} data={parts} canRequest={requestAllowed} findings={findings} />}
+        {partsPanel}
         {canPreviewQuotation(actor) && foldQuote("ใบเสนอราคาที่ส่งให้ลูกค้า", <QuotationPanel job={id} actor={actor} readOnly />)}
       </> : <>
-      {parts && (requestAllowed || parts.requests.length > 0) &&
-        <PartsPanel key={`parts-${job.id}-${parts.rounds}`} job={job.id} data={parts} canRequest={requestAllowed} findings={findings} />}
-      {!customerReview && (hasAccess(actor,"editIntake") || hasAccess(actor,"deleteJob")) && <IntakeEditor key={`intake-${job.id}`} job={job}
-        open={editIntake} editable={hasAccess(actor,"editIntake")} deletable={hasAccess(actor,"deleteJob")} note={first.note} reference={first.reference ?? ""} />}
+        {partsPanel}
+        <div className="surface">
+          <CustomerReview key={`${id}-${revisions[0]?.id ?? 0}`} editable={actor.owner} job={id} source={latest.id}
+            internalStatus={job.status} revisions={actor.owner ? revisions : revisions.filter(r => r.state === "approved")} photos={photos.map((photo, i) => ({
+              id: photo.id, label: `รูปที่ ${i + 1} · ${entries.find(entry => entry.id === photo.update_id)?.status ?? ""}`,
+            }))} />
+        </div>
+      </>}
+    </section></QuotationProvider>;
 
-      {hasAccess(actor,"review") && <nav className="job-views" aria-label="ข้อมูลใบงาน">
-        <Link href={`/admin?job=${id}`} aria-current={!customerReview ? "page" : undefined}>บันทึกภายใน</Link>
-        <Link href={`/admin?job=${id}&view=review`} aria-current={customerReview ? "page" : undefined}>ข้อมูลสำหรับลูกค้า</Link>
-      </nav>}
-
-      {!customerReview && job.status === waitingStatus(billingStage) && canSet(actor, invoicedStatus) &&
-        <section className="surface form-card" id="billing">
+    // The default view (spec 6.4): what this person must do now, then folded references, with the timeline beside them.
+    const now = [
+      startNow,
+      finishNow,
+      preAnalysis && analysisForm,
+      !preAnalysis && decision && <QuotationPanel key="decision" job={id} actor={actor} findings={findings} decision={decision} />,
+      requestAllowed && partsPanel,
+      job.status === waitingStatus(billingStage) && canSet(actor, invoicedStatus) &&
+        <section key="billing" className="surface form-card" id="billing">
           <h2>{inspectionOnly ? "ออกบิลค่าตรวจเช็ค" : "ออกบิล"}</h2>
           {inspectionOnly && <p className="info-note">{inspectionOnly.note}</p>}
           {depositText && <p className="info-note">ลูกค้าชำระมัดจำค่าตรวจเช็คตอนรับเครื่องแล้ว {depositText} หักออกจากยอดบิล</p>}
           <InvoiceBilling job={id} latest={latest.id} customer={job.customer} quote={quotation.quote} inspectionFee={Boolean(inspectionOnly)}
             deposit={deposit?.amount_satang ?? null}
             fallback={<RepairForm key={latest.id} billing inspectionFee={Boolean(inspectionOnly)} actor={actor} job={id} latest={latest.id} status={job.status} />} />
-        </section>}
-      {!customerReview && <InvoiceDocument job={id} deposit={deposit?.amount_satang ?? null} />}
+        </section>,
+      current === workflow[partsStage] && canWork(actor, job.status) &&
+        <section key="parts-form" className="surface form-card">
+          <h2>จัดการอะไหล่</h2>
+          <RepairForm key={latest.id} lockStage actor={actor} job={id} latest={latest.id} status={job.status} />
+        </section>,
+      canReportExtraCost(actor, job.status, job.quotationStatus) && <ExtraCost key={`extra-${latest.id}`} job={id} latest={latest.id} />,
+      current === workflow[4] && hasAccess(actor,"updateJob") && canSet(actor, appointedStatus) &&
+        <NotifyStep key={`notify-${latest.id}`} job={id} latest={latest.id} status={job.status} appointment={appointment} canHandoff={hasAccess(actor,"handoff")}
+          returning={returning} summary={summary} intake={contactChannel ?? null}
+          contact={{name: quotation.quote.recipient || job.customer, phone: quotation.quote.phone, email: quotation.quote.email}} />,
+      current === workflow[5] && job.status !== deliveredStatus && hasAccess(actor,"updateJob") && canSet(actor, deliveredStatus) &&
+        <DeliverStep key={`deliver-${latest.id}`} job={id} latest={latest.id} status={job.status} appointment={appointment} canHandoff={hasAccess(actor,"handoff")} returning={returning} />,
+      /* After the invoice: finance records payment, then closes the job (the closing stage has its own wait). */
+      ((current === workflow[billingStage] && job.status !== waitingStatus(billingStage)) || (current === workflow[billingStage + 1] && job.status !== "ปิดงานแล้ว"))
+        && hasAccess(actor,"updateJob") && availableStatuses(actor, job.status).length > 0 &&
+        <section key="closing" className="surface form-card" id="closing">
+          <h2>{current === workflow[billingStage] ? "รับชำระเงิน" : "ปิดงาน"}</h2>
+          <p className="surface-lead">{current === workflow[billingStage]
+            ? "ตรวจยอดที่ลูกค้าชำระให้ครบตามใบแจ้งหนี้ แล้วบันทึกรับชำระ ระบบจะส่งใบงานไปขั้นปิดงาน"
+            : "ตรวจว่ารับชำระครบถ้วนแล้ว จึงบันทึกปิดงาน"}</p>
+          <RepairForm key={latest.id} lockStage actor={actor} job={id} latest={latest.id} status={job.status} />
+        </section>,
+    ].filter(Boolean);
 
-      {customerReview ? <div className="surface">
-        <CustomerReview key={`${id}-${revisions[0]?.id ?? 0}`} editable={actor.owner} job={id} source={latest.id}
-          internalStatus={job.status} revisions={actor.owner ? revisions : revisions.filter(r => r.state === "approved")} photos={photos.map((photo, i) => ({
-            id: photo.id, label: `รูปที่ ${i + 1} · ${entries.find(entry => entry.id === photo.update_id)?.status ?? ""}`,
-          }))} />
-      </div> : <div className="job-layout">
-        {preAnalysis ? beforeQuotation : decision ? <QuotationPanel job={id} actor={actor} findings={findings} decision={decision} />
-          : foldQuote("ใบเสนอราคา", <QuotationPanel job={id} actor={actor} findings={findings} decision={decision} />)}
+    return <QuotationProvider key={id} initial={quotation} defaultAuthor={canEditQuotation(actor) ? operatorName(actor) : ""}><section className="repair-work">
+      <PageHead title={`เลข Job ${jobNumber(job.id)}`} lead={job.status === waitingStatus(1)
+        ? "รับเครื่องแล้ว ส่งเข้าคิวช่างเทคนิคเพื่อตรวจอาการแล้ว" : "ติดตามความคืบหน้าและบันทึกสถานะงานซ่อม"} />
+      {header}
+      <div className="job-layout job-layout-b">
         <div className="job-main">
-          {current === workflow[partsStage] && canWork(actor, job.status) &&
-            <section className="surface form-card">
-              <h2>จัดการอะไหล่</h2>
-              <RepairForm key={latest.id} lockStage actor={actor} job={id} latest={latest.id} status={job.status} />
-            </section>}
-          {!customerReview && canReportExtraCost(actor, job.status, job.quotationStatus) && <ExtraCost key={latest.id} job={id} latest={latest.id} />}
-          {current === workflow[4] && hasAccess(actor,"updateJob") && canSet(actor, appointedStatus) &&
-            <NotifyStep key={latest.id} job={id} latest={latest.id} status={job.status} appointment={appointment} canHandoff={hasAccess(actor,"handoff")}
-              returning={returning} summary={summary} intake={contactChannel ?? null}
-              contact={{name: quotation.quote.recipient || job.customer, phone: quotation.quote.phone, email: quotation.quote.email}} />}
-          {current === workflow[5] && job.status !== deliveredStatus && hasAccess(actor,"updateJob") && canSet(actor, deliveredStatus) &&
-            <DeliverStep key={latest.id} job={id} latest={latest.id} status={job.status} appointment={appointment} canHandoff={hasAccess(actor,"handoff")} returning={returning} />}
-          {/* After the invoice: finance records payment, then closes the job (the closing stage has its own wait). */}
-          {!customerReview && ((current === workflow[billingStage] && job.status !== waitingStatus(billingStage)) || (current === workflow[billingStage + 1] && job.status !== "ปิดงานแล้ว"))
-            && hasAccess(actor,"updateJob") && availableStatuses(actor, job.status).length > 0 &&
-            <section className="surface form-card" id="closing">
-              <h2>{current === workflow[billingStage] ? "รับชำระเงิน" : "ปิดงาน"}</h2>
-              <p className="surface-lead">{current === workflow[billingStage]
-                ? "ตรวจยอดที่ลูกค้าชำระให้ครบตามใบแจ้งหนี้ แล้วบันทึกรับชำระ ระบบจะส่งใบงานไปขั้นปิดงาน"
-                : "ตรวจว่ารับชำระครบถ้วนแล้ว จึงบันทึกปิดงาน"}</p>
-              <RepairForm key={latest.id} lockStage actor={actor} job={id} latest={latest.id} status={job.status} />
-            </section>}
-          {waitingOn && <section className="surface form-card handover-card" id="handover">
+          {now.length > 0 ? <section className="now-panel" aria-labelledby="now-title">
+            <h2 id="now-title" className="now-title">ต้องทำตอนนี้</h2>
+            {now}
+          </section> : null}
+          {/* Who the hand-over is waiting for shows as before, also next to other actions. */}
+          {now.length > 0 && waitingOn && <section className="surface form-card handover-card" id="handover">
             <HandoverHead title={waitingOn.title} status={job.status} appointment={appointment} />
             <p className="handover-waiting">{waitingOn.lead}</p>
           </section>}
-          {hasAccess(actor,"history") && history}
+          {now.length === 0 && <section className="now-panel waiting" id="handover" aria-labelledby="now-title">
+            {waitingOn ? <HandoverHead title={waitingOn.title} status={job.status} appointment={appointment} />
+              : <h2 id="now-title" className="now-title">{waitingTitle({ closed, waitingOn, role: current.role })}</h2>}
+            {waitingOn && <p className="handover-waiting">{waitingOn.lead}</p>}
+          </section>}
+          <div className="job-refs">
+            {preAnalysis ? !analysisForm && foldQuote("ใบเสนอราคา", beforeQuotation) : !decision && foldQuote("ใบเสนอราคา", <QuotationPanel job={id} actor={actor} findings={findings} decision={decision} />)}
+            {!requestAllowed && partsPanel && <details className="surface quote-fold"><summary>อะไหล่ที่ขอเบิก <small>กดเพื่อดู</small></summary>{partsPanel}</details>}
+            <InvoiceDocument job={id} deposit={deposit?.amount_satang ?? null} />
+            <TrackingCard job={id} actor={actor} />
+            {(hasAccess(actor,"editIntake") || hasAccess(actor,"deleteJob")) && <IntakeEditor key={`intake-${job.id}`} job={job}
+              open={editIntake} editable={hasAccess(actor,"editIntake")} deletable={hasAccess(actor,"deleteJob")} note={first.note} reference={first.reference ?? ""} />}
+          </div>
         </div>
-
-      </div>}
-      </>}
+        {hasAccess(actor,"history") && <aside className="job-side">{history}</aside>}
+      </div>
     </section></QuotationProvider>;
   }
 
