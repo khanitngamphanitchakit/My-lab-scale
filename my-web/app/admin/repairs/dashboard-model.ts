@@ -29,10 +29,50 @@ export const timelinessLabels: Record<Timeliness, string> = { onTime: "ตรง
 export const stageIndex = (status: string) => Math.max(0, workflow.indexOf(stageOf(status) ?? workflow[0]));
 
 // When the job entered the stage it is in now: the first of its latest run of updates in that stage.
-function stageEntered(entries: HistoryEntry[], stage: number) {
+function stageEntered(entries: Pick<HistoryEntry, "status" | "created_at">[], stage: number) {
   let entered: string | undefined;
   for (let i = entries.length - 1; i >= 0 && stageIndex(entries[i].status) === stage; i--) entered = entries[i].created_at;
   return entered;
+}
+
+export type JobTiming = { stage: number; days: number; limit: number; state: Timeliness; overDays: number; daysLeft: number; left: number };
+
+/** How long each open job has been in its current stage, against that stage's day limit. Closed jobs are left out. */
+export function jobTimings(jobs: Pick<RepairJob, "id" | "status" | "updated">[], history: Pick<HistoryEntry, "job_id" | "status" | "created_at">[], now: number): Record<number, JobTiming> {
+  const historyOf = new Map<number, Pick<HistoryEntry, "job_id" | "status" | "created_at">[]>();
+  for (const entry of history) {
+    const list = historyOf.get(Number(entry.job_id)) ?? [];
+    list.push(entry);
+    historyOf.set(Number(entry.job_id), list);
+  }
+  const timings: Record<number, JobTiming> = {};
+  for (const job of jobs) {
+    if (job.status === closedStatus) continue;
+    const stage = stageIndex(job.status);
+    const limit = stageLimitDays[stage] ?? 30;
+    const entered = stageEntered(historyOf.get(job.id) ?? [], stage) ?? job.updated;
+    const left = new Date(entered).getTime() + limit * day - now;
+    const state: Timeliness = left < 0 ? "late" : left <= day ? "near" : "onTime";
+    const overDays = state === "late" ? Math.ceil(-left / day) : 0;
+    timings[job.id] = { stage, limit, state, left, overDays,
+      daysLeft: left > 0 ? Math.max(1, Math.ceil(left / day)) : 0,
+      days: state === "late" ? limit + overDays : Math.max(0, Math.floor((now - new Date(entered).getTime()) / day)) };
+  }
+  return timings;
+}
+
+/** The stage a status belongs to, numbered out of 8, e.g. "ซ่อมและควบคุมคุณภาพ (4/8)". */
+export function stageText(status: string) {
+  const index = stageIndex(status);
+  return `${workflow[index].title} (${index + 1}/${workflow.length})`;
+}
+
+/** The time a job has spent in its stage, in words (the colour dot is only decoration). */
+export function timingText(timing: JobTiming | undefined) {
+  if (!timing) return "ปิดงานแล้ว";
+  if (timing.state === "late") return `เกิน ${timing.overDays} วัน (${timing.days} จาก ${timing.limit} วัน)`;
+  if (timing.state === "near") return `เหลือ ${timing.daysLeft} วัน`;
+  return `${timing.days} จาก ${timing.limit} วัน`;
 }
 
 export type AttentionItem = { id: number; equipment: string; customer: string; stage: string; status: string;
@@ -59,21 +99,8 @@ export function buildDashboard(jobs: RepairJob[], data: DashboardData, range: Ra
   const inRange = (iso: string | null) => !!iso && dayKey(iso) >= start;
   const open = jobs.filter(job => job.status !== closedStatus);
 
-  const historyOf = new Map<number, HistoryEntry[]>();
-  for (const entry of data.history) {
-    const list = historyOf.get(Number(entry.job_id)) ?? [];
-    list.push(entry);
-    historyOf.set(Number(entry.job_id), list);
-  }
-
   // Timeliness against each stage's limit; near = due within a day.
-  const timing = new Map<number, { state: Timeliness; left: number; stage: number }>();
-  for (const job of open) {
-    const stage = stageIndex(job.status);
-    const entered = stageEntered(historyOf.get(job.id) ?? [], stage) ?? job.updated;
-    const left = new Date(entered).getTime() + (stageLimitDays[stage] ?? 30) * day - now;
-    timing.set(job.id, { state: left < 0 ? "late" : left <= day ? "near" : "onTime", left, stage });
-  }
+  const timing = new Map(Object.entries(jobTimings(open, data.history, now)).map(([id, t]) => [Number(id), t]));
   const counts = { onTime: 0, near: 0, late: 0 };
   for (const { state } of timing.values()) counts[state]++;
 
