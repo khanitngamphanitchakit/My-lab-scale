@@ -11,6 +11,7 @@ import { AccountsPanel } from "./accounts/panel";
 import { AdminShell } from "./shell";
 import { listJobs, readDashboard } from "./repairs/store";
 import { Dashboard } from "./repairs/dashboard";
+import { parseRange } from "./repairs/dashboard-model";
 import { ManagerOverview } from "./repairs/manager-overview";
 import { PartRequests, StockView, type StockTab } from "./stock/view";
 import { ReceivingView } from "./stock/receiving";

@@ -1,18 +1,17 @@
 import Link from "next/link";
-import { approvedStatus, cancelledStatus, jobNumber, stageLimitDays, stageOf, statusLabel, workflow } from "./model";
-import { awaitsQuotationResponse, hasAccess, matchesQueue, type Operator } from "./permissions";
-import { calculateQuote, money, type Quotation } from "./quotation";
-import type { DashboardData, HistoryEntry, RepairJob } from "./store";
+import type { ReactNode } from "react";
+import { buildDashboard, latestPerJob, ranges, type Range } from "./dashboard-model";
+import { jobNumber, statusLabel } from "./model";
+import { canOpenBillQueue, canOpenDeliverQueue, canOpenJob, hasAccess, type Operator } from "./permissions";
+import { money } from "./quotation";
+import type { DashboardData, RepairJob } from "./store";
 import "./workspace.css";
 import "./dashboard.css";
 
-const closedStatus = "ปิดงานแล้ว";
 const zone = "Asia/Bangkok";
-const monthKey = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit" }).format(new Date(iso));
-const dayKey = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(new Date(iso));
-const longDate = new Intl.DateTimeFormat("th-TH", { dateStyle: "long", timeZone: zone });
+const clock = new Intl.DateTimeFormat("th-TH", { dateStyle: "long", timeStyle: "short", timeZone: zone });
 const relative = new Intl.RelativeTimeFormat("th", { numeric: "auto" });
-const day = 24 * 60 * 60 * 1000;
+const count = new Intl.NumberFormat("th-TH");
 
 function ago(iso: string, now: number) {
   const minutes = Math.round((new Date(iso).getTime() - now) / 60000);
@@ -20,190 +19,180 @@ function ago(iso: string, now: number) {
   if (minutes > -24 * 60) return relative.format(Math.round(minutes / 60), "hour");
   return relative.format(Math.round(minutes / (24 * 60)), "day");
 }
+const baht = (satang: number) => money(satang).replace(/\.00$/, "");
 
-// Timeliness against each stage's limit. A validated three-color order; every slice also carries its name and count.
-const timeliness = [
-  { key: "onTime", label: "ตรงเวลา", color: "var(--success)" },
-  { key: "near", label: "ใกล้กำหนด (เหลือ 1 วัน)", color: "var(--warning)" },
-  { key: "late", label: "เกินกำหนด", color: "var(--danger)" },
-] as const;
-type Timeliness = (typeof timeliness)[number]["key"];
+// Status colors always travel with an icon and a word, never alone.
+const Late = () => <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-.75 3h1.5v4.25h-1.5Zm.75 7.25a.95.95 0 1 1 0-1.9.95.95 0 0 1 0 1.9Z" /></svg>;
+const Near = () => <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm.75 3v3.19l2.28 1.32-.75 1.3-3.03-1.75V4.5Z" /></svg>;
+const Arrow = () => <svg className="dash-go" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d="M6 3.5 10.5 8 6 12.5" /></svg>;
 
-const stageIndex = (status: string) => Math.max(0, workflow.indexOf(stageOf(status) ?? workflow[0]));
-
-// When the job entered the stage it is in now: the first of its latest run of updates in that stage.
-function stageEntered(entries: HistoryEntry[], stage: number) {
-  let entered: string | undefined;
-  for (let i = entries.length - 1; i >= 0 && stageIndex(entries[i].status) === stage; i--) entered = entries[i].created_at;
-  return entered;
+function Tile({ href, label, value, note, alert }: { href?: string; label: string; value: ReactNode; note: ReactNode; alert?: boolean }) {
+  const body = <><span>{label}</span><strong>{value}</strong><small>{note}</small>{href && <Arrow />}</>;
+  const className = `dash-kpi${alert ? " is-alert" : ""}`;
+  return href ? <Link className={className} href={href}>{body}</Link> : <div className={className}>{body}</div>;
 }
 
-function Donut({ parts, total }: { parts: { label: string; color: string; count: number }[]; total: number }) {
-  const radius = 42, circumference = 2 * Math.PI * radius, gap = parts.filter(p => p.count).length > 1 ? 1.2 : 0;
-  let offset = 0;
-  return <svg className="dash-donut" viewBox="0 0 100 100" role="img"
-    aria-label={parts.map(p => `${p.label} ${p.count} เครื่อง`).join(", ")}>
-    <circle cx="50" cy="50" r={radius} fill="none" stroke="var(--paper)" strokeWidth="13" />
-    {total > 0 && parts.map(part => {
-      if (!part.count) return null;
-      const length = (part.count / total) * circumference;
-      const slice = <circle key={part.label} cx="50" cy="50" r={radius} fill="none" stroke={part.color} strokeWidth="13"
-        strokeDasharray={`${Math.max(length - gap, 0.01)} ${circumference}`} strokeDashoffset={-offset} transform="rotate(-90 50 50)">
-        <title>{`${part.label}: ${part.count} เครื่อง`}</title>
-      </circle>;
-      offset += length;
-      return slice;
+function Trend({ rows }: { rows: { month: string; label: string; received: number; closed: number }[] }) {
+  const width = 560, height = 230, left = 34, right = 8, plotTop = 18, bottom = 30;
+  const peak = Math.max(1, ...rows.flatMap(row => [row.received, row.closed]));
+  const step = peak <= 5 ? 1 : peak <= 10 ? 2 : peak <= 25 ? 5 : Math.ceil(peak / 50) * 10;
+  const top = Math.ceil(peak / step) * step;
+  const ticks = Array.from({ length: top / step + 1 }, (_, i) => i * step);
+  const plot = height - plotTop - bottom, slot = (width - left - right) / rows.length, bar = Math.min(22, slot / 3);
+  const y = (value: number) => plotTop + plot - (value / top) * plot;
+  const last = rows.length - 1;
+  // Bars grow from the baseline with a 4px rounded data end.
+  const shape = (x: number, value: number) => {
+    const h = Math.max(0, (value / top) * plot), r = Math.min(4, h, bar / 2), base = plotTop + plot;
+    return h === 0 ? "" : `M${x},${base}V${base - h + r}Q${x},${base - h} ${x + r},${base - h}H${x + bar - r}Q${x + bar},${base - h} ${x + bar},${base - h + r}V${base}Z`;
+  };
+  return <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={rows.map(row => `${row.label}: รับเข้า ${row.received} ปิดงาน ${row.closed}`).join(", ")}>
+    {ticks.map(tick => <g key={tick}>
+      <line x1={left} x2={width - right} y1={y(tick)} y2={y(tick)} className={tick ? "dash-grid-line" : "dash-axis"} />
+      <text x={left - 8} y={y(tick) + 4} textAnchor="end">{tick}</text>
+    </g>)}
+    {rows.map((row, i) => {
+      const x = left + slot * i + (slot - bar * 2 - 2) / 2;
+      return <g key={row.month} className="dash-trend-month">
+        <title>{`${row.label}: รับเข้า ${row.received} · ปิดงาน ${row.closed}`}</title>
+        <rect x={left + slot * i} y={plotTop} width={slot} height={plot} fill="transparent" />
+        <path d={shape(x, row.received)} fill="#257de0" />
+        <path d={shape(x + bar + 2, row.closed)} fill="#f47230" />
+        {i === last && <>
+          <text className="dash-value" x={x + bar / 2} y={y(row.received) - 5} textAnchor="middle">{row.received}</text>
+          <text className="dash-value" x={x + bar * 1.5 + 2} y={y(row.closed) - 5} textAnchor="middle">{row.closed}</text>
+        </>}
+        <text x={left + slot * i + slot / 2} y={height - 9} textAnchor="middle">{row.label}</text>
+      </g>;
     })}
   </svg>;
 }
 
-function Goal({ title, remaining, done, unit, doneLabel }: { title: string; remaining: number; done: number; unit: string; doneLabel: string }) {
-  const total = remaining + done;
-  return <div className="dash-goal">
-    <span>{title}</span>
-    <strong>{total ? `เหลือ ${remaining} ${unit}` : "ไม่มีงานวันนี้"}</strong>
-    <span className="dash-goal-meter" role="img" aria-label={`${doneLabel} ${done} จาก ${total}`}>
-      <span style={{ width: total ? `${(done / total) * 100}%` : "0%" }} />
-    </span>
-    <small>{doneLabel} {done} จาก {total}</small>
-  </div>;
-}
-
-export function Dashboard({ actor, jobs, data }: { actor: Operator; jobs: RepairJob[]; data: DashboardData }) {
+export function Dashboard({ actor, jobs, data, range }: { actor: Operator; jobs: RepairJob[]; data: DashboardData; range: Range }) {
+  const view = buildDashboard(jobs, data, range);
   const { now } = data;
-  const thisMonth = monthKey(new Date(now).toISOString());
-  const today = dayKey(new Date(now).toISOString());
-  const open = jobs.filter(job => job.status !== closedStatus);
-  const closed = jobs.length - open.length;
-
-  const perStage = workflow.slice(0, -1).map((stage, index) => ({ stage, count: open.filter(job => stageIndex(job.status) === index).length }));
-  const widest = Math.max(1, ...perStage.map(row => row.count));
-
-  const historyOf = new Map<number, HistoryEntry[]>();
-  for (const entry of data.history) {
-    const list = historyOf.get(Number(entry.job_id)) ?? [];
-    list.push(entry);
-    historyOf.set(Number(entry.job_id), list);
-  }
-  const statusOf = new Map<number, Timeliness>();
-  for (const job of open) {
-    const stage = stageIndex(job.status);
-    const entered = stageEntered(historyOf.get(job.id) ?? [], stage) ?? job.updated;
-    const left = new Date(entered).getTime() + (stageLimitDays[stage] ?? 30) * day - now;
-    statusOf.set(job.id, left < 0 ? "late" : left <= day ? "near" : "onTime");
-  }
-  const parts = timeliness.map(t => ({ ...t, count: open.filter(job => statusOf.get(job.id) === t.key).length }));
-  const onTime = parts[0].count;
-
-  // Today's goals: what got done today plus what is still waiting for that step.
-  const doneToday = (statuses: string[]) => new Set(data.history
-    .filter(entry => statuses.includes(entry.status) && dayKey(entry.created_at) === today).map(entry => Number(entry.job_id))).size;
-  const waitingFor = (statuses: string[]) => open.filter(job => statuses.includes(job.status)).length;
-  const goals = [
-    { title: "นัดส่งมอบวันนี้", unit: "เครื่อง", doneLabel: "ส่งแล้ว",
-      done: doneToday(["ส่งมอบแล้ว"]), remaining: open.filter(job => stageIndex(job.status) === 5 && job.status !== "ส่งมอบแล้ว").length },
-    { title: "ตรวจเช็กเครื่องใหม่", unit: "เครื่อง", doneLabel: "เสร็จ",
-      done: doneToday(["รออนุมัติราคา", "ประเมินเสร็จ ไม่มีค่าใช้จ่าย", "วิเคราะห์อาการแล้ว"]),
-      remaining: waitingFor(["รอเริ่มขั้นตอน ประเมินราคา", "กำลังตรวจอาการ"]) },
-    { title: "QC วันนี้", unit: "เครื่อง", doneLabel: "ผ่าน", done: doneToday(["ผ่าน QC"]), remaining: waitingFor(["ทดสอบหลังซ่อม"]) },
-    { title: "รับชำระเงิน", unit: "บิล", doneLabel: "รับแล้ว", done: doneToday(["รับชำระแล้ว"]), remaining: waitingFor(["ออกใบแจ้งหนี้แล้ว", "รอชำระเงิน"]) },
-  ];
-
-  const totals = new Map<number, number>();
-  for (const { job_id, contents } of data.quotes) {
-    try {
-      const total = calculateQuote(JSON.parse(contents) as Quotation)?.total;
-      if (total) totals.set(Number(job_id), total);
-    } catch { /* A quotation that cannot be read is left out of the sums. */ }
-  }
-  const decidedThisMonth = (status: string) => data.dates.filter(row => row.decision === status && row.decided && monthKey(row.decided) === thisMonth);
-  const accepted = decidedThisMonth(approvedStatus);
-  const declined = decidedThisMonth(cancelledStatus);
-  const acceptedSum = accepted.reduce((sum, row) => sum + (totals.get(Number(row.job_id)) ?? 0), 0);
-  const waiting = open.filter(job => awaitsQuotationResponse(job.status));
-  const waitingSum = waiting.reduce((sum, job) => sum + (totals.get(job.id) ?? 0), 0);
-  const mine = hasAccess(actor, "mine") ? open.filter(job => matchesQueue(actor, job.status, "mine")).length : null;
-  const stale = [...open].sort((a, b) => a.updated.localeCompare(b.updated)).slice(0, 4);
-  const canList = hasAccess(actor, "all");
+  const period = ranges[range];
+  const statusOf = new Map(jobs.map(job => [job.id, job.status]));
+  const jobLink = (id: number) => { const status = statusOf.get(id); return status && canOpenJob(actor, status) ? `/admin?job=${id}` : undefined; };
+  const recent = latestPerJob(data.recent, 6);
+  const widest = Math.max(1, ...view.pipeline.map(row => row.onTime + row.near + row.late));
+  const { money: cash } = view;
+  const late = view.attention.filter(item => item.state === "late").length;
+  const decided = cash.accepted.count + cash.declined;
 
   return <section className="repair-work dashboard">
-    <header className="page-head">
-      <div><h1>แดชบอร์ด</h1><p>ภาพรวมงานซ่อม ณ วันที่ {longDate.format(now)}</p></div>
-      <div className="page-actions">
-        {mine !== null && <Link className="ghost-button" href="/admin?queue=mine">งานที่รอฝ่ายคุณ <span className="count-pill">{mine}</span></Link>}
-        {canList && <Link className="ghost-button" href="/admin?queue=all">ดูใบงานทั้งหมด</Link>}
-      </div>
+    <header className="dash-head">
+      <div><h1>แดชบอร์ด</h1><p>อัปเดตล่าสุด {clock.format(now)} น.</p></div>
+      <nav className="dash-range" aria-label="ช่วงเวลา">
+        {(Object.keys(ranges) as Range[]).map(key => <Link key={key} href={`/admin?view=dashboard&range=${key}`} aria-current={key === range ? "page" : undefined}>{ranges[key]}</Link>)}
+      </nav>
     </header>
 
-    <section className="surface dash-today" aria-labelledby="dash-today-title">
-      <div className="dash-today-status">
-        <h2 id="dash-today-title">สถานะงานวันนี้</h2>
-        <p className="dash-sub">เทียบกับเกณฑ์งานค้างของแต่ละขั้น</p>
-        <div className="dash-donut-row">
-          <Donut parts={parts} total={open.length} />
-          <div className="dash-donut-figure">
-            <strong>{onTime}</strong>
-            <span>เครื่องตรงเวลา</span>
-            <small>จาก {open.length} เครื่องที่เปิดอยู่</small>
-          </div>
-        </div>
-        <ul className="dash-legend">{parts.map(part => <li key={part.key}>
-          <i style={{ background: part.color }} aria-hidden="true" />{part.label}<b>{part.count}</b>
-        </li>)}</ul>
-      </div>
-      <div className="dash-today-goals">
-        <h3>เป้าวันนี้</h3>
-        <div className="dash-goals">{goals.map(goal => <Goal key={goal.title} {...goal} />)}</div>
-      </div>
-    </section>
+    <div className="dash-kpis">
+      <Tile href={hasAccess(actor, "all") ? "/admin?queue=all" : undefined} label="งานเปิดอยู่" value={count.format(view.open)}
+        note={<>รับเข้า{period} <b>+{view.receivedInRange}</b> · ปิดไป <b>{view.closedInRange}</b></>} />
+      <Tile href={view.attention.length ? "#attention" : undefined} label="เกินกำหนด" value={count.format(view.counts.late)} alert={view.counts.late > 0}
+        note={<>ใกล้กำหนดอีก <b>{view.counts.near}</b> งาน</>} />
+      <Tile href={canOpenDeliverQueue(actor) ? "/admin?queue=deliver" : undefined} label="นัดส่งมอบวันนี้" value={count.format(view.deliveries.remaining + view.deliveries.done)}
+        note={<>ส่งแล้ว <b>{view.deliveries.done}</b> จาก {view.deliveries.remaining + view.deliveries.done}</>} />
+      <Tile href={hasAccess(actor, "billing") ? "/admin?queue=billing" : undefined} label="รอลูกค้าตอบใบเสนอราคา" value={count.format(view.quotesWaiting.count)}
+        note={<>มูลค่า <b>{baht(view.quotesWaiting.satang)}</b> บาท</>} />
+      <Tile href={canOpenBillQueue(actor) ? "/admin?queue=bill" : undefined} label="รอรับชำระ" value={count.format(view.awaitingPayment.count)}
+        note={<>ยอด <b>{baht(view.awaitingPayment.satang)}</b> บาท</>} />
+    </div>
 
-    <div className="dash-grid">
-      <section className="surface dash-stages" aria-labelledby="dash-stages-title">
-        <div className="dash-total"><h2 id="dash-stages-title">งานเปิดอยู่</h2><strong>{open.length}</strong></div>
-        <ol>{perStage.map(({ stage, count }, index) => <li key={stage.title} title={`${stage.title}: ${count} งาน · เกณฑ์ ${stageLimitDays[index]} วัน`}>
-          <span className="dash-stage-name"><small>{index + 1}</small>{stage.title}</span>
-          <span className="dash-stage-count">{count}</span>
-          <span className="dash-meter" aria-hidden="true"><span style={{ width: `${(count / widest) * 100}%` }} /></span>
-        </li>)}</ol>
-        <div className="dash-total dash-closed"><span>ปิดงานแล้วทั้งหมด</span><strong>{closed}</strong></div>
+    <div className="dash-pair">
+      <section className="surface dash-card dash-attention" id="attention" aria-labelledby="dash-attention-title">
+        <div className="dash-card-head"><h2 id="dash-attention-title">ต้องจัดการ</h2>{hasAccess(actor, "all") && <Link href="/admin?queue=all">ดูใบงานทั้งหมด</Link>}</div>
+        {view.attention.length ? <>
+          <div className="dash-filter" role="radiogroup" aria-label="กรองรายการ">
+            <input type="radio" name="dash-filter" id="dash-f-all" defaultChecked /><label htmlFor="dash-f-all">ทั้งหมด {view.attention.length}</label>
+            <input type="radio" name="dash-filter" id="dash-f-late" /><label htmlFor="dash-f-late">เกินกำหนด {late}</label>
+            <input type="radio" name="dash-filter" id="dash-f-near" /><label htmlFor="dash-f-near">ใกล้กำหนด {view.attention.length - late}</label>
+          </div>
+          <ul className="dash-list">{view.attention.map(item => {
+            const href = jobLink(item.id);
+            const body = <>
+              <span className="dash-job">{jobNumber(item.id)}</span>
+              <span className="dash-what"><strong>{item.equipment}</strong><small>{item.customer} · {item.stage}</small></span>
+              <span className="dash-side">
+                {item.state === "late"
+                  ? <span className="dash-chip is-late"><Late />เกิน {item.overdueDays} วัน</span>
+                  : <span className="dash-chip is-near"><Near />{item.hoursLeft <= 24 ? `เหลือ ${item.hoursLeft} ชม.` : "เหลือ 1 วัน"}</span>}
+                <small>{item.idleDays ? `ค้าง ${item.idleDays} วัน` : "อัปเดตวันนี้"}</small>
+              </span>
+            </>;
+            return <li key={item.id} data-state={item.state}>{href ? <Link href={href}>{body}</Link> : <div>{body}</div>}</li>;
+          })}</ul>
+        </> : <p className="dash-empty">ไม่มีงานเกินหรือใกล้กำหนด</p>}
       </section>
 
-      <div className="dash-main">
-        <div className="dash-row">
-          <section className="surface dash-activity" aria-labelledby="dash-activity-title">
-            <div className="dash-card-head"><h2 id="dash-activity-title">ความเคลื่อนไหวล่าสุด</h2></div>
-            {data.recent.length ? <ul>{data.recent.map(item => <li key={item.id}>
-              <Link href={`/admin?job=${item.job_id}`}>
-                <span><strong>{item.equipment}</strong><small>{jobNumber(item.job_id)} · {item.customer}</small></span>
-                <span className="dash-activity-meta"><em>{statusLabel(item.status)}</em><small>{item.username ?? "ระบบ"} · {ago(item.created_at, now)}</small></span>
-              </Link>
-            </li>)}</ul> : <p className="dash-empty">ยังไม่มีการบันทึก</p>}
-          </section>
-
-          <section className="surface dash-stale" aria-labelledby="dash-stale-title">
-            <div className="dash-card-head"><h2 id="dash-stale-title">งานที่ไม่ได้อัปเดตนานที่สุด</h2></div>
-            {stale.length ? <div className="dash-stale-grid">{stale.map(job => {
-              const idle = Math.max(0, Math.floor((now - new Date(job.updated).getTime()) / day));
-              const state = timeliness.find(t => t.key === statusOf.get(job.id)) ?? timeliness[0];
-              return <Link key={job.id} href={`/admin?job=${job.id}`} className="dash-stale-card">
-                <span className="dash-stale-top" title={state.label}><i style={{ background: state.color }} aria-hidden="true" />{idle === 0 ? "อัปเดตวันนี้" : `ค้าง ${idle} วัน`}</span>
-                <strong>{job.equipment}</strong>
-                <small>{jobNumber(job.id)} · {statusLabel(job.status)}</small>
-              </Link>;
-            })}</div> : <p className="dash-empty">ไม่มีงานที่เปิดอยู่</p>}
-            {canList && <Link className="dash-more" href="/admin?queue=all">ดูใบงานทั้งหมด</Link>}
-          </section>
+      <section className="surface dash-card dash-money" aria-labelledby="dash-money-title">
+        <div className="dash-card-head"><h2 id="dash-money-title">เงิน · {period}</h2></div>
+        <div>
+          <span className="dash-label">ลูกค้ายืนยันใบเสนอราคา</span>
+          <p className="dash-big">{baht(cash.accepted.satang)} <small>บาท · {cash.accepted.count} ใบ</small></p>
         </div>
-
-        <section className="surface dash-quotes" aria-labelledby="dash-quotes-title">
-          <div className="dash-card-head"><h2 id="dash-quotes-title">ใบเสนอราคา · เดือนนี้</h2></div>
-          <dl>
-            <div><dt>ลูกค้ายืนยันแล้ว</dt><dd>{money(acceptedSum)} <small>บาท</small></dd><dd className="dash-note">{accepted.length} ใบ</dd></div>
-            <div><dt>รอลูกค้าตอบ</dt><dd>{money(waitingSum)} <small>บาท</small></dd><dd className="dash-note">{waiting.length} ใบ</dd></div>
-            <div><dt>ลูกค้ายกเลิก</dt><dd>{declined.length} <small>ใบ</small></dd><dd className="dash-note">คิดเฉพาะค่าตรวจเช็ค</dd></div>
-          </dl>
-        </section>
-      </div>
+        <dl>
+          <div><dt>รับชำระแล้ว</dt><dd>{baht(cash.paid.satang)} <small>บาท · {cash.paid.count} งาน</small></dd></div>
+          <div><dt>รอรับชำระ</dt><dd>{baht(view.awaitingPayment.satang)} <small>บาท · {view.awaitingPayment.count} งาน</small></dd></div>
+          <div><dt>รอลูกค้าตอบ</dt><dd>{baht(view.quotesWaiting.satang)} <small>บาท · {view.quotesWaiting.count} ใบ</small></dd></div>
+          <div><dt>เวลาซ่อมเฉลี่ย</dt><dd>{cash.averageDays ?? "–"} <small>{cash.averageDays === null ? `ยังไม่มีงานปิด${period}` : "วัน (รับเข้าถึงปิดงาน)"}</small></dd></div>
+        </dl>
+        <div className="dash-rate">
+          <span className="dash-label">อัตราลูกค้ายืนยันใบเสนอราคา {cash.acceptance === null ? "" : <b>{cash.acceptance}%</b>}</span>
+          {decided ? <>
+            <div className="dash-rate-bar" role="img" aria-label={`ยืนยัน ${cash.accepted.count} ใบ ยกเลิก ${cash.declined} ใบ`}>
+              {cash.accepted.count > 0 && <i style={{ flexGrow: cash.accepted.count, background: "#257de0" }} title={`ยืนยัน ${cash.accepted.count} ใบ`} />}
+              {cash.declined > 0 && <i style={{ flexGrow: cash.declined, background: "#f47230" }} title={`ยกเลิก ${cash.declined} ใบ`} />}
+            </div>
+            <div className="dash-legend"><span><i style={{ background: "#257de0" }} />ยืนยัน {cash.accepted.count}</span><span><i style={{ background: "#f47230" }} />ยกเลิก {cash.declined}</span></div>
+          </> : <small className="dash-empty">ยังไม่มีลูกค้าตอบ{period}</small>}
+        </div>
+        <p className="dash-footnote">ยอดเงินใช้ยอดใบแจ้งหนี้ ถ้ายังไม่ออกใช้ยอดใบเสนอราคา</p>
+      </section>
     </div>
+
+    <div className="dash-pair">
+      <section className="surface dash-card" aria-labelledby="dash-pipe-title">
+        <div className="dash-card-head"><h2 id="dash-pipe-title">งานเปิดแยกตามขั้นตอน</h2></div>
+        <ol className="dash-pipe">{view.pipeline.map((row, index) => {
+          const total = row.onTime + row.near + row.late;
+          return <li key={row.title} title={`${row.title}: ตรงเวลา ${row.onTime} · ใกล้กำหนด ${row.near} · เกินกำหนด ${row.late}`}>
+            <span className="dash-pipe-name">{index + 1}. {row.title}<small>เกณฑ์ {row.limit} วัน</small></span>
+            <span className="dash-bar" style={{ width: `${(total / widest) * 100}%` }} aria-hidden="true">
+              {row.onTime > 0 && <i style={{ flexGrow: row.onTime, background: "#0aac23" }} />}
+              {row.near > 0 && <i style={{ flexGrow: row.near, background: "#fbb315" }} />}
+              {row.late > 0 && <i style={{ flexGrow: row.late, background: "#dc3c3d" }} />}
+            </span>
+            <b>{total}</b>
+          </li>;
+        })}</ol>
+        <div className="dash-legend">
+          <span><i style={{ background: "#0aac23" }} />ตรงเวลา {view.counts.onTime}</span>
+          <span><i style={{ background: "#fbb315" }} />ใกล้กำหนด {view.counts.near}</span>
+          <span><i style={{ background: "#dc3c3d" }} />เกินกำหนด {view.counts.late}</span>
+          <span>ปิดงานแล้วทั้งหมด {view.closed}</span>
+        </div>
+      </section>
+
+      <section className="surface dash-card dash-trend" aria-labelledby="dash-trend-title">
+        <div className="dash-card-head"><h2 id="dash-trend-title">รับเข้า เทียบ ปิดงาน · 6 เดือน</h2></div>
+        <Trend rows={view.trend} />
+        <div className="dash-legend"><span><i style={{ background: "#257de0" }} />รับเข้า</span><span><i style={{ background: "#f47230" }} />ปิดงาน</span></div>
+      </section>
+    </div>
+
+    <section className="surface dash-card" aria-labelledby="dash-activity-title">
+      <div className="dash-card-head"><h2 id="dash-activity-title">ความเคลื่อนไหวล่าสุด</h2></div>
+      {recent.length ? <ul className="dash-list dash-activity">{recent.map(item => {
+        const href = jobLink(Number(item.job_id));
+        const body = <>
+          <span className="dash-what"><strong>{item.equipment}</strong><small>{jobNumber(item.job_id)} · {item.customer}</small></span>
+          <span className="dash-side"><span className="dash-chip">{statusLabel(item.status)}</span><small>{item.username ?? "ระบบ"} · {ago(item.created_at, now)}</small></span>
+        </>;
+        return <li key={item.id}>{href ? <Link href={href}>{body}</Link> : <div>{body}</div>}</li>;
+      })}</ul> : <p className="dash-empty">ยังไม่มีการบันทึก</p>}
+    </section>
   </section>;
 }
