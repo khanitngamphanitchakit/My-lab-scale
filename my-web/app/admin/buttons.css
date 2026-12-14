@@ -1,52 +1,8 @@
-/* Raised buttons: every action button sits slightly above the page,
-   lifts a little on hover and presses down when clicked. */
-.admin-page :is(.button, .ghost-button, .file-button, .row-menu-button) {
-  box-shadow: 0 1px 2px rgb(21 41 65 / .12), 0 2px 6px rgb(21 41 65 / .08);
-  transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease, border-color .12s ease;
-}
-.admin-page .button { box-shadow: 0 1px 2px rgb(21 41 65 / .25), 0 4px 10px rgb(29 55 91 / .22); }
-.admin-page :is(.button, .ghost-button, .file-button, .row-menu-button):hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgb(21 41 65 / .14), 0 6px 14px rgb(21 41 65 / .12);
-}
-.admin-page .button:hover:not(:disabled) { box-shadow: 0 2px 4px rgb(21 41 65 / .28), 0 8px 18px rgb(29 55 91 / .28); }
-.admin-page :is(.button, .ghost-button, .file-button, .row-menu-button):active:not(:disabled) {
-  transform: translateY(1px);
-  box-shadow: 0 1px 1px rgb(21 41 65 / .18);
-}
-.admin-page :is(.button, .ghost-button, .file-button, .row-menu-button):disabled { box-shadow: none; transform: none; }
-@media (prefers-reduced-motion: reduce) {
-  .admin-page :is(.button, .ghost-button, .file-button, .row-menu-button) { transition: none; }
-  .admin-page :is(.button, .ghost-button, .file-button, .row-menu-button):is(:hover, :active) { transform: none; }
-}
-.admin-page .stock-filters button { box-shadow: 0 1px 2px rgb(21 41 65 / .12), 0 2px 6px rgb(21 41 65 / .08); transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease; }
-.admin-page .stock-filters button:hover { transform: translateY(-1px); box-shadow: 0 2px 4px rgb(21 41 65 / .14), 0 6px 14px rgb(21 41 65 / .12); }
-.admin-page .stock-filters button:active { transform: translateY(1px); box-shadow: 0 1px 1px rgb(21 41 65 / .18); }
-
-/* Sidebar shortcut buttons: all one blue,
-   raised with a solid darker edge underneath that sinks when pressed. */
-.admin-page .shell-side .shell-create:is(.create-intake, .create-analysis, .create-quotation, .create-parts, .create-notify, .create-deliver, .create-bill, .create-stock, .create-orders, .create-receiving) {
-  --tone: #2f6fb5; --tone-hover: #387cc6; --tone-edge: #1f4d80; /* blue */
-  border: 1px solid rgb(255 255 255 / .14); background: var(--tone); color: #fff; font-weight: 700;
-  box-shadow: 0 3px 0 var(--tone-edge), 0 5px 12px rgb(0 0 0 / .28);
-  transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease;
-}
-.admin-page .shell-side .shell-create:is(.create-intake, .create-analysis, .create-quotation, .create-parts, .create-notify, .create-deliver, .create-bill, .create-stock, .create-orders, .create-receiving):hover {
-  background: var(--tone-hover); transform: translateY(-1px);
-  box-shadow: 0 4px 0 var(--tone-edge), 0 8px 16px rgb(0 0 0 / .32);
-}
-.admin-page .shell-side .shell-create:is(.create-intake, .create-analysis, .create-quotation, .create-parts, .create-notify, .create-deliver, .create-bill, .create-stock, .create-orders, .create-receiving):active {
-  transform: translateY(3px); box-shadow: 0 0 0 var(--tone-edge), 0 1px 3px rgb(0 0 0 / .3);
-}
-/* The page you are on keeps its colour and gets a white ring. */
-.admin-page .shell-side .shell-create:is(.create-intake, .create-analysis, .create-quotation, .create-parts, .create-notify, .create-deliver, .create-bill, .create-stock, .create-orders, .create-receiving)[aria-current=page],
-.admin-page .admin-shell:has(.intake-create) .shell-create.create-intake {
-  background: var(--tone); color: #fff;
-  box-shadow: 0 3px 0 var(--tone-edge), 0 0 0 2px #fff, 0 5px 14px rgb(0 0 0 / .3);
-}
-@media (prefers-reduced-motion: reduce) {
-  .admin-page .shell-side .shell-create:is(.create-intake, .create-analysis, .create-quotation, .create-parts, .create-notify, .create-deliver, .create-bill, .create-stock, .create-orders, .create-receiving):is(:hover, :active) { transform: none; }
-}
+/* Flat buttons (redesign spec 5.2): no shadows and no lift or press movement.
+   Primary = solid ink, secondary = rule border on white, danger = late text. */
+.admin-page .ghost-button { background: white; border: 1px solid var(--rule); border-radius: 6px; color: var(--ink); }
+.admin-page .ghost-button:hover:not(:disabled) { background: var(--paper); border-color: var(--brand-line); }
+.admin-page .ghost-button:active:not(:disabled) { background: var(--brand-soft); }
 
 /* "⋮" row menu (row-menu.tsx): a native popover placed under its button. */
 .ghost-button.row-menu-button { display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none; padding: 0; }
