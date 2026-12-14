@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { queueTabs, shellMenu } from "@/app/admin/shell-links";
-import { canOpenJob, canSet, inMyQueue, type Operator } from "@/app/admin/repairs/permissions";
+import { canOpenJob, canSet, hasAccess, inMyQueue, type Operator } from "@/app/admin/repairs/permissions";
 import { approvedStatus } from "@/app/admin/repairs/model";
 import { team } from "./helpers";
 
@@ -24,7 +24,7 @@ describe("pages per department follow the stage table", () => {
     expect(sees(people.cs)).toEqual(["รับเครื่องใหม่", "หน้าที่ของฉัน", "จัดการใบงานทั้งหมด", "ปิดแล้ว", "แดชบอร์ด", "บัญชีของฉัน"]);
   });
   it("technician works from หน้าที่ของฉัน only: no analysis, parts or quotation-answer tabs", () => {
-    expect(sees(people.tech)).toEqual(["หน้าที่ของฉัน", "งานทั้งหมด", "ปิดแล้ว", "บัญชีของฉัน"]);
+    expect(sees(people.tech)).toEqual(["หน้าที่ของฉัน", "จัดการใบงานทั้งหมด", "ปิดแล้ว", "บัญชีของฉัน"]);
   });
   it("a job ready for a part request is in the technician's own queue, and counted there", () => {
     const ready = { status: "รอเริ่มขั้นตอน จัดการอะไหล่", quotationStatus: approvedStatus };
@@ -35,17 +35,24 @@ describe("pages per department follow the stage table", () => {
     expect(inMyQueue(people.sales, ready.status, ready.quotationStatus)).toBe(false);
   });
   it("sales: quotation and its answers only", () => {
-    expect(sees(people.sales)).toEqual(["หน้าที่ของฉัน", "งานทั้งหมด", "ปิดแล้ว", "บัญชีของฉัน"]);
+    expect(sees(people.sales)).toEqual(["หน้าที่ของฉัน", "จัดการใบงานทั้งหมด", "ปิดแล้ว", "บัญชีของฉัน"]);
   });
   it("purchasing: parts, stock, orders, receiving", () => {
-    expect(sees(people.buyer)).toEqual(["หน้าที่ของฉัน", "ใบงานรอเบิกอะไหล่", "งานทั้งหมด", "ปิดแล้ว", "สต็อกอะไหล่", "สั่งซื้ออะไหล่", "อะไหล่ที่รอรับ", "แดชบอร์ด", "บัญชีของฉัน"]);
+    expect(sees(people.buyer)).toEqual(["หน้าที่ของฉัน", "ใบงานรอเบิกอะไหล่", "จัดการใบงานทั้งหมด", "ปิดแล้ว", "สต็อกอะไหล่", "สั่งซื้ออะไหล่", "อะไหล่ที่รอรับ", "แดชบอร์ด", "บัญชีของฉัน"]);
   });
   it("delivery: deliver and hand-over", () => {
-    expect(sees(people.delivery)).toEqual(["หน้าที่ของฉัน", "งานทั้งหมด", "ปิดแล้ว", "บัญชีของฉัน"]);
+    expect(sees(people.delivery)).toEqual(["หน้าที่ของฉัน", "จัดการใบงานทั้งหมด", "ปิดแล้ว", "บัญชีของฉัน"]);
   });
   it("finance: billing and closing; no quotation answers", () => {
-    expect(sees(people.finance)).toEqual(["หน้าที่ของฉัน", "งานทั้งหมด", "ปิดแล้ว", "แดชบอร์ด", "บัญชีของฉัน"]);
+    expect(sees(people.finance)).toEqual(["หน้าที่ของฉัน", "จัดการใบงานทั้งหมด", "ปิดแล้ว", "แดชบอร์ด", "บัญชีของฉัน"]);
   });
+  it("every department edits and deletes intake from the ⋮ menu (owner's call 2026-12-14)", () => {
+    for (const actor of Object.values(people)) {
+      expect(hasAccess(actor, "editIntake"), actor.username).toBe(true);
+      expect(hasAccess(actor, "deleteJob"), actor.username).toBe(true);
+    }
+  });
+
   it("only customer service opens a new job", () => {
     expect(canSet(people.cs, "รับเครื่องแล้ว")).toBe(true);
     expect(canSet(people.tech, "รับเครื่องแล้ว")).toBe(false);
