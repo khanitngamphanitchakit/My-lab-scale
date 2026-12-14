@@ -363,6 +363,9 @@ div.handover-form { display: grid; gap: .8rem; }
 .quote-fold > .surface { border: 0; box-shadow: none; margin: 0; }
 .quote-fold > .quote-panel > .surface-head { display: none; }
 
+/* The customer column keeps room for a name and breaks between words, not inside them. */
+.queue-table .q-customer { min-width: 9rem; overflow-wrap: break-word; }
+
 /* Phones: each job becomes a card (job and date on top, customer, status, then actions) instead of a squeezed table. */
 @media (max-width: 640px) {
   .queue-table { overflow: visible; }
