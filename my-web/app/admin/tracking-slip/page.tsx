@@ -7,7 +7,7 @@ import { currentOperator } from "../session";
 import { readJob } from "../repairs/store";
 import { canOpenJob } from "../repairs/permissions";
 import { jobNumber } from "../repairs/model";
-import { readTrackingCode } from "../../track/tracking-store";
+import { safeTrackingCode } from "../../track/tracking-store";
 import { trackUrl } from "../../track/tracking";
 import { siteOrigin } from "../../track/origin";
 import { PrintOnLoad } from "./print-on-load";
@@ -22,7 +22,8 @@ async function Slip({ searchParams }: PageProps<"/admin/tracking-slip">) {
   const data = Number.isSafeInteger(id) && id > 0 ? await readJob(id) : null;
   if (!data || !canOpenJob(actor, data.job.status)) return <p className="tracking-slip-missing">ไม่พบใบงานนี้</p>;
   const origin = await siteOrigin();
-  const code = await readTrackingCode(id);
+  const code = await safeTrackingCode(id);
+  if (!code) return <p className="tracking-slip-missing">ระบบติดตามงานสำหรับลูกค้ายังไม่พร้อมใช้งาน กรุณาแจ้งผู้ดูแลระบบ</p>;
   const qr = await QRCode.toString(trackUrl(origin, id, code), { type: "svg", margin: 1, errorCorrectionLevel: "M" });
   return <article className="tracking-slip">
     <header>
