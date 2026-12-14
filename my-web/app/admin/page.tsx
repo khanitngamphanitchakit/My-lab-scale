@@ -103,9 +103,9 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
     listJobs(),
     dashboard || overview ? readDashboard() : null,
     showRequests ? countPendingRequests() : 0,
-    workPage ? readStageHistory() : [],
+    workPage ? readStageHistory() : null,
   ]);
-  const timings = workPage ? jobTimings(jobs, stageHistory, Date.now()) : {};
+  const timings = stageHistory ? jobTimings(jobs, stageHistory.history, stageHistory.now) : {};
   const requests = showRequests ? {
     count: pendingCount, only: requestsOnly,
     content: tab === "requests" || requestsOnly ? <PartRequests actor={actor} /> : undefined,

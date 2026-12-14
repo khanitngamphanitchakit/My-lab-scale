@@ -293,7 +293,7 @@ describe("stage history for timings", () => {
     const open = await intake(people.cs), closed = await intake(people.cs);
     const db = await repairDatabase();
     await db.execute({ sql: "INSERT INTO repair_updates (job_id,request_key,status,note) VALUES (?,?,?,?)", args: [closed, randomUUID(), "ปิดงานแล้ว", "ปิดงาน"] });
-    const ids = new Set((await readStageHistory()).map(row => Number(row.job_id)));
+    const ids = new Set((await readStageHistory()).history.map(row => Number(row.job_id)));
     expect(ids.has(open)).toBe(true);
     expect(ids.has(closed)).toBe(false);
   });
