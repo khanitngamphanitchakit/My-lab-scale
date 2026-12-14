@@ -53,21 +53,21 @@
 .po-signatures span { display: block; width: 100%; padding-bottom: .2em; border-bottom: 1px solid #111; }
 
 /* On screen: the paper sits in a scrollable preview card. */
-.po-preview { min-width: 0; overflow: auto; padding: 1rem; background: #eef2f4; border-radius: .5rem; }
+.po-preview { min-width: 0; overflow: auto; padding: 1rem; background: var(--bench); border-radius: .5rem; }
 .po-preview .po-paper { min-width: 44rem; max-width: 210mm; margin-inline: auto; padding: 1.4em; box-shadow: 0 1px 4px #15294126; font-size: .8rem; }
 .po-layout { display: grid; gap: 1rem; align-items: start; }
 @media (min-width: 1200px) { .po-layout { grid-template-columns: minmax(20rem, 2fr) minmax(0, 3fr); } .po-layout .po-preview { position: sticky; top: 1rem; } }
 
 /* Form */
 .po-form { display: grid; gap: 1rem; }
-.po-form fieldset { display: grid; gap: .75rem; margin: 0; padding: .9rem; border: 1px solid var(--rule); border-radius: 8px; }
+.po-form fieldset { display: grid; gap: .75rem; margin: 0; padding: .9rem; border: 1px solid var(--rule); border-radius: 6px; }
 .po-form legend { padding: 0 .35rem; font-weight: 700; }
 .po-form label { display: grid; gap: .3rem; font-weight: 600; min-width: 0; }
 .po-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .75rem; }
 .po-short { margin: 0; padding: 0; list-style: none; display: grid; gap: .4rem; }
 .po-short label { display: flex; gap: .6rem; align-items: flex-start; font-weight: 400; cursor: pointer; }
 .po-short small { display: block; color: var(--muted); }
-.po-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; padding: .7rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); }
+.po-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; padding: .7rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--paper); }
 .po-line-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; grid-column: 1 / -1; }
 .po-actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
 
@@ -90,12 +90,12 @@
 
 /* Every field you type into or pick from gets a visible box (same look as the repair forms). */
 :is(.po-form, .po-line-table) :is(input:not([type=checkbox]):not([type=hidden]), textarea, select) {
-  width: 100%; min-height: 44px; padding: .6rem .75rem; background: #fff; border: 1px solid #a6b3bf; border-radius: 8px;
+  width: 100%; min-height: 44px; padding: .6rem .75rem; background: #fff; border: 1px solid #8A9AAA; border-radius: 6px;
   font: inherit; font-weight: 400; color: inherit;
 }
 :is(.po-form, .po-line-table) :is(input, textarea, select):focus-visible { border-color: var(--brand); outline: 3px solid var(--brand); outline-offset: 2px; }
 .po-form textarea { resize: vertical; }
 .po-form input[type=checkbox] { width: 1.15rem; height: 1.15rem; margin-top: .2rem; accent-color: var(--brand); flex: none; }
-.po-short li { padding: .55rem .7rem; border: 1px solid var(--rule); border-radius: 8px; background: #fff; }
+.po-short li { padding: .55rem .7rem; border: 1px solid var(--rule); border-radius: 6px; background: #fff; }
 .po-short li:has(:checked) { border-color: var(--brand); background: var(--brand-soft); }
 .po-line-table td form input { width: auto; min-height: 44px; }
