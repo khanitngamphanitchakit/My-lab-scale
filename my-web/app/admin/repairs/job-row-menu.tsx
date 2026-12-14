@@ -29,12 +29,16 @@ export function JobRowMenu({ job, editHref, editable, deletable }: { job: Repair
     items()[0]?.focus();
   }
 
-  // The menu is placed once; scrolling or resizing closes it rather than leaving it behind.
+  // While open the menu follows its button on scroll and resize; it closes once the button leaves the screen.
   useEffect(() => {
-    const close = () => { if (menu.current?.matches(":popover-open")) menu.current.hidePopover(); };
-    addEventListener("scroll", close, true);
-    addEventListener("resize", close);
-    return () => { removeEventListener("scroll", close, true); removeEventListener("resize", close); };
+    const follow = () => {
+      if (!menu.current?.matches(":popover-open")) return;
+      const anchor = button.current?.getBoundingClientRect();
+      if (!anchor || anchor.bottom < 0 || anchor.top > innerHeight) menu.current.hidePopover(); else place();
+    };
+    addEventListener("scroll", follow, true);
+    addEventListener("resize", follow);
+    return () => { removeEventListener("scroll", follow, true); removeEventListener("resize", follow); };
   }, []);
 
   function keys(event: KeyboardEvent<HTMLDivElement>) {
