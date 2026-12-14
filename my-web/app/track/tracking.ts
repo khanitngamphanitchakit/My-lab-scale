@@ -42,6 +42,17 @@ export function customerProgress(statuses: string[]): Progress {
   return { steps: cancelledSteps, current, done };
 }
 
+/** What the customer types in the one lookup box, e.g. "MLS-00012-K7QX4P". */
+export function trackingRef(job: number, code: string): string {
+  return `${jobNumber(job)}-${code}`;
+}
+
+/** Splits a typed reference: the last 6 letters/digits are the code, the rest is the job number. */
+export function splitTrackingRef(input: string): { job: string; code: string } {
+  const compact = input.replace(/[^0-9a-z]/gi, "");
+  return { job: compact.slice(0, -codeLength), code: compact.slice(-codeLength) };
+}
+
 /** Rate-limit bucket for an address: IPv4 as is, IPv6 by its /64 (one household or server gets a whole /64). */
 export function ipBucket(ip: string): string {
   const address = ip.trim().toLowerCase();
