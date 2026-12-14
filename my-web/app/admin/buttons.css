@@ -49,7 +49,7 @@
 }
 
 /* "⋮" row menu (row-menu.tsx): a native popover placed under its button. */
-.row-menu-button { display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none; padding: 0; }
+.ghost-button.row-menu-button { display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none; padding: 0; }
 .row-menu-button:has(+ .row-menu:popover-open) { background: var(--paper); border-color: var(--brand); }
 .row-menu { position: fixed; inset: auto; margin: 0; min-width: 10rem; padding: .35rem; border: 1px solid var(--rule); border-radius: 10px;
   background: white; color: var(--ink); box-shadow: 0 10px 30px rgb(16 24 40 / .16); }
