@@ -281,6 +281,7 @@ describe("stage timings for the work pages", () => {
     const { readTimings, listJobs } = await import("@/app/admin/repairs/store");
     const job = await intake(people.cs);
     const timings = await readTimings(await listJobs());
-    expect(timings[job]).toMatchObject({ stage: 0, state: "onTime" });
+    // Intake hands the job straight to the assessment stage (index 1).
+    expect(timings[job]).toMatchObject({ stage: 1, state: "onTime" });
   });
 });
