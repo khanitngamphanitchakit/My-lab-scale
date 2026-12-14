@@ -159,7 +159,7 @@ div.handover-form { display: grid; gap: .8rem; }
 .review-author { display: block; margin-bottom: .5rem; color: var(--muted); }
 .review-dialog .job-actions { margin-top: 1rem; }
 @media (max-width: 800px) {
-  .workflow-dashboard { grid-template-columns: 1fr; }
+  .workflow-dashboard { grid-template-columns: minmax(0, 1fr); }
   .workflow-rail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .workflow-rail h2 { grid-column: 1 / -1; }
   .job-progress { grid-template-columns: repeat(4, 1fr); }
@@ -362,3 +362,22 @@ div.handover-form { display: grid; gap: .8rem; }
 .quote-fold[open] > summary small { display: none; }
 .quote-fold > .surface { border: 0; box-shadow: none; margin: 0; }
 .quote-fold > .quote-panel > .surface-head { display: none; }
+
+/* Phones: each job becomes a card (job and date on top, customer, status, then actions) instead of a squeezed table. */
+@media (max-width: 640px) {
+  .queue-table { overflow: visible; }
+  .queue-table table { min-width: 0; }
+  .queue-table :is(table, tbody, tr, td) { display: block; }
+  .queue-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .queue-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem .75rem; padding: .85rem 1rem; border-top: 1px solid var(--rule); }
+  .queue-table tbody td { padding: 0; border: 0; }
+  .queue-table .q-job { grid-column: 1; grid-row: 1; }
+  .queue-table .q-job a { min-height: 0; }
+  .queue-table .q-date { grid-column: 2; grid-row: 1; color: var(--muted); font-size: .85rem; text-align: right; }
+  .queue-table :is(.q-customer, .q-status, .q-actions) { grid-column: 1 / -1; }
+  .queue-table .q-customer { color: var(--muted); font-size: .9rem; }
+  .queue-table .repair-status, .queue-note { white-space: normal; }
+  .queue-table .q-actions { padding-top: .25rem; }
+  .queue-table .q-actions .queue-actions { justify-content: flex-start; }
+}
+

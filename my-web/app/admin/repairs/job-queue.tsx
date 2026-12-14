@@ -115,9 +115,9 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
             : stageIndex > 3 ? <span className="queue-note">ส่งให้ฝ่ายบริการลูกค้าแล้ว</span>
             : stageIndex === 3 ? <span className="queue-note">{job.status}</span> : null;
           return <tr key={job.id}>
-          <td>{statusOnly ? jobLabel : <Link href={`/admin?job=${job.id}${partsQueue ? "&queue=parts#part-request" : documentQueue ? "&queue=" + filter : ""}`}>{jobLabel}</Link>}</td>
-          <td>{job.customer}</td>
-          <td><div className="queue-response">
+          <td className="q-job">{statusOnly ? jobLabel : <Link href={`/admin?job=${job.id}${partsQueue ? "&queue=parts#part-request" : documentQueue ? "&queue=" + filter : ""}`}>{jobLabel}</Link>}</td>
+          <td className="q-customer">{job.customer}</td>
+          <td className="q-status"><div className="queue-response">
             <span className="repair-status">{statusOnly ? quotationResponseLabel(job.status, job.quotationStatus)
               : handoverQueue && job.quotationStatus === cancelledStatus ? (job.status === waitingStatus(5) ? "ยกเลิกซ่อม · รอส่งคืนเครื่อง" : `ยกเลิกซ่อม · ${statusLabel(job.status)}`)
               : handoverQueue && job.status === waitingStatus(4) ? "ผ่าน QC แล้ว" : statusLabel(job.status)}</span>
@@ -125,19 +125,19 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
               <span className="queue-note">{job.status === appointedStatus ? "นัดลูกค้าแล้ว รอฝ่ายบริการลูกค้าส่งงานต่อ" : "รอฝ่ายบริการลูกค้านัดวันส่งมอบ"}</span>}
             {workAction}
           </div></td>
-          <td><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>
-          {billQueue && <td><div className="page-actions queue-actions">
+          <td className="q-date"><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>
+          {billQueue && <td className="q-actions"><div className="page-actions queue-actions">
             {/* Finance opens the job at the invoice form, the issued invoice, or the status form to close it. */}
             <Link className="ghost-button" href={`/admin?job=${job.id}&queue=bill#${job.status === waitingStatus(6) ? "billing" : "closing"}`}>
               {job.status === waitingStatus(6) ? "วางบิล" : stageIndex === 7 ? "ปิดงาน" : "รับชำระเงิน"}</Link>
           </div></td>}
-          {handoverQueue && <td><div className="page-actions queue-actions">
+          {handoverQueue && <td className="q-actions"><div className="page-actions queue-actions">
             {/* Customer service and delivery open the job at its hand-over card. */}
             <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}#handover`}>
               {stageIndex === 4 && canSet(actor, appointedStatus) ? "แจ้งลูกค้า / นัดส่งมอบ"
                 : stageIndex === 5 && canSet(actor, "ส่งมอบแล้ว") ? "ส่งมอบเครื่อง" : "เปิดใบงาน"}</Link>
           </div></td>}
-          {actions && <td><div className="page-actions queue-actions">
+          {actions && <td className="q-actions"><div className="page-actions queue-actions">
             {partsQueue && <Link className="ghost-button" href={`/admin?job=${job.id}&queue=parts#part-request`}>ขอเบิกอะไหล่</Link>}
             {analysisQueue && <Link className="ghost-button" href={`/admin?job=${job.id}&queue=analysis#analysis`}>วิเคราะห์อาการ</Link>}
             {!documentQueue && (canStartRepair(actor, job.status) || canBeginWork(actor, job.status)) ? <StartRepair compact job={job.id} latest={job.latest} />
