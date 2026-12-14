@@ -76,7 +76,6 @@ export function Dashboard({ actor, jobs, data, range }: { actor: Operator; jobs:
   const statusOf = new Map(jobs.map(job => [job.id, job.status]));
   const jobLink = (id: number) => { const status = statusOf.get(id); return status && canOpenJob(actor, status) ? `/admin?job=${id}` : undefined; };
   const recent = latestPerJob(data.recent, 6);
-  const widest = Math.max(1, ...view.pipeline.map(row => row.onTime + row.near + row.late));
   const { money: cash } = view;
   const late = view.attention.filter(item => item.state === "late").length;
   // At most ten of each kind on the page; the full lists live in the queues.
