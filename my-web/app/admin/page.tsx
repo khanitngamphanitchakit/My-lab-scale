@@ -9,7 +9,7 @@ import { LoginIntroLogo } from "./login-intro-logo";
 import { currentOperator } from "./session";
 import { AccountsPanel } from "./accounts/panel";
 import { AdminShell } from "./shell";
-import { listJobs, readDashboard } from "./repairs/store";
+import { listJobs, readDashboard, readTimings } from "./repairs/store";
 import { Dashboard } from "./repairs/dashboard";
 import { parseRange } from "./repairs/dashboard-model";
 import { ManagerOverview } from "./repairs/manager-overview";
@@ -101,6 +101,9 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
     dashboard || overview ? readDashboard() : null,
     showRequests ? countPendingRequests() : 0,
   ]);
+  // The queue and job pages show how long each job has been in its stage.
+  const workPage = !dashboardData && view !== "accounts" && view !== "profile";
+  const timings = workPage ? await readTimings(jobs) : {};
   const requests = showRequests ? {
     count: pendingCount, only: requestsOnly,
     content: tab === "requests" || requestsOnly ? <PartRequests actor={actor} /> : undefined,
@@ -115,7 +118,7 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
           <div><dt>สิทธิ์</dt><dd>{actor.owner ? "ผู้ดูแลระบบ" : actor.roles.map(role => roleNames[role]).join(" / ") || "ยังไม่ระบุแผนก"}</dd></div>
         </dl>
       </section> : !firstQueue && !selected ? <p className="surface">บัญชีนี้ยังไม่มีเมนูงานที่ได้รับอนุญาต</p>
-      : <RepairWorkspace actor={actor} jobs={jobs} filter={filter} selected={selected} editIntake={view === "editJob"} customerReview={view === "review"} requests={requests} />}
+      : <RepairWorkspace actor={actor} jobs={jobs} filter={filter} selected={selected} editIntake={view === "editJob"} customerReview={view === "review"} requests={requests} timings={timings} />}
   </AdminShell>;
 }
 

@@ -23,6 +23,7 @@ import { canAnalyse, canBeginWork, canReportExtraCost, needsAnalysis } from "./p
 import { Icon } from "../shell";
 import { InvoiceBilling, InvoiceDocument } from "../invoice/view";
 import { TrackingCard } from "./tracking-card";
+import type { JobTiming } from "./dashboard-model";
 import "./workspace.css";
 import "./tracking.css";
 
@@ -44,8 +45,9 @@ function PageHead({ title, lead, back = true, children }: { title: string; lead:
   </header>;
 }
 
-export async function RepairWorkspace({ actor, jobs, filter, selected, customerReview, editIntake, requests }: {
+export async function RepairWorkspace({ actor, jobs, filter, selected, customerReview, editIntake, requests, timings }: {
   actor: Operator; jobs: RepairJob[]; filter: QueueFilter; selected?: string; customerReview: boolean; editIntake: boolean; requests?: RequestsMenu;
+  timings: Record<number, JobTiming>;
 }) {
   const canOpen = canSet(actor, "รับเครื่องแล้ว");
   const quotationMenu = filter === "quotation";
