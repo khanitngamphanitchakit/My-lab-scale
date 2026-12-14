@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { awaitsQuotationResponse, canAnalyse, canBeginWork, canFinishWork, needsAnalysis, canAssessCharge, canDecideQuotation, canStartRepair, canEditQuotation, canRequestParts, canSet, hasAccess, jobMenuRoles, matchesQueue, quotationResponseLabel, tracksQuotationResponses, waitingStatus, type Operator, type QueueFilter, type Role } from "./permissions";
 import { appointedStatus, approvedStatus, cancelledStatus, jobNumber, noChargeStatus, stageOf, statusLabel, workflow } from "./model";
 import type { RepairJob } from "./store";
-import { JobRowMenu } from "./job-row-menu";
+import { RowMenu } from "../row-menu";
+import { DeleteJobForm } from "./intake-editor";
 import { analysisStatus } from "./findings";
 import { QuoteDecision } from "./quote-decision";
 import { StartRepair } from "./start-repair";
@@ -149,7 +150,9 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
               : !awaitingResponse && canEditQuotation(actor) && hasAccess(actor, "updateJob") && canAssessCharge(actor, job.status)
                 ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}`}>ออกใบเสนอราคา</Link>
               : <span className="queue-note">{quoteState(job.status)}</span>)}
-            {(editable || deletable) && <JobRowMenu job={job} editable={editable} deletable={deletable} editHref={`/admin?job=${job.id}&view=editJob#intake-editor`} />}
+            {(editable || deletable) && <RowMenu label={`ตัวเลือกใบงาน ${jobNumber(job.id)}`} editHref={editable ? `/admin?job=${job.id}&view=editJob#intake-editor` : undefined}>
+              {deletable && <DeleteJobForm job={job} />}
+            </RowMenu>}
           </div></td>}
         </tr>; })}</tbody>
       </table></div> : <div className="queue-empty">
