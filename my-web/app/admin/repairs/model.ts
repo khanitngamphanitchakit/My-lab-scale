@@ -3,7 +3,7 @@ export const workflow = [
   { title: "ประเมินราคา", role: "ช่างเทคนิค / ฝ่ายขาย", activity: "วิเคราะห์อาการและจัดทำใบเสนอราคา", records: ["ใบเสนอราคา"], options: ["วิเคราะห์อาการแล้ว", "ประเมินเสร็จ ไม่มีค่าใช้จ่าย", "รออนุมัติราคา", "อนุมัติราคาแล้ว", "ลูกค้ายกเลิกซ่อม"] },
   { title: "จัดการอะไหล่", role: "ฝ่ายจัดซื้อ", activity: "ตรวจสต็อก เบิกอะไหล่ หรือสั่งซื้อเพิ่มเติม", records: ["ใบเบิกอะไหล่", "ใบสั่งซื้อ (PO)"], options: ["ตรวจสต็อก", "ขอจัดซื้ออะไหล่", "รออะไหล่", "ได้รับอะไหล่แล้ว", "เบิกอะไหล่แล้ว"] },
   { title: "ซ่อมและควบคุมคุณภาพ", role: "ช่างเทคนิค", activity: "ซ่อมแซม สอบเทียบ และตรวจความแม่นยำ", records: ["ใบตรวจสอบคุณภาพ (QC Checklist)"], options: ["กำลังซ่อม", "กำลังสอบเทียบ", "ทดสอบหลังซ่อม", "ผ่าน QC", "ส่งกลับแก้ไข"] },
-  { title: "แจ้งซ่อมเสร็จ", role: "ฝ่ายบริการลูกค้า (Admin/CS)", activity: "สรุปงานซ่อมและติดต่อลูกค้าเพื่อนัดส่งมอบ", records: ["บันทึกการแจ้งทาง LINE", "บันทึกการโทรศัพท์"], options: ["พร้อมส่งคืน", "นัดส่งมอบแล้ว"] },
+  { title: "แจ้งซ่อมเสร็จ", role: "ฝ่ายบริการลูกค้า (Admin/CS)", activity: "สรุปงานซ่อมและติดต่อลูกค้าเพื่อนัดส่งมอบ", records: ["บันทึกการแจ้งทาง LINE", "บันทึกการโทรศัพท์", "บันทึกการแจ้งทางอีเมล", "บันทึกการแจ้งทาง Facebook", "บันทึกการแจ้งทางช่องทางอื่น"], options: ["พร้อมส่งคืน", "นัดส่งมอบแล้ว"] },
   { title: "ส่งมอบเครื่อง", role: "ฝ่ายจัดส่ง / เจ้าหน้าที่รับมอบ", activity: "ส่งเครื่องคืนให้ลูกค้าหรือให้ลูกค้ารับด้วยตนเอง", records: ["ใบส่งของ", "ใบตรวจรับ"], options: ["นัดรับเอง", "จัดส่งทางขนส่ง", "ส่งมอบแล้ว"] },
   { title: "วางบิล / ชำระเงิน", role: "ฝ่ายบัญชีและการเงิน", activity: "ออกใบแจ้งหนี้ วางบิล และบันทึกการรับชำระ", records: ["ใบแจ้งหนี้", "ใบวางบิล", "ใบเสร็จรับเงิน"], options: ["ออกใบแจ้งหนี้แล้ว", "รอชำระเงิน", "รับชำระแล้ว"] },
   { title: "ปิดงาน", role: "ฝ่ายบัญชี / Admin", activity: "ตรวจสอบยอดชำระครบถ้วนและบันทึกปิดใบงาน", records: ["บันทึกปิดงาน"], options: ["ปิดงานแล้ว"] },
@@ -33,6 +33,22 @@ export const contactDetailFields: Record<string, { label: string; type: "tel" | 
   "มาที่บริษัท": { label: "เบอร์โทรหรือช่องทางติดต่อกลับ", type: "text", placeholder: "เช่น 081-234-5678 หรือ LINE @mylab" },
   "อื่น ๆ": { label: "เบอร์โทรหรือช่องทางติดต่อกลับ", type: "text", placeholder: "เช่น 081-234-5678 หรือ LINE @mylab" },
 };
+/** How customer service told the customer the job is done (stage 5 records), labelled by channel. */
+export const notifyChannels = [
+  { label: "โทรศัพท์", kind: "บันทึกการโทรศัพท์" },
+  { label: "LINE", kind: "บันทึกการแจ้งทาง LINE" },
+  { label: "อีเมล", kind: "บันทึกการแจ้งทางอีเมล" },
+  { label: "Facebook", kind: "บันทึกการแจ้งทาง Facebook" },
+  { label: "ช่องทางอื่น", kind: "บันทึกการแจ้งทางช่องทางอื่น" },
+];
+const notifyKindByIntake: Record<string, string> = {
+  "โทรศัพท์": "บันทึกการโทรศัพท์", "มาที่บริษัท": "บันทึกการโทรศัพท์", "LINE": "บันทึกการแจ้งทาง LINE",
+  "อีเมล": "บันทึกการแจ้งทางอีเมล", "Facebook": "บันทึกการแจ้งทาง Facebook", "อื่น ๆ": "บันทึกการแจ้งทางช่องทางอื่น",
+};
+/** The notify option matching how the customer contacted us at intake; LINE for older jobs without one. */
+export function notifyKindFor(intakeChannel: string | undefined): string {
+  return (intakeChannel && notifyKindByIntake[intakeChannel]) || "บันทึกการแจ้งทาง LINE";
+}
 /** The channel whose name staff type themselves, in a second box. */
 export const otherChannel = "อื่น ๆ";
 /** What is wrong with a channel and its detail, in Thai, or null when it can be saved. */

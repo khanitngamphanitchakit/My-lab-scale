@@ -216,7 +216,8 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
           {!customerReview && canReportExtraCost(actor, job.status, job.quotationStatus) && <ExtraCost key={latest.id} job={id} latest={latest.id} />}
           {current === workflow[4] && hasAccess(actor,"updateJob") && canSet(actor, appointedStatus) &&
             <NotifyStep key={latest.id} job={id} latest={latest.id} status={job.status} appointment={appointment} canHandoff={hasAccess(actor,"handoff")}
-              returning={returning} summary={summary} contact={{name: quotation.quote.recipient || job.customer, phone: quotation.quote.phone, email: quotation.quote.email}} />}
+              returning={returning} summary={summary} intake={contactChannel ?? null}
+              contact={{name: quotation.quote.recipient || job.customer, phone: quotation.quote.phone, email: quotation.quote.email}} />}
           {current === workflow[5] && job.status !== deliveredStatus && hasAccess(actor,"updateJob") && canSet(actor, deliveredStatus) &&
             <DeliverStep key={latest.id} job={id} latest={latest.id} status={job.status} appointment={appointment} canHandoff={hasAccess(actor,"handoff")} returning={returning} />}
           {/* After the invoice: finance records payment, then closes the job (the closing stage has its own wait). */}

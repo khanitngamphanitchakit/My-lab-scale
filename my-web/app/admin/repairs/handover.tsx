@@ -6,7 +6,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
 import { showToast } from "../toast";
-import { appointedStatus, appointmentPrefix, deliveredStatus, statusLabel, workflow } from "./model";
+import { appointedStatus, appointmentPrefix, deliveredStatus, notifyChannels, notifyKindFor, statusLabel, workflow, type ContactChannel } from "./model";
 import { newRequestKey } from "../request-key";
 
 // Stage 5 "แจ้งซ่อมเสร็จ" (customer service) and stage 6 "ส่งมอบเครื่อง" (delivery).
@@ -45,13 +45,13 @@ function useRecord(job: number, latest: number) {
 }
 
 /** Customer service: summarise the job, contact the customer, record the delivery appointment, then send it on. */
-export function NotifyStep({ job, latest, status, appointment, contact, summary, canHandoff, returning }: {
+export function NotifyStep({ job, latest, status, appointment, contact, intake, summary, canHandoff, returning }: {
   job: number; latest: number; status: string; appointment: string | null;
-  contact: { name: string; phone: string; email: string }; summary: string[]; canHandoff: boolean; returning: boolean;
+  contact: { name: string; phone: string; email: string }; intake: ContactChannel | null;
+  summary: string[]; canHandoff: boolean; returning: boolean;
 }) {
   const {busy, error, save} = useRecord(job, latest);
   const [editing, setEditing] = useState(!appointment);
-  const channels = workflow[4].records;
   const today = new Intl.DateTimeFormat("en-CA", {timeZone: "Asia/Bangkok"}).format(new Date());
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -65,7 +65,12 @@ export function NotifyStep({ job, latest, status, appointment, contact, summary,
       note: `ติดต่อลูกค้าแล้ว ${when}` + (extra ? `\n${extra}` : "")}, `บันทึก${when} แล้ว`, () => setEditing(false));
   }
 
-  const [channel, setChannel] = useState<string>(channels[0]);
+  // Start from the channel the customer used at intake; staff can still pick another.
+  const suggested = notifyKindFor(intake?.channel);
+  const [channel, setChannel] = useState<string>(suggested);
+  const intakeName = intake ? (intake.via ? `${intake.channel} (${intake.via})` : intake.channel) : "";
+  const intakeHref = !intake?.detail ? "" : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(intake.detail) ? `mailto:${intake.detail}`
+    : /^\+?[\d\s()-]{9,20}$/.test(intake.detail) ? `tel:${intake.detail.replace(/[^\d+]/g, "")}` : "";
   const phone = contact.phone.replace(/[^\d+]/g, "");
 
   return <section className="surface form-card handover-card" id="handover">
@@ -78,14 +83,16 @@ export function NotifyStep({ job, latest, status, appointment, contact, summary,
       <div><small>ผู้ติดต่อ</small><strong>{contact.name || "—"}</strong></div>
       <div><small>โทรศัพท์</small>{contact.phone ? <a href={`tel:${phone}`}>{contact.phone}</a> : <strong>—</strong>}</div>
       {contact.email && <div><small>อีเมล / ช่องทางติดต่อ</small><strong>{contact.email}</strong></div>}
+      {intake && <div><small>ลูกค้าติดต่อมาทาง (ตอนรับงาน)</small><strong>{intakeName}{intake.detail && <> · {intakeHref
+        ? <a href={intakeHref}>{intake.detail}</a> : intake.detail}</>}</strong></div>}
     </div>
     {editing ? <form className="repair-form handover-form" onSubmit={submit}>
       <fieldset disabled={busy}>
         <fieldset className="handover-methods">
           <legend>ติดต่อลูกค้าทาง</legend>
-          {channels.map(kind => <label key={kind} className="method-option">
+          {notifyChannels.map(({label, kind}) => <label key={kind} className="method-option">
             <input type="radio" name="kind" value={kind} checked={channel === kind} onChange={() => setChannel(kind)} />
-            <span><strong>{kind.includes("LINE") ? "LINE" : "โทรศัพท์"}</strong><small>{kind}</small></span>
+            <span><strong>{label}</strong><small>{kind === suggested && intake ? "ช่องทางที่ลูกค้าติดต่อมา" : kind}</small></span>
           </label>)}
         </fieldset>
         <label><span>วันนัดส่งมอบ</span><input type="date" name="date" required min={today} /></label>
