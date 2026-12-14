@@ -57,15 +57,16 @@ export function TrackingActions({ job, url, canRegenerate }: { job: number; url:
     <button className="ghost-button" type="button" onClick={copy}>คัดลอกลิงก์</button>
     <a className="ghost-button" href={`/admin/tracking-slip?job=${job}`} target="_blank" rel="noopener">พิมพ์ใบติดตาม</a>
     {canRegenerate && <>
-      <button className="ghost-button" type="button" onClick={() => confirm.current?.showModal()}>ออกรหัสใหม่</button>
+      <button className="ghost-button" type="button" onClick={() => { setError(""); confirm.current?.showModal(); }}>ออกรหัสใหม่</button>
       <dialog ref={confirm} className="tracking-confirm">
         <p>ออกรหัสติดตามใหม่? รหัสและ QR เดิมที่ให้ลูกค้าไปแล้วจะใช้ไม่ได้ทันที</p>
+        {/* Inside the dialog: a modal dialog hides everything behind it, so an error outside would go unseen. */}
+        {error && <p role="alert" className="form-error">{error}</p>}
         <div className="request-actions">
           <button className="ghost-button" type="button" onClick={() => confirm.current?.close()}>ยกเลิก</button>
           <button className="button" type="button" disabled={busy} onClick={regenerate}>{busy ? "กำลังออกรหัส…" : "ออกรหัสใหม่"}</button>
         </div>
       </dialog>
     </>}
-    {error && <p role="alert" className="form-error">{error}</p>}
   </div>;
 }
