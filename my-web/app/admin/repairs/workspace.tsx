@@ -21,6 +21,7 @@ import { jobQuotation, readJob, readStockChoices, type RepairJob } from "./store
 import { latestFindings } from "./findings";
 import { canAnalyse, canBeginWork, canReportExtraCost, needsAnalysis } from "./permissions";
 import { Icon } from "../shell";
+import { isTabKey, queueTabs } from "../shell-links";
 import { InvoiceBilling, InvoiceDocument } from "../invoice/view";
 import { TrackingCard } from "./tracking-card";
 import type { JobTiming } from "./dashboard-model";
@@ -245,6 +246,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
   }
 
   const manage = filter === "all" && canManageIntake(actor);
+  const tabs = queueTabs(actor, jobs);
   const headings = {
     analysis: ["วิเคราะห์อาการ", "ใบงานที่รอช่างตรวจ เลือกใบงานเพื่อบันทึกอาการที่พบและอะไหล่ที่ต้องเปลี่ยน แล้วส่งให้ฝ่ายขาย"],
     quotation: ["ออกใบเสนอราคา", "ใบงานที่ช่างวิเคราะห์อาการแล้วอยู่ด้านบน เลือกใบงานเพื่อจัดทำใบเสนอราคาจากรายการอะไหล่ของช่าง"],
@@ -262,6 +264,9 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     <PageHead title={title} lead={lead} back={false}>
       {filter !== "billing" && filter !== "handover" && filter !== "notify" && filter !== "deliver" && filter !== "bill" && filter !== "parts" && !analysisMenu && !quotationMenu && canOpen && <Link className="button" href="/admin?job=new">+ เปิดใบงานซ่อม</Link>}
     </PageHead>
+    {isTabKey(filter) && tabs.length > 1 && <nav className="queue-tabs" aria-label="คิวงาน">
+      {tabs.map(tab => <Link key={tab.key} href={tab.href} aria-current={tab.key === filter ? "page" : undefined}>{tab.label}<b>{tab.count}</b></Link>)}
+    </nav>}
     <JobQueue key={filter} jobs={jobs.filter(job => matchesQueue(actor, job.status, filter, job.quotationStatus))} actor={actor} filter={filter} manage={manage} requests={filter === "mine" ? requests : undefined} />
   </section>;
 }

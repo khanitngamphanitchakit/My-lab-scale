@@ -5,7 +5,7 @@ import { logout } from "./actions";
 import { PendingSubmit } from "./pending-submit";
 import { ShellMenu } from "./shell-menu";
 import { roleNames, type Operator } from "./repairs/permissions";
-import { shellMenu, type ShellKey } from "./shell-links";
+import { isTabKey, shellMenu, type ShellKey } from "./shell-links";
 import type { RepairJob } from "./repairs/store";
 import "./shell.css";
 import "./buttons.css";
@@ -32,7 +32,7 @@ export function AdminShell({ actor, jobs, section, children }: {
       {menu.create && <Link href="/admin?job=new" className="shell-create create-intake">+ รับเครื่องใหม่</Link>}
       {menu.groups.map(group => <nav key={group.title} className="shell-group" aria-labelledby={`shell-group-${group.title}`}>
         <h2 id={`shell-group-${group.title}`}>{group.title}</h2>
-        {group.links.map(link => <Link key={link.key} href={link.href} aria-current={link.key === section ? "page" : undefined}>
+        {group.links.map(link => <Link key={link.key} href={link.href} aria-current={link.key === (isTabKey(section) ? "mine" : section) ? "page" : undefined}>
           <span>{link.label}</span>{link.count !== undefined && <span className="shell-count">{link.count}</span>}
         </Link>)}
       </nav>)}
