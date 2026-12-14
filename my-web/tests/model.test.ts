@@ -77,3 +77,15 @@ describe("telling the customer the job is done", () => {
     expect(contactChannelProblem("แฟกซ์", "x")).not.toBeNull();
   });
 });
+
+describe("notify channel choices", () => {
+  it("offers only the channel the customer used at intake", async () => {
+    const { notifyOptions } = await import("@/app/admin/repairs/model");
+    expect(notifyOptions({ channel: "LINE", detail: "@Lnwwave777", via: "" }).map(option => option.label)).toEqual(["LINE"]);
+    expect(notifyOptions({ channel: "มาที่บริษัท", detail: "081-234-5678", via: "" }).map(option => option.label)).toEqual(["โทรศัพท์"]);
+  });
+  it("offers every channel for older jobs without an intake channel", async () => {
+    const { notifyOptions, notifyChannels } = await import("@/app/admin/repairs/model");
+    expect(notifyOptions(null)).toEqual(notifyChannels);
+  });
+});

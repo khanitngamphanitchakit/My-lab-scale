@@ -6,7 +6,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
 import { showToast } from "../toast";
-import { appointedStatus, appointmentPrefix, deliveredStatus, notifyChannels, notifyContacts, notifyKindFor, statusLabel, workflow, type ContactChannel } from "./model";
+import { appointedStatus, appointmentPrefix, deliveredStatus, notifyContacts, notifyOptions, notifyKindFor, statusLabel, workflow, type ContactChannel } from "./model";
 import { newRequestKey } from "../request-key";
 
 // Stage 5 "แจ้งซ่อมเสร็จ" (customer service) and stage 6 "ส่งมอบเครื่อง" (delivery).
@@ -91,7 +91,7 @@ export function NotifyStep({ job, latest, status, appointment, contact, intake, 
       <fieldset disabled={busy}>
         <fieldset className="handover-methods">
           <legend>ติดต่อลูกค้าทาง</legend>
-          {notifyChannels.map(({label, kind}) => <label key={kind} className="method-option">
+          {notifyOptions(intake).map(({label, kind}) => <label key={kind} className="method-option">
             <input type="radio" name="kind" value={kind} checked={channel === kind} onChange={() => setChannel(kind)} />
             <span><strong>{label}</strong><small>{known.details[kind] ? `ติดต่อทาง${label} · ${known.details[kind]}`
               : kind === suggested && intake ? "ช่องทางที่ลูกค้าติดต่อมา" : kind}</small></span>

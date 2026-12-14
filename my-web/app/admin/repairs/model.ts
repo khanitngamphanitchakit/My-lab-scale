@@ -49,6 +49,10 @@ const notifyKindByIntake: Record<string, string> = {
 export function notifyKindFor(intakeChannel: string | undefined): string {
   return (intakeChannel && notifyKindByIntake[intakeChannel]) || "บันทึกการแจ้งทาง LINE";
 }
+/** The notify choices: only the channel the customer used at intake (owner's call 2026-12-14); every channel for older jobs without one. */
+export function notifyOptions(intake: ContactChannel | null) {
+  return intake ? notifyChannels.filter(option => option.kind === notifyKindFor(intake.channel)) : notifyChannels;
+}
 const phoneLike = /^\+?[\d\s()-]{9,20}$/;
 /**
  * Contact details for the notify step: the phone to show (quotation first, else intake),
