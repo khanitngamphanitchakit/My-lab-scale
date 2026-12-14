@@ -15,18 +15,9 @@ import { StartRepair } from "./start-repair";
 import { WorkStep } from "./work-step";
 import { stageText, timingText, type JobTiming } from "./dashboard-model";
 import { queueOrder } from "./queue-order";
+import { myDuties, stepLink, type Duty } from "./my-work";
 
 
-const duties: { role: Role; stage: number; label: string }[] = [
-  { role: "technician", stage: 1, label: "ตรวจและวิเคราะห์อาการ" },
-  { role: "technician", stage: 2, label: "ขอเบิกอะไหล่" },
-  { role: "purchasing", stage: 2, label: "ตรวจสต็อก จัดซื้อและเบิกอะไหล่" },
-  { role: "technician", stage: 3, label: "ซ่อม สอบเทียบและตรวจคุณภาพ" },
-  { role: "cs", stage: 4, label: "แจ้งผลและนัดส่งมอบ" },
-  { role: "delivery", stage: 5, label: "จัดส่งและยืนยันการรับมอบ" },
-  { role: "finance", stage: 6, label: "วางบิลและรับชำระเงิน" },
-  { role: "finance", stage: 7, label: "ปิดใบงาน" },
-];
 
 function quoteState(status: string) {
   const stage = stageOf(status);
@@ -62,20 +53,15 @@ export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { j
   const editable = !awaitingResponse && !handoverQueue && !partsQueue && !analysisQueue && hasAccess(actor,"editIntake"), deletable = !awaitingResponse && !handoverQueue && !partsQueue && !analysisQueue && hasAccess(actor,"deleteJob");
   const showQuoteActions = documentQueue ||
     (menuRoles.includes("technician") && (filter === "mine" || filter === "all"));
-  const actions = !statusOnly && !handoverQueue && !billQueue && (manage || editable || deletable || showQuoteActions || (actor.owner && !documentQueue));
+  // หน้าที่ของฉัน always has the action column: it carries the buttons the merged notify / deliver / bill queues had.
+  const actions = !statusOnly && !handoverQueue && !billQueue && (manage || editable || deletable || showQuoteActions || (actor.owner && !documentQueue) || filter === "mine");
   const canOpen = canSet(actor, "รับเครื่องแล้ว");
-  const menu = personal ? [
-    ...(canOpen ? [{ stage: 0, label: "รับแจ้งและตรวจรับเครื่อง", role: undefined }] : []),
-    // The part-request item is the technician's own (sales shares the technician's menu but sends no requests).
-    ...duties.filter(duty => menuRoles.includes(duty.role) && (duty.role !== "technician" || duty.stage !== 2 || (technicianQueueInMine(actor) && hasAccess(actor, "parts")))),
-  ]
-    : workflow.map((item, stage) => ({ stage, label: item.title, role: undefined }));
+  // หน้าที่ของฉัน: this department's own step buttons (my-work.ts); other lists: one button per workflow stage.
+  const menu: Duty[] = personal ? myDuties(actor)
+    : workflow.map((item, stage) => ({ key: String(stage), stage, label: item.title, match: job => stageOf(job.status) === workflow[stage] }));
   const item = selected === null ? undefined : menu[selected];
   const stage = item && workflow[item.stage];
-  // The technician's parts item lists jobs ready for a part request; every other item, the jobs of that stage this role records.
-  const forItem = (job: RepairJob, duty: typeof menu[number]) => duty.role === "technician" && duty.stage === 2
-    ? canRequestParts(actor, job.status, job.quotationStatus)
-    : stageOf(job.status) === workflow[duty.stage] && (!duty.role || matchesQueue({ ...actor, roles: [duty.role] }, job.status, "mine"));
+  const forItem = (job: RepairJob, duty: Duty) => duty.match(job);
   const term = query.trim().toLowerCase();
   // Jobs the technician has analysed are the ones sales can price now.
   const queue = filter === "quotation"
@@ -112,6 +98,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { j
         <tbody>{visible.map(job => {
           const jobLabel = <span className="job-number">{jobNumber(job.id)}</span>;
           const timing = timings[job.id];
+          const step = filter === "mine" ? stepLink(actor, job) : null;
           const approved = statusOnly && quotationResponseLabel(job.status, job.quotationStatus) === "ได้รับการยืนยันแล้ว";
           const jobStage = stageOf(job.status), stageIndex = jobStage ? workflow.indexOf(jobStage) : -1;
           // Finishing the repair shows in every list, also for jobs assessed as free of charge. Starting is the "เริ่มซ่อม" button.
@@ -149,6 +136,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { j
                 : stageIndex === 5 && canSet(actor, "ส่งมอบแล้ว") ? "ส่งมอบเครื่อง" : "เปิดใบงาน"}</Link>
           </div></td>}
           {actions && <td className="q-actions"><div className="page-actions queue-actions">
+            {filter === "mine" && step && <Link className="ghost-button" href={step.href}>{step.label}</Link>}
             {partsQueue && <Link className="ghost-button" href={`/admin?job=${job.id}&queue=parts#part-request`}>ขอเบิกอะไหล่</Link>}
             {analysisQueue && <Link className="ghost-button" href={`/admin?job=${job.id}&queue=analysis#analysis`}>วิเคราะห์อาการ</Link>}
             {!documentQueue && (canStartRepair(actor, job.status) || canBeginWork(actor, job.status)) ? <StartRepair compact job={job.id} latest={job.latest} />
