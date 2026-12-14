@@ -20,7 +20,11 @@ function DeleteButton({job, disabled, iconOnly = false, menuItem = false}: {job:
   return <button className={menuItem ? "job-menu-item is-danger" : iconOnly ? "ghost-button queue-icon-button" : "ghost-button"} role={menuItem ? "menuitem" : undefined}
     title={iconOnly ? "ลบใบงาน" : undefined} type="submit" name="intent" value="delete" formNoValidate disabled={disabled}
     aria-label={menuItem ? undefined : `ลบใบงาน ${jobNumber(job.id)}`}
-    onClick={event => { if (!window.confirm(`ลบใบงาน ${jobNumber(job.id)} ของ ${job.customer} ออกจากรายการและคิวของทุกฝ่าย?`)) event.preventDefault(); }}>
+    onClick={event => {
+      if (!window.confirm(`ลบใบงาน ${jobNumber(job.id)} ของ ${job.customer} ออกจากรายการและคิวของทุกฝ่าย?`)) event.preventDefault();
+      // In the row menu, answering the question also closes the menu.
+      if (menuItem) event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover();
+    }}>
     {menuItem ? <>{icon}Delete</> : iconOnly ? icon : "ลบใบงาน"}
   </button>;
 }
