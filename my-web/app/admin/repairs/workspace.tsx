@@ -22,7 +22,9 @@ import { latestFindings } from "./findings";
 import { canAnalyse, canBeginWork, canReportExtraCost, needsAnalysis } from "./permissions";
 import { Icon } from "../shell";
 import { InvoiceBilling, InvoiceDocument } from "../invoice/view";
+import { TrackingCard } from "./tracking-card";
 import "./workspace.css";
+import "./tracking.css";
 
 const dayFormat = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium" });
 const baht = new Intl.NumberFormat("th-TH", {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -159,6 +161,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
           <div><dt>วันที่รับแจ้ง</dt><dd><time dateTime={first.created_at}>{stamp(first.created_at)}</time></dd></div>
         </dl>
       </article>
+      <TrackingCard job={id} actor={actor} />
 
       {!customerReview && (canStartRepair(actor, job.status) || canBeginWork(actor, job.status)) && <StartRepair job={id} latest={latest.id} />}
       {!customerReview && canFinishWork(actor, job.status) && <section className="surface form-card finish-work">
