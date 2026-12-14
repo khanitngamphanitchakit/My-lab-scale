@@ -267,6 +267,6 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     {isTabKey(filter) && tabs.length > 1 && <nav className="queue-tabs" aria-label="คิวงาน">
       {tabs.map(tab => <Link key={tab.key} href={tab.href} aria-current={tab.key === filter ? "page" : undefined}>{tab.label}<b>{tab.count}</b></Link>)}
     </nav>}
-    <JobQueue key={filter} jobs={jobs.filter(job => matchesQueue(actor, job.status, filter, job.quotationStatus))} actor={actor} filter={filter} manage={manage} requests={filter === "mine" ? requests : undefined} />
+    <JobQueue key={filter} jobs={jobs.filter(job => matchesQueue(actor, job.status, filter, job.quotationStatus))} actor={actor} filter={filter} manage={manage} requests={filter === "mine" ? requests : undefined} timings={timings} />
   </section>;
 }

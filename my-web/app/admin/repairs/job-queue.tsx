@@ -12,8 +12,9 @@ import { analysisStatus } from "./findings";
 import { QuoteDecision } from "./quote-decision";
 import { StartRepair } from "./start-repair";
 import { WorkStep } from "./work-step";
+import { stageText, timingText, type JobTiming } from "./dashboard-model";
+import { queueOrder } from "./queue-order";
 
-const date = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium" });
 
 const duties: { role: Role; stage: number; label: string }[] = [
   { role: "technician", stage: 1, label: "ตรวจและวิเคราะห์อาการ" },
@@ -40,7 +41,7 @@ function quoteState(status: string) {
 // only: purchasing-only accounts see just the requests item in "หน้าที่ของฉัน".
 export type RequestsMenu = { count: number; content?: ReactNode; only?: boolean };
 
-export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: RepairJob[]; actor: Operator; filter: QueueFilter; manage: boolean; requests?: RequestsMenu }) {
+export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { jobs: RepairJob[]; actor: Operator; filter: QueueFilter; manage: boolean; requests?: RequestsMenu; timings: Record<number, JobTiming> }) {
   const router = useRouter();
   const [selected, setSelected] = useState<number | null>(null);
   const showingRequests = Boolean(requests?.content);
@@ -76,8 +77,9 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
     ? [...jobs.filter(job => job.status === analysisStatus), ...jobs.filter(job => job.status !== analysisStatus)]
     : partsQueue ? jobs.filter(job => canRequestParts(actor, job.status, job.quotationStatus))
     : jobs;
-  const visible = queue.filter(job => (!item || forItem(job, item)) &&
-    [jobNumber(job.id), job.customer, job.equipment, job.serial].some(value => value.toLowerCase().includes(term)));
+  // Late jobs rise to the top (spec 6.3); otherwise the list keeps its order.
+  const visible = queueOrder(queue.filter(job => (!item || forItem(job, item)) &&
+    [jobNumber(job.id), job.customer, job.equipment, job.serial].some(value => value.toLowerCase().includes(term))), timings);
   return <div className={documentQueue ? undefined : "workflow-dashboard"}>
     {!documentQueue && <nav className="workflow-rail" aria-label="กรองใบงานตามขั้นตอน">
       <h2>{personal ? "หน้าที่ของฉัน" : "ขั้นตอนงานซ่อม"}</h2>
@@ -101,9 +103,10 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
         <input type="search" aria-label="ค้นหาใบงาน" placeholder="ค้นหาเลขงาน ลูกค้า รุ่น หรือ S/N" value={query} onChange={event => setQuery(event.target.value)} />
       </div>
       {visible.length ? <div className="queue-table"><table>
-        <thead><tr><th>ใบงาน / เครื่องมือ</th><th>ลูกค้า</th><th>{statusOnly ? "สถานะการตอบรับ" : "สถานะล่าสุด"}</th><th>อัปเดต</th>{(actions || handoverQueue || billQueue) && <th>จัดการ</th>}</tr></thead>
+        <thead><tr><th>เลข Job</th><th>เครื่อง / ลูกค้า</th><th>{statusOnly ? "สถานะการตอบรับ" : "ขั้นตอน"}</th>{!statusOnly && <th>อยู่ในขั้นนี้</th>}{(actions || handoverQueue || billQueue) && <th>จัดการ</th>}</tr></thead>
         <tbody>{visible.map(job => {
-          const jobLabel = <><span className="job-number">{jobNumber(job.id)}</span><strong>{job.equipment}</strong></>;
+          const jobLabel = <span className="job-number">{jobNumber(job.id)}</span>;
+          const timing = timings[job.id];
           const approved = statusOnly && quotationResponseLabel(job.status, job.quotationStatus) === "ได้รับการยืนยันแล้ว";
           const jobStage = stageOf(job.status), stageIndex = jobStage ? workflow.indexOf(jobStage) : -1;
           // Finishing the repair shows in every list, also for jobs assessed as free of charge. Starting is the "เริ่มซ่อม" button.
@@ -115,10 +118,12 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
                 <span className="queue-note">รอฝ่ายจัดซื้อเบิกอะไหล่</span></>
             : stageIndex > 3 ? <span className="queue-note">ส่งให้ฝ่ายบริการลูกค้าแล้ว</span>
             : stageIndex === 3 ? <span className="queue-note">{job.status}</span> : null;
-          return <tr key={job.id}>
+          // The amber edge marks jobs waiting on this person (their own queue).
+          return <tr key={job.id} className={matchesQueue(actor, job.status, "mine", job.quotationStatus) ? "my-turn" : undefined}>
           <td className="q-job">{statusOnly ? jobLabel : <Link href={`/admin?job=${job.id}${partsQueue ? "&queue=parts#part-request" : documentQueue ? "&queue=" + filter : ""}`}>{jobLabel}</Link>}</td>
-          <td className="q-customer">{job.customer}</td>
+          <td className="q-item"><strong>{job.equipment}</strong><small>{job.customer}</small></td>
           <td className="q-status"><div className="queue-response">
+            {!statusOnly && <span className="q-stage">{stageText(job.status)}</span>}
             <span className="repair-status">{statusOnly ? quotationResponseLabel(job.status, job.quotationStatus)
               : handoverQueue && job.quotationStatus === cancelledStatus ? (job.status === waitingStatus(5) ? "ยกเลิกซ่อม · รอส่งคืนเครื่อง" : `ยกเลิกซ่อม · ${statusLabel(job.status)}`)
               : handoverQueue && job.status === waitingStatus(4) ? "ผ่าน QC แล้ว" : statusLabel(job.status)}</span>
@@ -126,7 +131,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
               <span className="queue-note">{job.status === appointedStatus ? "นัดลูกค้าแล้ว รอฝ่ายบริการลูกค้าส่งงานต่อ" : "รอฝ่ายบริการลูกค้านัดวันส่งมอบ"}</span>}
             {workAction}
           </div></td>
-          <td className="q-date"><time dateTime={job.updated}>{date.format(new Date(job.updated))}</time></td>
+          {!statusOnly && <td className={`q-time ${timing?.state ?? ""}`}>{timing && timing.state !== "onTime" && <span aria-hidden="true">● </span>}{timingText(timing)}</td>}
           {billQueue && <td className="q-actions"><div className="page-actions queue-actions">
             {/* Finance opens the job at the invoice form, the issued invoice, or the status form to close it. */}
             <Link className="ghost-button" href={`/admin?job=${job.id}&queue=bill#${job.status === waitingStatus(6) ? "billing" : "closing"}`}>
@@ -156,7 +161,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
           </div></td>}
         </tr>; })}</tbody>
       </table></div> : <div className="queue-empty">
-        <h3>{term ? "ไม่พบใบงานที่ค้นหา" : statusOnly ? "ยังไม่มีใบเสนอราคาที่รอตอบรับหรือได้รับการยืนยัน" : filter === "notify" ? "ยังไม่มีงานที่รอแจ้งลูกค้า" : filter === "deliver" ? "ยังไม่มีงานที่รอส่งมอบ" : billQueue ? "ยังไม่มีงานที่รอวางบิล" : handoverQueue ? "ยังไม่มีงานที่ผ่าน QC รอส่งมอบ" : awaitingResponse ? "ไม่มีใบเสนอราคารอตอบรับ" : partsQueue ? "ยังไม่มีใบงานที่รอขอเบิกอะไหล่" : stage ? "ยังไม่มีใบงานในขั้นตอนนี้" : "ยังไม่มีใบงานซ่อม"}</h3>
+        <h3>{term ? "ไม่พบใบงานที่ค้นหา" : statusOnly ? "ยังไม่มีใบเสนอราคาที่รอตอบรับหรือได้รับการยืนยัน" : filter === "notify" ? "ยังไม่มีงานที่รอแจ้งลูกค้า" : filter === "deliver" ? "ยังไม่มีงานที่รอส่งมอบ" : billQueue ? "ยังไม่มีงานที่รอวางบิล" : handoverQueue ? "ยังไม่มีงานที่ผ่าน QC รอส่งมอบ" : awaitingResponse ? "ไม่มีใบเสนอราคารอตอบรับ" : partsQueue ? "ยังไม่มีใบงานที่รอขอเบิกอะไหล่" : stage ? "ยังไม่มีใบงานในขั้นตอนนี้" : personal ? "ไม่มีงานที่รอคุณ" : "ยังไม่มีใบงานซ่อม"}</h3>
         {term ? <button className="repair-link" onClick={() => setQuery("")}>ล้างคำค้นหา</button>
           : !documentQueue && canOpen && (!stage || stage === workflow[0]) && <Link className="repair-link" href="/admin?job=new">เปิดใบงานซ่อมใหม่</Link>}
       </div>}
