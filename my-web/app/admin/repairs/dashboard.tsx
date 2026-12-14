@@ -1,3 +1,4 @@
+import { ScaleSummary } from "../scale";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { buildDashboard, latestPerJob, ranges, type Range } from "./dashboard-model";
@@ -159,24 +160,8 @@ export function Dashboard({ actor, jobs, data, range }: { actor: Operator; jobs:
     <div className="dash-pair">
       <section className="surface dash-card" aria-labelledby="dash-pipe-title">
         <div className="dash-card-head"><h2 id="dash-pipe-title">งานเปิดแยกตามขั้นตอน</h2></div>
-        <ol className="dash-pipe">{view.pipeline.map((row, index) => {
-          const total = row.onTime + row.near + row.late;
-          return <li key={row.title} title={`${row.title}: ตรงเวลา ${row.onTime} · ใกล้กำหนด ${row.near} · เกินกำหนด ${row.late}`}>
-            <span className="dash-pipe-name">{index + 1}. {row.title}<small>เกณฑ์ {row.limit} วัน</small></span>
-            <span className="dash-bar" style={{ width: `${(total / widest) * 100}%` }} aria-hidden="true">
-              {row.onTime > 0 && <i style={{ flexGrow: row.onTime, background: "#0aac23" }} />}
-              {row.near > 0 && <i style={{ flexGrow: row.near, background: "#fbb315" }} />}
-              {row.late > 0 && <i style={{ flexGrow: row.late, background: "#dc3c3d" }} />}
-            </span>
-            <b>{total}</b>
-          </li>;
-        })}</ol>
-        <div className="dash-legend">
-          <span><i style={{ background: "#0aac23" }} />ตรงเวลา {view.counts.onTime}</span>
-          <span><i style={{ background: "#fbb315" }} />ใกล้กำหนด {view.counts.near}</span>
-          <span><i style={{ background: "#dc3c3d" }} />เกินกำหนด {view.counts.late}</span>
-          <span>ปิดงานแล้วทั้งหมด {view.closed}</span>
-        </div>
+        <ScaleSummary rows={view.pipeline} />
+        <p className="dash-closed-total">ปิดงานแล้วทั้งหมด {view.closed}</p>
       </section>
 
       <section className="surface dash-card dash-trend" aria-labelledby="dash-trend-title">
