@@ -20,6 +20,8 @@ details > summary:hover { color: var(--brand); }
   transition: border-color .15s ease, box-shadow .15s ease, outline-color .15s ease;
 }
 .admin-page :is(input:not([type=checkbox], [type=radio], [type=file]), textarea, select):hover:not(:focus, :disabled) { border-color: #9fb7d1; }
+/* A focused field: its own border turns ink plus a 1px ring, instead of a thick outline (owner asked for thinner, 2026-12-14). */
+.admin-page :is(input:not([type=checkbox], [type=radio], [type=file]), textarea, select):focus-visible { border-color: var(--ink); outline: none; box-shadow: 0 0 0 1px var(--ink); }
 .repair-form .handover-methods .method-option:active { transform: scale(.99); }
 
 /* 4. Rows and menu links highlight as the pointer passes. */
