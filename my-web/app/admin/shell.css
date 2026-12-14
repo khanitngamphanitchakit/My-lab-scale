@@ -1,25 +1,34 @@
 ﻿body:has(.admin-page) > .masthead { display: none; }
 
 .admin-page {
-  --brand: #285a88;
-  --brand-strong: #1d4265;
-  --brand-soft: #eaf1f8;
-  --brand-line: #b9cde0;
-  --side: #263649;
+  /* Design tokens (spec 5.2). The older names map onto them so every existing rule picks up the new look. */
+  --ink: #17324D;
+  --ink-2: #22435F;
+  --bench: #EEF1F3;
+  --graduation: #93A7B9;
+  --muted: #4E5D6C;
+  --rule: #D5DDE4;
+  --teal: #0B7480;
+  --amber: #F2A516;
+  --amber-soft: #FFF4DC;
+  --late: #B3402F;
+  --late-soft: #FBEAE7;
+  --brand: var(--ink);
+  --brand-strong: var(--ink-2);
+  --brand-soft: #E8EEF4;
+  --brand-line: #B9C7D4;
+  --side: var(--ink);
   --surface: #fff;
-  --canvas: #f3f4f6;
-  --navy: var(--brand-strong);
-  --ink: #202a35;
-  --paper: #f5f6f8;
-  --rule: #d4dae1;
-  --muted: #52606e;
-  --success: #276349;
-  --success-soft: #e7f2eb;
+  --canvas: var(--bench);
+  --navy: var(--ink-2);
+  --paper: #F4F6F8;
+  --success: var(--teal);
+  --success-soft: #E3F1F2;
   --warning: #795313;
-  --warning-soft: #fcf2da;
-  --danger: #973e36;
-  --danger-soft: #f9eae8;
-  --sans: var(--font-sarabun), "Leelawadee UI", Tahoma, sans-serif;
+  --warning-soft: var(--amber-soft);
+  --danger: var(--late);
+  --danger-soft: var(--late-soft);
+  --sans: var(--font-plex), "Leelawadee UI", Tahoma, sans-serif;
   min-height: 100dvh;
   background: var(--canvas);
   color: var(--ink);
@@ -30,9 +39,9 @@
 .admin-page :where(button, summary, [role=option], .file-button, nav a) { min-width: 44px; min-height: 44px; border-radius: 8px; }
 .admin-page summary { padding-block: .6rem; cursor: pointer; }
 .admin-page label:has(> :is([type=checkbox], [type=radio])) { min-height: 44px; min-width: 44px; }
-.admin-page .button { background: var(--brand); color: white; border-radius: 8px; min-height: 44px; padding: .6rem 1.2rem; }
+.admin-page .button { background: var(--brand); color: white; border-radius: 6px; min-height: 44px; padding: .6rem 1.2rem; }
 .admin-page .button:hover:not(:disabled) { background: var(--brand-strong); }
-.admin-page .button:active:not(:disabled) { background: #15324f; }
+.admin-page .button:active:not(:disabled) { background: #0F2438; }
 .admin-page :is(button, a) > svg { width: 18px; height: 18px; flex: none; }
 .admin-page button:disabled { background: #eaedf0; border-color: #c1c7ce; color: #495461; cursor: not-allowed; opacity: 1; }
 .admin-page button[aria-busy=true] { cursor: progress; }
