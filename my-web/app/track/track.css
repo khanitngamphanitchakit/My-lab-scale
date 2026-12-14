@@ -1,0 +1,33 @@
+.track { width: min(44rem, 100% - 2rem); margin: 2rem auto 4rem; display: grid; gap: 1.25rem; }
+.track h1 { margin: 0; font-size: clamp(1.6rem, 5vw, 2.2rem); color: var(--navy); }
+.track-lead { margin: -.5rem 0 0; color: var(--muted); }
+.track-form, .track-result { background: white; border: 1px solid var(--rule); border-radius: .75rem; padding: clamp(1rem, 4vw, 1.75rem); }
+.track-form { display: grid; gap: 1rem; }
+.track-form label { display: grid; gap: .35rem; font-weight: 600; }
+.track-form input { font: inherit; font-weight: 400; padding: .7rem .8rem; border: 1px solid var(--rule); border-radius: .5rem; min-width: 0; }
+.track-form input[name=code] { text-transform: uppercase; letter-spacing: .15em; }
+.track-form .button { justify-self: start; min-height: 44px; padding: .6rem 1.4rem; border: 0; border-radius: .5rem; background: var(--navy); color: white; font: inherit; font-weight: 650; cursor: pointer; }
+.track-error { margin: 0; padding: .8rem 1rem; border-radius: .5rem; background: #fff1e8; color: #8a3a06; border: 1px solid #f7c3a0; }
+.track-result { display: grid; gap: 1.1rem; }
+.track-job p { margin: 0; color: var(--muted); font-size: .9rem; }
+.track-job h2 { margin: .1rem 0; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.track-job .track-equipment { color: var(--ink); font-size: 1rem; overflow-wrap: anywhere; }
+.track-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: .1rem; }
+.track-steps li { display: flex; align-items: center; gap: .75rem; padding: .35rem 0; color: var(--muted); position: relative; }
+.track-steps li:not(:last-child)::after { content: ""; position: absolute; left: .95rem; top: 2.3rem; bottom: -.7rem; width: 2px; background: var(--rule); }
+.track-steps li.done::after { background: var(--aqua); }
+.track-dot { flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 2px solid var(--rule); background: white; font-size: .85rem; font-weight: 700; z-index: 1; }
+.track-steps li.done .track-dot { background: var(--aqua); border-color: var(--aqua); color: white; }
+.track-steps li.current { color: var(--ink); font-weight: 700; }
+.track-steps li.current .track-dot { border-color: var(--orange); background: var(--orange); color: white; }
+.track-now { margin: 0; padding: .75rem 1rem; border-radius: .5rem; background: var(--paper); }
+.track-result h3 { margin: .5rem 0 0; font-size: 1.1rem; }
+.track-updates { list-style: none; margin: 0; padding: 0; display: grid; gap: .9rem; }
+.track-update { display: grid; gap: .35rem; padding: .9rem 1rem; border: 1px solid var(--rule); border-radius: .6rem; overflow-wrap: anywhere; }
+.track-update time { font-size: .82rem; color: var(--muted); }
+.track-update p { margin: 0; white-space: pre-line; }
+.track-photos { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .25rem; }
+.track-photos img { width: 8rem; height: 6rem; object-fit: cover; border-radius: .4rem; border: 1px solid var(--rule); }
+.track-empty { margin: 0; color: var(--muted); }
+.track-again { margin: 0; }
+.track-loading { color: var(--muted); }

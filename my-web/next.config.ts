@@ -7,6 +7,15 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.1.124"],
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
   partialPrefetching: true,
+  // The customer tracking page carries the tracking code in its URL: never cache it or leak it to other sites.
+  async headers() {
+    const privateHeaders = [
+      { key: "Referrer-Policy", value: "no-referrer" },
+      { key: "Cache-Control", value: "private, no-store" },
+      { key: "X-Robots-Tag", value: "noindex" },
+    ];
+    return [{ source: "/track", headers: privateHeaders }, { source: "/track/:path*", headers: privateHeaders }];
+  },
   turbopack: {
     rules: {
       "*.css": {
