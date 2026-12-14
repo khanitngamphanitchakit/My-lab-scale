@@ -19,7 +19,7 @@
   --warning-soft: #fcf2da;
   --danger: #973e36;
   --danger-soft: #f9eae8;
-  --sans: "Noto Sans Thai", "Leelawadee UI", "Segoe UI", Tahoma, sans-serif;
+  --sans: var(--font-sarabun), "Leelawadee UI", Tahoma, sans-serif;
   min-height: 100dvh;
   background: var(--canvas);
   color: var(--ink);

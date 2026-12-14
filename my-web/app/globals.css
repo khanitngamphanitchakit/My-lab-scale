@@ -8,7 +8,12 @@
   --paper: #f7fafc;
   --rule: #cfdee8;
   --muted: #465e70;
-  --sans: "Segoe UI", Tahoma, sans-serif;
+  --sans: var(--font-sarabun), "Leelawadee UI", Tahoma, sans-serif;
+  --display: var(--font-prompt), var(--font-sarabun), "Leelawadee UI", Tahoma, sans-serif;
+}
+/* Prompt for headings, buttons and status labels. Printed papers (quotation, PO, invoice) keep their own font. */
+:is(h1, h2, h3, .button, .ghost-button, .file-button, .track-again-button, .repair-status, .count-pill, .job-number):not(:is(.quotation-paper, .po-paper, .iv-paper) *) {
+  font-family: var(--display);
 }
 
 * { box-sizing: border-box; }
