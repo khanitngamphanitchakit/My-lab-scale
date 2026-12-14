@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { queueTabs, shellMenu } from "@/app/admin/shell-links";
 import {
-  canOpenBillQueue, canOpenDeliverQueue, canOpenNotifyQueue, canSet, canViewOverview, canViewReceiving, hasAccess, hasOrderButton, matchesQueue, type Operator,
+  canOpenBillQueue, canOpenDeliverQueue, canOpenNotifyQueue, canSet, canViewOverview, canViewReceiving, hasAccess, hasOrderButton, matchesQueue, technicianQueueInMine, type Operator,
 } from "@/app/admin/repairs/permissions";
 import { owner, team } from "./helpers";
 
@@ -9,9 +9,10 @@ import { owner, team } from "./helpers";
 function oldHrefs(actor: Operator): string[] {
   return [
     canSet(actor, "รับเครื่องแล้ว") && "/admin?job=new",
-    hasAccess(actor, "analysis") && "/admin?queue=analysis",
+    // Owner's call 2026-12-14: a technician's analyses and part requests moved into หน้าที่ของฉัน (no tab of their own).
+    hasAccess(actor, "analysis") && !technicianQueueInMine(actor) && "/admin?queue=analysis",
     hasAccess(actor, "quotation") && "/admin?queue=quotation",
-    hasAccess(actor, "parts") && "/admin?queue=parts",
+    hasAccess(actor, "parts") && !(technicianQueueInMine(actor) && !actor.roles.includes("purchasing")) && "/admin?queue=parts",
     canOpenNotifyQueue(actor) && "/admin?queue=notify",
     canOpenDeliverQueue(actor) && "/admin?queue=deliver",
     canOpenBillQueue(actor) && "/admin?queue=bill",
@@ -59,7 +60,7 @@ describe("sidebar menu", () => {
     // After intake a job waits for the technician's assessment (intake itself is customer service's step).
     const jobs = [{ status: "รอเริ่มขั้นตอน ประเมินราคา", quotationStatus: null }, { status: "รอเริ่มขั้นตอน ประเมินราคา", quotationStatus: null }];
     const tabs = queueTabs(people.tech, jobs);
-    expect(tabs.find(tab => tab.key === "analysis")?.count).toBe(jobs.filter(job => matchesQueue(people.tech, job.status, "analysis", null)).length);
+    expect(queueTabs(owner, jobs).find(tab => tab.key === "analysis")?.count).toBe(jobs.filter(job => matchesQueue(owner, job.status, "analysis", null)).length);
     expect(tabs.find(tab => tab.key === "mine")?.count).toBe(2);
   });
 
