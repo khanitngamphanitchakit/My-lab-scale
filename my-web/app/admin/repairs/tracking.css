@@ -22,6 +22,9 @@
 .tracking-slip-print { justify-self: start; }
 .tracking-slip-missing { max-width: 34rem; margin: 2rem auto; padding: 0 1rem; }
 @media print {
+  /* Only the slip on paper: hide the site header and everything else around it. */
+  body:has(.tracking-slip) *:not(.tracking-slip):not(.tracking-slip *):not(:has(.tracking-slip)) { display: none !important; }
+  body:has(.tracking-slip) { background: white !important; }
   .tracking-slip { margin: 0; border-color: #666; }
   .tracking-slip-print { display: none !important; }
 }
