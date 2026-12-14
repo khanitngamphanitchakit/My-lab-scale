@@ -62,6 +62,11 @@ describe("sidebar menu", () => {
     expect(tabs.find(tab => tab.key === "mine")?.count).toBe(2);
   });
 
+  it("parts tab counts only jobs the parts list shows", () => {
+    const jobs = [{ status: "ปิดงานแล้ว", quotationStatus: null }, { status: "รับเครื่องแล้ว", quotationStatus: null }];
+    expect(queueTabs(owner, jobs).find(tab => tab.key === "parts")?.count).toBe(0);
+  });
+
   it("sidebar keeps one work entry that opens the first allowed tab", () => {
     const { finance } = people;
     const work = shellMenu(finance, []).groups.find(group => group.title === "งานซ่อม")!;

@@ -285,3 +285,16 @@ describe("stage timings for the work pages", () => {
     expect(timings[job]).toMatchObject({ stage: 1, state: "onTime" });
   });
 });
+
+describe("stage history for timings", () => {
+  it("leaves out closed jobs", async () => {
+    const { readStageHistory, repairDatabase } = await import("@/app/admin/repairs/store");
+    const { randomUUID } = await import("node:crypto");
+    const open = await intake(people.cs), closed = await intake(people.cs);
+    const db = await repairDatabase();
+    await db.execute({ sql: "INSERT INTO repair_updates (job_id,request_key,status,note) VALUES (?,?,?,?)", args: [closed, randomUUID(), "ปิดงานแล้ว", "ปิดงาน"] });
+    const ids = new Set((await readStageHistory()).map(row => Number(row.job_id)));
+    expect(ids.has(open)).toBe(true);
+    expect(ids.has(closed)).toBe(false);
+  });
+});

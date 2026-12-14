@@ -59,3 +59,14 @@ describe("job page waiting panel", () => {
     expect(waitingTitle({ closed: false, waitingOn: null, role: "ช่างเทคนิค" })).toBe("รอช่างเทคนิค");
   });
 });
+
+describe("job page view", () => {
+  it("an analysed job opened from the analysis menu shows the full job page", async () => {
+    const { jobViewMode } = await import("@/app/admin/repairs/job-panel");
+    expect(jobViewMode({ filter: "analysis", preAnalysis: false, customerReview: false })).toBe("default");
+    expect(jobViewMode({ filter: "analysis", preAnalysis: true, customerReview: false })).toBe("menu");
+    expect(jobViewMode({ filter: "quotation", preAnalysis: false, customerReview: false })).toBe("menu");
+    expect(jobViewMode({ filter: "all", preAnalysis: false, customerReview: true })).toBe("review");
+    expect(jobViewMode({ filter: "all", preAnalysis: false, customerReview: false })).toBe("default");
+  });
+});
