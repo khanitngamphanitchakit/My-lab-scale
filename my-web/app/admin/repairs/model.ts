@@ -49,6 +49,21 @@ const notifyKindByIntake: Record<string, string> = {
 export function notifyKindFor(intakeChannel: string | undefined): string {
   return (intakeChannel && notifyKindByIntake[intakeChannel]) || "บันทึกการแจ้งทาง LINE";
 }
+const phoneLike = /^\+?[\d\s()-]{9,20}$/;
+/**
+ * Contact details for the notify step: the phone to show (quotation first, else intake),
+ * and the detail to show on each channel option, keyed by its record kind.
+ */
+export function notifyContacts(intake: ContactChannel | null, quote: { phone: string; email: string }) {
+  const intakePhone = intake && phoneLike.test(intake.detail) ? intake.detail : "";
+  const phone = quote.phone || intakePhone;
+  const details: Record<string, string> = {};
+  if (phone) details["บันทึกการโทรศัพท์"] = phone;
+  const email = quote.email || (intake?.channel === "อีเมล" ? intake.detail : "");
+  if (email) details["บันทึกการแจ้งทางอีเมล"] = email;
+  if (intake?.detail && ["LINE", "Facebook", "อื่น ๆ"].includes(intake.channel)) details[notifyKindFor(intake.channel)] = intake.detail;
+  return { phone, details };
+}
 /** The channel whose name staff type themselves, in a second box. */
 export const otherChannel = "อื่น ๆ";
 /** What is wrong with a channel and its detail, in Thai, or null when it can be saved. */
