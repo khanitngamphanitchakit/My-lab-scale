@@ -1,0 +1,253 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { approvedStatus, cancelledStatus, chargedStatus, noChargeStatus } from "@/app/admin/repairs/model";
+import { analysisStatus } from "@/app/admin/repairs/findings";
+import { waitingStatus } from "@/app/admin/repairs/permissions";
+import { advance, history, intake, jobState, record, refused, team } from "./helpers";
+
+let people: Awaited<ReturnType<typeof team>>;
+beforeAll(async () => { people = await team(); });
+
+/** Takes a job from intake to the customer's approval of the quotation. */
+async function approvedJob() {
+  const { cs, tech, sales } = people;
+  const job = await intake(cs);
+  await advance(tech, job, analysisStatus);
+  await advance(sales, job, chargedStatus);
+  await advance(sales, job, approvedStatus);
+  return job;
+}
+
+/** Parts stage with parts in stock: issue them and hand the job to the technician. */
+async function issueParts(job: number) {
+  await advance(people.buyer, job, "ตรวจสต็อก");
+  return advance(people.buyer, job, "เบิกอะไหล่แล้ว", { handoff: true });
+}
+
+/** From repair to the delivery being recorded. */
+async function repairAndDeliver(job: number) {
+  const { tech, cs, delivery } = people;
+  await advance(tech, job, "กำลังซ่อม");
+  await advance(tech, job, "ผ่าน QC", { handoff: true });
+  await advance(cs, job, "พร้อมส่งคืน");
+  await advance(cs, job, "นัดส่งมอบแล้ว", { handoff: true });
+  return advance(delivery, job, "ส่งมอบแล้ว", { handoff: true });
+}
+
+/** Billing, then closing. */
+async function billAndClose(job: number) {
+  const { finance } = people;
+  await advance(finance, job, "ออกใบแจ้งหนี้แล้ว");
+  await advance(finance, job, "รอชำระเงิน");
+  await advance(finance, job, "รับชำระแล้ว", { handoff: true });
+  return advance(finance, job, "ปิดงานแล้ว");
+}
+
+describe("full repair flow", () => {
+  it("goes from intake to closed, each department in turn", async () => {
+    const job = await approvedJob();
+    expect((await jobState(job)).status).toBe(waitingStatus(2));
+    expect((await issueParts(job)).status).toBe(waitingStatus(3));
+    expect((await repairAndDeliver(job)).status).toBe(waitingStatus(6));
+    expect((await billAndClose(job)).status).toBe("ปิดงานแล้ว");
+    expect(await history(job)).toEqual([
+      "รับเครื่องแล้ว", waitingStatus(1), analysisStatus, chargedStatus, approvedStatus, waitingStatus(2),
+      "ตรวจสต็อก", "เบิกอะไหล่แล้ว", waitingStatus(3), "กำลังซ่อม", "ผ่าน QC", waitingStatus(4),
+      "พร้อมส่งคืน", "นัดส่งมอบแล้ว", waitingStatus(5), "ส่งมอบแล้ว", waitingStatus(6),
+      "ออกใบแจ้งหนี้แล้ว", "รอชำระเงิน", "รับชำระแล้ว", waitingStatus(7), "ปิดงานแล้ว",
+    ]);
+  });
+
+  it("refuses a second save made from a page that was not reloaded", async () => {
+    const job = await intake(people.cs);
+    const { latest } = await jobState(job);
+    await advance(people.tech, job, analysisStatus);
+    const { saveRepair } = await import("@/app/admin/repairs/store");
+    const stale = await saveRepair({ job, latest, customer: "", equipment: "", serial: "", status: chargedStatus,
+      note: "x", key: crypto.randomUUID(), photos: [], kind: "", reference: "" }, people.sales, false, false);
+    expect(stale).toBeNull();
+  });
+
+  it("saves a repeated request only once", async () => {
+    const job = await intake(people.cs);
+    const before = await history(job);
+    const { saveRepair } = await import("@/app/admin/repairs/store");
+    const { latest } = await jobState(job);
+    const input = { job, latest, customer: "", equipment: "", serial: "", status: analysisStatus,
+      note: "x", key: crypto.randomUUID(), photos: [], kind: "", reference: "" };
+    expect(await saveRepair(input, people.tech, false, false)).toBe(job);
+    expect(await saveRepair(input, people.tech, false, false)).toBe(job);
+    expect(await history(job)).toEqual([...before, analysisStatus]);
+  });
+});
+
+describe("permissions by role", () => {
+  it("refuses a department recording another department's step", async () => {
+    const { cs, tech, sales, buyer, delivery, finance } = people;
+    const job = await intake(cs);
+    await refused(cs, job, analysisStatus);
+    await refused(finance, job, analysisStatus);
+    await advance(tech, job, analysisStatus);
+    await refused(tech, job, approvedStatus);
+    await refused(buyer, job, chargedStatus);
+    await advance(sales, job, chargedStatus);
+    await advance(sales, job, approvedStatus);
+    await refused(tech, job, "เบิกอะไหล่แล้ว", { handoff: true });
+    await refused(delivery, job, "ส่งมอบแล้ว", { handoff: true });
+  });
+
+  it("refuses skipping steps", async () => {
+    const { cs, tech, sales, finance, delivery } = people;
+    const job = await intake(cs);
+    // Before the analysis nobody prices or repairs.
+    await refused(sales, job, chargedStatus);
+    await refused(tech, job, "กำลังซ่อม");
+    await refused(tech, job, "ผ่าน QC", { handoff: true });
+    await refused(delivery, job, "ส่งมอบแล้ว", { handoff: true });
+    await refused(finance, job, "ปิดงานแล้ว");
+    await advance(tech, job, analysisStatus);
+    // Repair waits for the customer's approval and the parts.
+    await refused(tech, job, "กำลังซ่อม");
+  });
+
+  it("refuses a deactivated account", async () => {
+    const job = await intake(people.cs);
+    const { disableStaff } = await import("@/app/admin/accounts/staff");
+    const { staff } = await import("./helpers");
+    const leaver = await staff("leaver1", ["technician"]);
+    await disableStaff("leaver1");
+    await refused(leaver, job, analysisStatus);
+  });
+
+  it("closes only after billing", async () => {
+    const job = await approvedJob();
+    await issueParts(job);
+    await repairAndDeliver(job);
+    // At billing, before payment is recorded, the job cannot be closed yet.
+    await refused(people.finance, job, "ปิดงานแล้ว");
+    await advance(people.finance, job, "ออกใบแจ้งหนี้แล้ว");
+    await refused(people.finance, job, "ปิดงานแล้ว");
+  });
+
+  it("lets nobody but the owner change a closed job", async () => {
+    const job = await approvedJob();
+    await issueParts(job);
+    await repairAndDeliver(job);
+    await billAndClose(job);
+    for (const person of Object.values(people)) await refused(person, job, "รับชำระแล้ว");
+  });
+});
+
+describe("parts", () => {
+  it("starts the repair straight away when the parts are in stock", async () => {
+    const job = await approvedJob();
+    await issueParts(job);
+    expect((await advance(people.tech, job, "กำลังซ่อม")).status).toBe("กำลังซ่อม");
+  });
+
+  it("waits for ordered parts before the repair starts", async () => {
+    const { buyer, tech } = people;
+    const job = await approvedJob();
+    await advance(buyer, job, "ขอจัดซื้ออะไหล่");
+    await advance(buyer, job, "รออะไหล่");
+    await refused(tech, job, "กำลังซ่อม");
+    await advance(buyer, job, "ได้รับอะไหล่แล้ว");
+    await refused(tech, job, "กำลังซ่อม");
+    expect((await advance(buyer, job, "เบิกอะไหล่แล้ว", { handoff: true })).status).toBe(waitingStatus(3));
+    expect((await advance(tech, job, "กำลังซ่อม")).status).toBe("กำลังซ่อม");
+  });
+});
+
+describe("going back", () => {
+  it("lets QC send the work back for another repair", async () => {
+    const { tech } = people;
+    const job = await approvedJob();
+    await issueParts(job);
+    await advance(tech, job, "กำลังซ่อม");
+    await advance(tech, job, "ทดสอบหลังซ่อม");
+    await advance(tech, job, "ส่งกลับแก้ไข");
+    await advance(tech, job, "กำลังซ่อม");
+    expect((await advance(tech, job, "ผ่าน QC", { handoff: true })).status).toBe(waitingStatus(4));
+  });
+
+  it("lets only the manager move a job back to an earlier step, with a reason, keeping the history", async () => {
+    const { tech, manager, cs } = people;
+    const job = await approvedJob();
+    await issueParts(job);
+    await advance(tech, job, "กำลังซ่อม");
+    const before = await history(job);
+    await refused(tech, job, waitingStatus(1), { correction: true });
+    await refused(cs, job, waitingStatus(1), { correction: true });
+    await refused(manager, job, waitingStatus(1), { correction: true, note: "  " });
+    // Only to an earlier step.
+    await refused(manager, job, waitingStatus(5), { correction: true, note: "ข้ามไปส่งมอบ" });
+    const after = await advance(manager, job, waitingStatus(1), { correction: true, note: "ช่างวิเคราะห์อาการผิด" });
+    expect(after.status).toBe(waitingStatus(1));
+    expect(await history(job)).toEqual([...before, waitingStatus(1)]);
+    const { repairDatabase } = await import("@/app/admin/repairs/store");
+    const overrides = await (await repairDatabase()).execute({
+      sql: "SELECT u.note FROM repair_overrides o JOIN repair_updates u ON u.id=o.update_id WHERE u.job_id=?", args: [job] });
+    expect(overrides.rows.map(row => row.note)).toEqual(["ช่างวิเคราะห์อาการผิด"]);
+  });
+});
+
+describe("free of charge", () => {
+  it("skips the quotation but still goes through billing before closing", async () => {
+    const { cs, tech, finance } = people;
+    const job = await intake(cs);
+    await advance(tech, job, analysisStatus);
+    expect((await advance(tech, job, noChargeStatus)).status).toBe(waitingStatus(2));
+    await issueParts(job);
+    expect((await repairAndDeliver(job)).status).toBe(waitingStatus(6));
+    await refused(finance, job, "ปิดงานแล้ว");
+    expect((await billAndClose(job)).status).toBe("ปิดงานแล้ว");
+    expect(await history(job)).not.toContain(chargedStatus);
+  });
+
+  it("sends a free job back for a quotation when a cost turns up", async () => {
+    const { cs, tech, sales } = people;
+    const job = await intake(cs);
+    await advance(tech, job, analysisStatus);
+    await advance(tech, job, noChargeStatus);
+    await issueParts(job);
+    await advance(tech, job, "กำลังซ่อม");
+    // Paid work waits for the customer's approval of the new quotation.
+    expect((await advance(sales, job, chargedStatus)).status).toBe(chargedStatus);
+    await refused(tech, job, "ผ่าน QC", { handoff: true });
+    expect((await advance(sales, job, approvedStatus)).status).toBe(waitingStatus(2));
+  });
+
+  it("refuses the extra-cost step on a job that is already charged", async () => {
+    const job = await approvedJob();
+    await issueParts(job);
+    await advance(people.tech, job, "กำลังซ่อม");
+    await refused(people.sales, job, chargedStatus);
+  });
+});
+
+describe("cancelled repair", () => {
+  it("returns the instrument, bills the inspection fee, then closes", async () => {
+    const { cs, tech, sales, delivery, finance } = people;
+    const job = await intake(cs);
+    await advance(tech, job, analysisStatus);
+    await advance(sales, job, chargedStatus);
+    // The customer declines: no parts and no repair, straight to returning the instrument.
+    expect((await advance(sales, job, cancelledStatus)).status).toBe(waitingStatus(5));
+    await refused(people.buyer, job, "เบิกอะไหล่แล้ว", { handoff: true });
+    await refused(tech, job, "กำลังซ่อม");
+    await refused(finance, job, "ออกใบแจ้งหนี้แล้ว");
+    expect((await advance(delivery, job, "ส่งมอบแล้ว", { handoff: true })).status).toBe(waitingStatus(6));
+    expect((await billAndClose(job)).status).toBe("ปิดงานแล้ว");
+    const statuses = await history(job);
+    expect(statuses).not.toContain("กำลังซ่อม");
+    expect(statuses).not.toContain(waitingStatus(2));
+  });
+
+  it("does not let the technician record the customer's decision", async () => {
+    const job = await intake(people.cs);
+    await advance(people.tech, job, analysisStatus);
+    await advance(people.sales, job, chargedStatus);
+    await refused(people.tech, job, cancelledStatus);
+    await refused(people.tech, job, approvedStatus);
+    expect(await record(people.sales, job, cancelledStatus)).toBe(job);
+  });
+});
