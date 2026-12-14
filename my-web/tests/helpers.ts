@@ -12,8 +12,10 @@ export async function staff(username: string, roles: Role[]): Promise<Operator> 
   return { username, owner: false, roles };
 }
 
-/** Every department, one account each, as the real company sets them up. */
+/** Every department, one account each, as the real company sets them up, plus the owner's account. */
 export async function team() {
+  const { setAdminPassword } = await import("@/lib/admin-db.mjs");
+  await setAdminPassword("owner-password-123");
   return {
     cs: await staff("cs1", ["cs"]),
     tech: await staff("tech1", ["technician"]),
