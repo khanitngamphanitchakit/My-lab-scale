@@ -57,7 +57,8 @@
 .row-menu .row-menu-item, .queue-table .row-menu a.row-menu-item { display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 44px; padding: 0 .8rem;
   border: 0; border-radius: 7px; background: none; color: var(--ink); font: 500 .95rem var(--sans); text-align: left; text-decoration: none; cursor: pointer; }
 /* Hover and keyboard focus tint each item in its own colour: Edit blue, Delete red. */
-.row-menu .row-menu-item:is(:hover, :focus-visible) { background: var(--brand-soft); color: var(--brand); }
+.row-menu .row-menu-item:is(:hover, :focus-visible),
+.queue-table .row-menu a.row-menu-item:is(:hover, :focus-visible) { background: var(--brand-soft); color: var(--brand); }
 .row-menu .row-menu-item.is-danger { color: var(--danger); }
 .row-menu .row-menu-item.is-danger:is(:hover, :focus-visible) { background: var(--danger-soft); color: var(--danger); }
 .row-menu .row-menu-item:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
