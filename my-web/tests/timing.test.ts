@@ -50,3 +50,12 @@ describe("queue order", () => {
     expect(queueOrder([1, 2, 3, 4, 5].map(id => ({ id })), timings).map(job => job.id)).toEqual([4, 2, 3, 1, 5]);
   });
 });
+
+describe("job page waiting panel", () => {
+  it("waiting title", async () => {
+    const { waitingTitle } = await import("@/app/admin/repairs/job-panel");
+    expect(waitingTitle({ closed: true, waitingOn: null, role: "ช่างเทคนิค" })).toBe("ปิดงานแล้ว");
+    expect(waitingTitle({ closed: false, waitingOn: { title: "รอฝ่ายจัดส่งส่งมอบเครื่อง" }, role: "ช่างเทคนิค" })).toBe("รอฝ่ายจัดส่งส่งมอบเครื่อง");
+    expect(waitingTitle({ closed: false, waitingOn: null, role: "ช่างเทคนิค" })).toBe("รอช่างเทคนิค");
+  });
+});
