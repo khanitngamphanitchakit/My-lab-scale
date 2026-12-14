@@ -13,7 +13,19 @@ export function TrackingActions({ job, url, canRegenerate }: { job: number; url:
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(url);
+      if (navigator.clipboard) await navigator.clipboard.writeText(url);
+      else {
+        // Plain-http pages (LAN IP) have no clipboard API: copy through a hidden text box.
+        const box = document.createElement("textarea");
+        box.value = url;
+        box.style.position = "fixed";
+        box.style.opacity = "0";
+        document.body.append(box);
+        box.select();
+        const copied = document.execCommand("copy");
+        box.remove();
+        if (!copied) throw new Error("copy failed");
+      }
       showToast("คัดลอกลิงก์ติดตามงานแล้ว");
     } catch {
       setError("คัดลอกไม่สำเร็จ กรุณาคัดลอกลิงก์ด้วยตนเอง: " + url);
