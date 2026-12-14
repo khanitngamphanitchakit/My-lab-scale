@@ -13,6 +13,9 @@
 .tracking-actions [role=alert] { flex-basis: 100%; margin: 0; }
 .tracking-confirm p { margin: 0 0 1rem; max-width: 28rem; }
 
+/* The printed slip keeps its original font, spacing and grey text (redesign spec: printed papers do not change). */
+.tracking-slip { --muted: #465e70; font-family: var(--font-sarabun), "Leelawadee UI", Tahoma, sans-serif; line-height: 1.5; }
+.tracking-slip h1 { font-family: var(--font-prompt), var(--font-sarabun), "Leelawadee UI", Tahoma, sans-serif; }
 .tracking-slip { max-width: 34rem; margin: 2rem auto; padding: 1.5rem; border: 1px dashed #999; border-radius: .5rem; background: white; color: #111; display: grid; gap: 1rem; }
 .tracking-slip header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .tracking-slip h1 { margin: 0; font-size: 1.25rem; }
