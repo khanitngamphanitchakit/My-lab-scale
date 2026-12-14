@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { myDuties, stepLink } from "@/app/admin/repairs/my-work";
 import { queueTabs } from "@/app/admin/shell-links";
-import { inMyQueue, waitingStatus, type Operator } from "@/app/admin/repairs/permissions";
-import { chargedStatus } from "@/app/admin/repairs/model";
+import { awaitsPartRequest, inMyQueue, waitingStatus, type Operator } from "@/app/admin/repairs/permissions";
+import { approvedStatus, chargedStatus } from "@/app/admin/repairs/model";
 import { analysisStatus } from "@/app/admin/repairs/findings";
 import { team } from "./helpers";
 
@@ -45,6 +45,14 @@ describe("one work page per department", () => {
     expect(stepLink(people.finance, job("ออกใบแจ้งหนี้แล้ว"))).toEqual({ label: "รับชำระเงิน", href: "/admin?job=7#closing" });
     expect(stepLink(people.finance, job(waitingStatus(7)))).toEqual({ label: "ปิดงาน", href: "/admin?job=7#closing" });
     expect(stepLink(people.delivery, job(waitingStatus(4)))).toBeNull();
+  });
+
+  it("the technician's part-request button is for the parts stage only, not once repair has started", () => {
+    const parts = myDuties(people.tech).find(duty => duty.key === "parts")!;
+    expect(parts.match(job(waitingStatus(2), approvedStatus))).toBe(true);
+    expect(parts.match(job("กำลังซ่อม", approvedStatus))).toBe(false);
+    expect(inMyQueue(people.tech, waitingStatus(2), approvedStatus)).toBe(true);
+    expect(awaitsPartRequest(people.tech, "กำลังซ่อม", approvedStatus)).toBe(false);
   });
 
   it("a page the owner switched on for one person still shows as a tab", () => {
