@@ -8,7 +8,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "parts:import": "node --env-file-if-exists=.env.local scripts/import-parts.mjs"
+    "parts:import": "node --env-file-if-exists=.env.local scripts/import-parts.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@inquirer/password": "^5.3.1",
