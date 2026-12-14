@@ -365,6 +365,7 @@ div.handover-form { display: grid; gap: .8rem; }
 
 /* The customer column keeps room for a name and breaks between words, not inside them. */
 .queue-table .q-customer { min-width: 9rem; overflow-wrap: break-word; }
+.queue-table .q-job { min-width: 10.5rem; }
 
 /* Phones: each job becomes a card (job and date on top, customer, status, then actions) instead of a squeezed table. */
 @media (max-width: 640px) {
