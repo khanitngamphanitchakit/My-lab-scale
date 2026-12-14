@@ -42,6 +42,25 @@ export function customerProgress(statuses: string[]): Progress {
   return { steps: cancelledSteps, current, done };
 }
 
+/** Rate-limit bucket for an address: IPv4 as is, IPv6 by its /64 (one household or server gets a whole /64). */
+export function ipBucket(ip: string): string {
+  const address = ip.trim().toLowerCase();
+  if (!address.includes(":")) return address;
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(address);
+  if (mapped) return mapped[1];
+  const [head, tail = ""] = address.split("::");
+  const left = head ? head.split(":") : [], right = tail ? tail.split(":") : [];
+  const groups = address.includes("::") ? [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right] : left;
+  return groups.slice(0, 4).map(g => parseInt(g, 16).toString(16)).join(":") + "::/64";
+}
+
+/** Origin for links customers open: PUBLIC_SITE_URL when set, otherwise the request's own host. */
+export function publicOrigin(configured: string | undefined, host: string, proto: string | null): string {
+  if (configured?.trim()) return configured.trim().replace(/\/+$/, "");
+  const scheme = proto?.split(",")[0].trim() || (/^(localhost|127\.|192\.168\.|10\.)/.test(host) ? "http" : "https");
+  return `${scheme}://${host.split(",")[0].trim()}`;
+}
+
 export function trackUrl(origin: string, job: number, code: string): string {
   return `${origin}/track?job=${jobNumber(job)}&code=${code}`;
 }
