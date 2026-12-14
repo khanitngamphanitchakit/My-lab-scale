@@ -217,14 +217,6 @@ div.handover-form { display: grid; gap: .8rem; }
 .repair-work > .surface { margin-top: 1.25rem; }
 
 .queue-actions { flex-wrap: nowrap; }
-.queue-actions .queue-icon-button {
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  flex: none;
-  padding: 0;
-}
 .job-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: start; margin-top: 1.25rem; }
 .job-main, .job-side { display: grid; gap: 1.25rem; min-width: 0; }
 
@@ -317,7 +309,7 @@ div.handover-form { display: grid; gap: .8rem; }
 /* Job list row: keep every cell and action on one tidy line, all actions the same height and shape. */
 .queue-table :is(time, .repair-status) { white-space: nowrap; }
 .queue-actions { align-items: center; gap: .5rem; }
-.queue-actions :is(.button, .ghost-button):not(.queue-icon-button) {
+.queue-actions :is(.button, .ghost-button):not(.row-menu-button) {
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
   padding: 0 .8rem; border-radius: 8px; font-size: .88rem; white-space: nowrap;
 }
@@ -388,17 +380,3 @@ div.handover-form { display: grid; gap: .8rem; }
   .queue-table .q-actions { padding-top: .25rem; }
   .queue-table .q-actions .queue-actions { justify-content: flex-start; }
 }
-
-/* Job row "⋮" menu (native popover, placed by job-row-menu.tsx). */
-.job-menu { position: fixed; inset: auto; margin: 0; min-width: 10rem; padding: .35rem; border: 1px solid var(--rule); border-radius: 10px;
-  background: white; color: var(--ink); box-shadow: 0 10px 30px rgb(16 24 40 / .16); }
-.job-menu-form { margin: 0; }
-.job-menu-item, .queue-table .job-menu a.job-menu-item { display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 44px; padding: 0 .8rem; border: 0; border-radius: 7px;
-  background: none; color: var(--ink); font: 500 .95rem var(--sans); text-align: left; text-decoration: none; cursor: pointer; }
-.job-menu-item:hover, .job-menu-item:focus-visible { background: var(--paper); }
-.job-menu-item:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
-.job-menu-item.is-danger { color: var(--danger); }
-.job-menu-item.is-danger:hover, .job-menu-item.is-danger:focus-visible { background: var(--danger-soft); }
-.job-menu-item:disabled { opacity: .6; cursor: progress; }
-.job-menu-button:has(+ .job-menu:popover-open) { background: var(--paper); border-color: var(--brand); }
-
