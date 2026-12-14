@@ -56,7 +56,8 @@ describe("sidebar menu", () => {
   });
 
   it("tabs count like matchesQueue", () => {
-    const jobs = [{ status: "รับเครื่องแล้ว", quotationStatus: null }, { status: "รับเครื่องแล้ว", quotationStatus: null }];
+    // After intake a job waits for the technician's assessment (intake itself is customer service's step).
+    const jobs = [{ status: "รอเริ่มขั้นตอน ประเมินราคา", quotationStatus: null }, { status: "รอเริ่มขั้นตอน ประเมินราคา", quotationStatus: null }];
     const tabs = queueTabs(people.tech, jobs);
     expect(tabs.find(tab => tab.key === "analysis")?.count).toBe(jobs.filter(job => matchesQueue(people.tech, job.status, "analysis", null)).length);
     expect(tabs.find(tab => tab.key === "mine")?.count).toBe(2);
