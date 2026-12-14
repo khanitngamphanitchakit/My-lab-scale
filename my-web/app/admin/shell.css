@@ -85,26 +85,29 @@
 .shell-menu { display: contents; }
 .shell-menu-button { display: none; }
 .shell-brand { display: grid; place-items: center; min-height: 48px; padding: .4rem; background: white; border-radius: 8px; }
-.shell-create { display: grid; place-items: center; min-height: 44px; padding: .5rem; border: 1px solid #697c90; border-radius: 8px; background: #33475c; color: white; text-decoration: none; text-align: center; font-size: .85rem; font-weight: 650; }
-.shell-side nav { display: grid; gap: .2rem; }
+/* The one create button: solid ink-2 on the ink sidebar, flat like every button. */
+.shell-create { display: grid; place-items: center; min-height: 44px; padding: .5rem; border: 1px solid #3A5A78; border-radius: 6px; background: var(--ink-2); color: white; text-decoration: none; text-align: center; font-size: .92rem; font-weight: 650; }
+.shell-side nav { display: grid; gap: .1rem; }
+.shell-group h2 { margin: 0 0 .2rem; padding: 0 .75rem; color: #B9C7D4; font-size: .78rem; font-weight: 600; line-height: 1.3; }
+.shell-count { color: #D5DDE4; font-size: .82rem; font-variant-numeric: tabular-nums; }
+.shell-side [aria-current=page] .shell-count { color: var(--ink); }
 .shell-side nav a {
   display: flex; align-items: center; justify-content: space-between; gap: .5rem;
-  padding: .6rem .75rem; border-radius: 8px; text-decoration: none; font-size: .9rem;
+  padding: .55rem .75rem; border-radius: 6px; text-decoration: none; font-size: .9rem; line-height: 1.3;
 }
-.shell-queues { margin-bottom: 1rem; }
-.shell-side :is(nav a, .shell-create):hover { background: #3c5269; }
-.shell-side :is(nav a, .shell-create):active { background: #45617b; }
-.shell-side :focus-visible { outline-color: #c5e2ff; }
+.shell-side :is(nav a, .shell-create):hover { background: #2B4C6B; }
+.shell-side :is(nav a, .shell-create):active { background: #34597C; }
+.shell-side :focus-visible { outline-color: var(--amber); }
 .shell-side :is(nav a, .shell-create)[aria-current=page],
-.admin-shell:has(.intake-create) .shell-create[href="/admin?job=new"] { background: #dbeafa; color: #193c60; font-weight: 700; }
-.shell-user { margin-top: auto; display: flex; align-items: center; gap: .35rem; padding: .55rem; border-radius: 8px; background: #1c2938; }
+.admin-shell:has(.intake-create) .shell-create[href="/admin?job=new"] { background: var(--brand-soft); color: var(--ink); font-weight: 700; }
+.shell-user { margin-top: auto; display: flex; align-items: center; gap: .35rem; padding: .55rem; border-radius: 6px; background: #0F2438; }
 .shell-who { min-width: 0; flex: 1; }
 .shell-who strong, .shell-who small { display: block; overflow-wrap: anywhere; }
 .shell-who strong { font-size: .8rem; font-weight: 600; }
-.shell-who small { color: #c6d1dd; font-size: .8rem; }
+.shell-who small { color: #D5DDE4; font-size: .8rem; }
 .shell-user button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; cursor: pointer; }
-.shell-user button:hover:not(:disabled) { background: #3c5269; }
-.shell-user button:active:not(:disabled) { background: #45617b; }
+.shell-user button:hover:not(:disabled) { background: #2B4C6B; }
+.shell-user button:active:not(:disabled) { background: #34597C; }
 .shell-content { min-width: 0; padding: clamp(1rem, 2.2vw, 2rem); }
 
 .accounts-head { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; margin-bottom: 1.15rem; }
@@ -144,14 +147,14 @@
   .shell-brand { min-height: 44px; padding: .3rem .6rem; }
   .shell-brand img { width: 76px; }
   .shell-menu-button { display: inline-flex; justify-self: end; align-items: center; gap: .45rem; min-height: 44px; padding: 0 .9rem;
-    border: 1px solid #697c90; border-radius: 8px; background: #33475c; color: white; font: 600 .92rem var(--display, inherit); cursor: pointer; }
-  .shell-menu-button:hover { background: #3c5269; }
+    border: 1px solid #3A5A78; border-radius: 6px; background: var(--ink-2); color: white; font: 600 .92rem var(--display, inherit); cursor: pointer; }
+  .shell-menu-button:hover { background: #2B4C6B; }
   .shell-menu { display: none; }
   .shell-menu[data-open=true] { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: .65rem;
     max-height: calc(100dvh - 4.5rem); overflow-y: auto; overscroll-behavior: contain; padding-bottom: .3rem; }
   .shell-menu nav { grid-column: 1 / -1; display: flex; flex-wrap: wrap; }
-  .shell-queues { margin-bottom: 0; }
-  .shell-create { align-self: center; }
+  .shell-group h2 { flex-basis: 100%; }
+  .shell-create { grid-column: 1 / -1; }
   .shell-user { grid-column: 1 / -1; }
 }
 
