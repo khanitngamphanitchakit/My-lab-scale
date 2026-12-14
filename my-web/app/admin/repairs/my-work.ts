@@ -1,6 +1,6 @@
 import { appointedStatus, deliveredStatus, stageOf, workflow } from "./model";
 import {
-  awaitsQuotationResponse, canAssessCharge, canOpenBillQueue, canRequestParts, canSet, hasAccess, matchesQueue,
+  awaitsPartRequest, awaitsQuotationResponse, canAssessCharge, canOpenBillQueue, canSet, hasAccess, matchesQueue,
   technicianQueueInMine, waitingStatus, type Operator, type Role,
 } from "./permissions";
 import type { RepairJob } from "./store";
@@ -25,7 +25,7 @@ export function myDuties(actor: Operator): Duty[] {
     has("cs") && { key: "notify", label: "แจ้งซ่อมเสร็จ / นัดส่งมอบ", stage: 4, match: recordsAs("cs", 4) },
     has("technician") && { key: "analysis", label: "ตรวจและวิเคราะห์อาการ", stage: 1, match: recordsAs("technician", 1) },
     has("technician") && technicianQueueInMine(actor) && hasAccess(actor, "parts") &&
-      { key: "parts", label: "ขอเบิกอะไหล่", stage: 2, match: job => canRequestParts(actor, job.status, job.quotationStatus) },
+      { key: "parts", label: "ขอเบิกอะไหล่", stage: 2, match: job => awaitsPartRequest(actor, job.status, job.quotationStatus) },
     has("technician") && { key: "repair", label: "ซ่อม สอบเทียบและตรวจคุณภาพ", stage: 3, match: recordsAs("technician", 3) },
     has("sales") && { key: "quote", label: "ทำใบเสนอราคา", stage: 1, match: job => canAssessCharge(actor, job.status) },
     has("sales") && { key: "answer", label: "รอลูกค้าตอบ", stage: 1, match: job => awaitsQuotationResponse(job.status) },

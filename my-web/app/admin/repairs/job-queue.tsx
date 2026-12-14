@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { inMyQueue, technicianQueueInMine } from "./permissions";
+import { awaitsPartRequest, inMyQueue, technicianQueueInMine } from "./permissions";
 import { awaitsQuotationResponse, canAnalyse, canBeginWork, canFinishWork, needsAnalysis, canAssessCharge, canDecideQuotation, canStartRepair, canEditQuotation, canRequestParts, canSet, hasAccess, jobMenuRoles, quotationResponseLabel, tracksQuotationResponses, waitingStatus, type Operator, type QueueFilter } from "./permissions";
 import { appointedStatus, approvedStatus, cancelledStatus, jobNumber, noChargeStatus, stageOf, statusLabel, workflow } from "./model";
 import type { RepairJob } from "./store";
@@ -148,7 +148,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { j
               : !awaitingResponse && canEditQuotation(actor) && hasAccess(actor, "updateJob") && canAssessCharge(actor, job.status)
                 ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}`}>ออกใบเสนอราคา</Link>
               // Technicians request parts from their own list now (no parts tab): the button opens the job at the request form.
-              : technicianQueueInMine(actor) && hasAccess(actor, "parts") && canRequestParts(actor, job.status, job.quotationStatus)
+              : technicianQueueInMine(actor) && hasAccess(actor, "parts") && awaitsPartRequest(actor, job.status, job.quotationStatus)
                 ? <Link className="ghost-button" href={`/admin?job=${job.id}#part-request`}>ขอเบิกอะไหล่</Link>
               : <span className="queue-note">{quoteState(job.status)}</span>)}
             {(editable || deletable) && <RowMenu label={`ตัวเลือกใบงาน ${jobNumber(job.id)}`} editHref={editable ? `/admin?job=${job.id}&view=editJob#intake-editor` : undefined}>

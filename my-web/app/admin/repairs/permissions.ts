@@ -232,10 +232,14 @@ export function matchesQueue(actor: Operator, status: string, filter: QueueFilte
 export function technicianQueueInMine(actor: Operator) {
   return !actor.owner && actor.roles.includes("technician") && hasAccess(actor, "mine");
 }
+/** A job in the parts stage whose parts this person may request (once repair starts, extra parts are requested from the job page). */
+export function awaitsPartRequest(actor: Operator, status: string, quotationStatus: string | null) {
+  return stageOf(status) === workflow[2] && canRequestParts(actor, status, quotationStatus);
+}
 /** หน้าที่ของฉัน: the jobs this person records the next step on, plus (technicians) jobs ready for a part request. */
 export function inMyQueue(actor: Operator, status: string, quotationStatus: string | null) {
   return matchesQueue(actor, status, "mine", quotationStatus) ||
-    (technicianQueueInMine(actor) && hasAccess(actor, "parts") && canRequestParts(actor, status, quotationStatus)) ||
+    (technicianQueueInMine(actor) && hasAccess(actor, "parts") && awaitsPartRequest(actor, status, quotationStatus)) ||
     (!actor.owner && actor.roles.includes("sales") && hasAccess(actor, "mine") && (canAssessCharge(actor, status) || awaitsQuotationResponse(status)));
 }
 
