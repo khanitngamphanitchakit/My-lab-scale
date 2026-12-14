@@ -7,6 +7,7 @@ import { canDecideQuotation, canEditQuotation, canOpenJob, hasAccess, operatorNa
 import { refreshOperator } from "../accounts/staff";
 import type { AppDatabase, AppTransaction } from "../../../lib/postgres.mjs";
 import { analysisStatus, type Finding, type SavedFinding, type StockChoice } from "./findings";
+import { issueTrackingCode } from "../../track/tracking-store";
 
 async function upgradeSqliteParts(db: AppDatabase) {
   const tx = await db.transaction("write");
@@ -147,6 +148,12 @@ export async function repairDatabase() {
       branch TEXT NOT NULL DEFAULT '', address TEXT NOT NULL DEFAULT '', customer_code TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS repair_contact_channels (
       job_id INTEGER PRIMARY KEY REFERENCES repair_jobs(id), channel TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', via TEXT NOT NULL DEFAULT '')`,
+    // Customer tracking (supabase/migrations/20261217090000_repair_tracking.sql). Older jobs get a code on first read.
+    `CREATE TABLE IF NOT EXISTS repair_tracking_codes (
+      job_id INTEGER PRIMARY KEY REFERENCES repair_jobs(id), code TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL)`,
+    `CREATE TABLE IF NOT EXISTS repair_tracking_attempts (
+      id INTEGER PRIMARY KEY, ip_hash TEXT NOT NULL, created_at TEXT NOT NULL)`,
+    "CREATE INDEX IF NOT EXISTS repair_tracking_attempts_ip ON repair_tracking_attempts(ip_hash, created_at)",
   ], "write").then(() => upgradeSqliteParts(db)).catch(error => { initialization = undefined; throw error; });
   await initialization;
   return db;
@@ -475,6 +482,7 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
       const result = await tx.execute({sql: "INSERT INTO repair_jobs(customer,equipment,serial) VALUES (?,?,?) RETURNING id",
         args: [input.customer, input.equipment, input.serial]});
       jobId = Number(result.rows[0].id);
+      await issueTrackingCode(tx, jobId);
       if (input.contact && Object.values(input.contact).some(Boolean)) {
         const date = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok"}).format(new Date());
         const quote = {...newQuotation(input.customer,"QT-"+jobNumber(jobId),date), ...input.contact};
