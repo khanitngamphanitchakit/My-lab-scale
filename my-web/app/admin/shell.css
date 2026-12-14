@@ -73,6 +73,8 @@
   display: flex; flex-direction: column; gap: 1.1rem;
   padding: .8rem; background: var(--side); color: #eff3f7; border-inline-end: 1px solid var(--side);
 }
+.shell-menu { display: contents; }
+.shell-menu-button { display: none; }
 .shell-brand { display: grid; place-items: center; min-height: 48px; padding: .4rem; background: white; border-radius: 8px; }
 .shell-create { display: grid; place-items: center; min-height: 44px; padding: .5rem; border: 1px solid #697c90; border-radius: 8px; background: #33475c; color: white; text-decoration: none; text-align: center; font-size: .85rem; font-weight: 650; }
 .shell-side nav { display: grid; gap: .2rem; }
@@ -122,14 +124,41 @@
 .profile-details dd { overflow-wrap: anywhere; }
 
 @media (max-width: 700px) {
-  .staff-login, .admin-shell { grid-template-columns: 1fr; }
+  .staff-login { grid-template-columns: minmax(0, 1fr); }
+  .admin-shell { grid-template-columns: minmax(0, 1fr); }
   .login-intro { padding: 1.5rem; }
   .login-intro-logo { width: min(100%, 9rem); margin-bottom: .75rem; }
   .login-pane { align-items: start; }
-  .shell-side { position: static; height: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: .65rem; }
-  .shell-side:has(> .shell-create + .shell-create) > .shell-brand { grid-column: 1 / -1; }
-  .shell-side nav { grid-column: 1 / -1; display: flex; flex-wrap: wrap; }
+  /* Phones: a slim top bar with the logo and a menu button; the full menu opens below it. */
+  .shell-side { position: sticky; top: 0; z-index: 30; height: auto; overflow: visible; display: grid; grid-template-columns: auto minmax(0, 1fr);
+    align-items: center; gap: .65rem; padding: .55rem .8rem; }
+  .shell-brand { min-height: 44px; padding: .3rem .6rem; }
+  .shell-brand img { width: 76px; }
+  .shell-menu-button { display: inline-flex; justify-self: end; align-items: center; gap: .45rem; min-height: 44px; padding: 0 .9rem;
+    border: 1px solid #697c90; border-radius: 8px; background: #33475c; color: white; font: 600 .92rem var(--display, inherit); cursor: pointer; }
+  .shell-menu-button:hover { background: #3c5269; }
+  .shell-menu { display: none; }
+  .shell-menu[data-open=true] { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: .65rem;
+    max-height: calc(100dvh - 4.5rem); overflow-y: auto; overscroll-behavior: contain; padding-bottom: .3rem; }
+  .shell-menu nav { grid-column: 1 / -1; display: flex; flex-wrap: wrap; }
   .shell-queues { margin-bottom: 0; }
   .shell-create { align-self: center; }
   .shell-user { grid-column: 1 / -1; }
 }
+
+/* Phones: each staff account becomes a card instead of a table wider than the screen. */
+@media (max-width: 640px) {
+  .staff-table { overflow: visible; }
+  .staff-table table { min-width: 0; }
+  .staff-table :is(table, tbody, tr, th, td) { display: block; }
+  .staff-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .staff-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .75rem; padding: .85rem 1rem; border-bottom: 1px solid #e5ecf3; font-size: .9rem; }
+  .staff-table tbody tr:last-child { border-bottom: 0; }
+  .staff-table tbody :is(th, td) { padding: 0; border: 0; width: auto; }
+  .staff-table tbody th { grid-column: 1; grid-row: 1; }
+  .staff-table tbody td:nth-child(5) { grid-column: 2; grid-row: 1; }
+  .staff-table tbody td:nth-child(-n+4), .staff-table tbody td:nth-child(6) { grid-column: 1 / -1; }
+  .staff-table tbody td:nth-child(4)::before { content: "สิทธิ์: "; color: var(--muted); }
+  .staff-table tbody td:empty { display: none; }
+}
+

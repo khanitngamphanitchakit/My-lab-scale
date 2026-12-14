@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { logout } from "./actions";
 import { PendingSubmit } from "./pending-submit";
+import { ShellMenu } from "./shell-menu";
 import { canSet, canManageIntake, canViewOverview, canViewReceiving, hasAccess, hasOrderButton, canOpenBillQueue, canOpenDeliverQueue, canOpenNotifyQueue, matchesQueue, menuLabels, roleNames, type Operator, type QueueFilter } from "./repairs/permissions";
 import type { RepairJob } from "./repairs/store";
 import "./shell.css";
@@ -33,6 +34,7 @@ export function AdminShell({ actor, jobs, section, children }: {
       <Link href="/admin" className="shell-brand" aria-label="My Lab Scale · งานซ่อม">
         <Image src="/logo.png" alt="My Lab Scale" width={92} height={36} />
       </Link>
+      <ShellMenu>
       {canSet(actor, "รับเครื่องแล้ว") && <Link href="/admin?job=new" className="shell-create create-intake">รับเครื่องใหม่</Link>}
       {hasAccess(actor,"analysis") && <Link href="/admin?queue=analysis" className="shell-create create-analysis" aria-current={section === "analysis" ? "page" : undefined}>วิเคราะห์อาการ</Link>}
       {hasAccess(actor,"quotation") && <Link href="/admin?queue=quotation" className="shell-create create-quotation" aria-current={section === "quotation" ? "page" : undefined}>ออกใบเสนอราคา</Link>}
@@ -60,6 +62,7 @@ export function AdminShell({ actor, jobs, section, children }: {
           <Icon d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4m7 14 5-5-5-5m5 5H9" size={16} />
         </PendingSubmit></form>
       </div>
+      </ShellMenu>
     </aside>
     <div className="shell-content">{children}</div>
     <Toaster />
