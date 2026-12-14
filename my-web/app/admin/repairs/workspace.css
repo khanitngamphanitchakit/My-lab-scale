@@ -416,3 +416,13 @@ div.handover-form { display: grid; gap: .8rem; }
 .now-panel > .surface { margin: 0; border: 0; padding: 0; box-shadow: none; }
 .now-title { margin: 0; font-size: 1.05rem; }
 .now-panel.waiting { border-left-width: 1px; box-shadow: none; background: var(--paper); }
+
+/* Phones (spec 6.5, delivery path): full-width buttons, compact header, the confirm button stays at the bottom of the screen. */
+@media (max-width: 700px) {
+  .queue-table .q-actions .queue-actions { display: grid; }
+  .queue-table .q-actions :is(.button, .ghost-button):not(.row-menu-button) { width: 100%; min-height: 48px; }
+  .job-header .scale-cell:not(.current) .scale-title { visibility: hidden; }
+  .job-header .job-facts { grid-template-columns: minmax(0, 1fr); }
+  .now-panel { padding: 1rem .9rem 5.5rem; }
+  .now-panel .handover-submit { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -10px 0 white, 0 calc(10px + env(safe-area-inset-bottom)) 0 white; }
+}
