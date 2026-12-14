@@ -25,7 +25,7 @@ import { isTabKey, queueTabs } from "../shell-links";
 import { InvoiceBilling, InvoiceDocument } from "../invoice/view";
 import { TrackingCard } from "./tracking-card";
 import { JobHeader } from "./job-header";
-import { waitingTitle } from "./job-panel";
+import { jobViewMode, waitingTitle } from "./job-panel";
 import type { JobTiming } from "./dashboard-model";
 import "./workspace.css";
 import "./tracking.css";
@@ -142,7 +142,8 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const decision = canDecideQuotation(actor, job.status) ? <QuoteDecision step="customer" job={id} latest={latest.id} allowApprove={hasAccess(actor,"handoff")} />
       : canAssessCharge(actor, job.status) ? <QuoteDecision step="assess" job={id} latest={latest.id} allowCharge={canEditQuotation(actor)} /> : undefined;
 
-    const menuMode = quotationMenu || awaitingResponse || partsMenu || analysisMenu;
+    const mode = jobViewMode({ filter, preAnalysis, customerReview });
+    const menuMode = mode === "menu";
     const role = job.status === waitingStatus(1) ? "ช่างเทคนิค" : closed ? "ปิดงานแล้ว" : current.role;
     const views = hasAccess(actor,"review") && <nav className="job-views" aria-label="ข้อมูลใบงาน">
       <Link href={`/admin?job=${id}`} aria-current={!customerReview ? "page" : undefined}>บันทึกภายใน</Link>
@@ -168,7 +169,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const partsPanel = parts && (requestAllowed || parts.requests.length > 0) &&
       <PartsPanel key={`parts-${job.id}-${parts.rounds}`} job={job.id} data={parts} canRequest={requestAllowed} findings={findings} />;
 
-    if (menuMode || customerReview) return <QuotationProvider key={id} initial={quotation} defaultAuthor={canEditQuotation(actor) ? operatorName(actor) : ""}><section className="repair-work">
+    if (mode !== "default") return <QuotationProvider key={id} initial={quotation} defaultAuthor={canEditQuotation(actor) ? operatorName(actor) : ""}><section className="repair-work">
       {menuMode ? <PageHead title={awaitingResponse ? "รอตอบรับ" : partsMenu ? "ขอเบิกอะไหล่" : analysisMenu ? "วิเคราะห์อาการ" : "ออกใบเสนอราคา"} lead={`เลข Job ${jobNumber(id)}`} back={false}>
         <Link className="ghost-button" href={`/admin?queue=${filter}`}>กลับไปเลือกใบงาน</Link>
       </PageHead> : <PageHead title={`เลข Job ${jobNumber(job.id)}`} lead={job.status === waitingStatus(1)

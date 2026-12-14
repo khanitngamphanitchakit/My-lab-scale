@@ -1,5 +1,5 @@
 import {
-  canManageIntake, canOpenBillQueue, canOpenDeliverQueue, canOpenNotifyQueue, canSet, canViewOverview, canViewReceiving,
+  canManageIntake, canOpenBillQueue, canRequestParts, canOpenDeliverQueue, canOpenNotifyQueue, canSet, canViewOverview, canViewReceiving,
   hasAccess, hasOrderButton, matchesQueue, menuLabels, type Operator, type QueueFilter,
 } from "./repairs/permissions";
 import type { RepairJob } from "./repairs/store";
@@ -14,8 +14,9 @@ type Candidate = { show: boolean; key: ShellKey; href: string; label: string; co
 export const tabKeys = ["mine", "analysis", "quotation", "parts", "notify", "deliver", "bill", "billing", "handover"] as const satisfies readonly QueueFilter[];
 export const isTabKey = (key: string): key is (typeof tabKeys)[number] => (tabKeys as readonly string[]).includes(key);
 
+// The parts list shows only jobs whose parts may be requested now, so its tab counts those.
 const countIn = (actor: Operator, jobs: Pick<RepairJob, "status" | "quotationStatus">[], key: QueueFilter) =>
-  jobs.filter(job => matchesQueue(actor, job.status, key, job.quotationStatus)).length;
+  jobs.filter(job => key === "parts" ? canRequestParts(actor, job.status, job.quotationStatus) : matchesQueue(actor, job.status, key, job.quotationStatus)).length;
 
 /** One tab per work queue the person may open, with the same condition and wording the sidebar link had, and its job count. */
 export function queueTabs(actor: Operator, jobs: Pick<RepairJob, "status" | "quotationStatus">[]): ShellLink[] {

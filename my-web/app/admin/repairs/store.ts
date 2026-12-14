@@ -224,10 +224,16 @@ export async function readDashboard(): Promise<DashboardData> {
 
 /** How long each open job has sat in its current stage; the history query is the dashboard's. */
 export async function readTimings(jobs: RepairJob[]): Promise<Record<number, JobTiming>> {
+  return jobTimings(jobs, await readStageHistory(), Date.now());
+}
+
+/** Every update of the open jobs only (closed jobs need no timing), oldest first per job. */
+export async function readStageHistory(): Promise<HistoryEntry[]> {
   const db = await repairDatabase();
-  const { rows } = await db.execute(`SELECT u.job_id,u.status,u.created_at FROM repair_updates u JOIN active_repair_jobs j ON j.id=u.job_id
-           ORDER BY u.job_id,u.id`);
-  return jobTimings(jobs, rows.map(row => ({ job_id: Number(row.job_id), status: String(row.status), created_at: String(row.created_at) })), Date.now());
+  const { rows } = await db.execute({ sql: `SELECT u.job_id,u.status,u.created_at FROM repair_updates u JOIN active_repair_jobs j ON j.id=u.job_id
+           WHERE (SELECT l.status FROM repair_updates l WHERE l.job_id=j.id ORDER BY l.id DESC LIMIT 1) <> ?
+           ORDER BY u.job_id,u.id`, args: ["ปิดงานแล้ว"] });
+  return rows.map(row => ({ job_id: Number(row.job_id), status: String(row.status), created_at: String(row.created_at) }));
 }
 
 export async function readJob(id: number) {

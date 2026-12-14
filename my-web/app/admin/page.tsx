@@ -9,7 +9,8 @@ import { LoginIntroLogo } from "./login-intro-logo";
 import { currentOperator } from "./session";
 import { AccountsPanel } from "./accounts/panel";
 import { AdminShell } from "./shell";
-import { listJobs, readDashboard, readTimings } from "./repairs/store";
+import { listJobs, readDashboard, readStageHistory } from "./repairs/store";
+import { jobTimings } from "./repairs/dashboard-model";
 import { Dashboard } from "./repairs/dashboard";
 import { parseRange } from "./repairs/dashboard-model";
 import { ManagerOverview } from "./repairs/manager-overview";
@@ -96,14 +97,15 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   const requestsOnly = actor.roles.every(role => role === "purchasing");
   const showRequests = !selected && filter === "mine" && requestsInMine(actor);
   // Independent reads: run them together instead of waiting on each in turn.
-  const [jobs, dashboardData, pendingCount] = await Promise.all([
+  // The queue and job pages show how long each job has been in its stage.
+  const workPage = !dashboard && !overview && view !== "accounts" && view !== "profile";
+  const [jobs, dashboardData, pendingCount, stageHistory] = await Promise.all([
     listJobs(),
     dashboard || overview ? readDashboard() : null,
     showRequests ? countPendingRequests() : 0,
+    workPage ? readStageHistory() : [],
   ]);
-  // The queue and job pages show how long each job has been in its stage.
-  const workPage = !dashboardData && view !== "accounts" && view !== "profile";
-  const timings = workPage ? await readTimings(jobs) : {};
+  const timings = workPage ? jobTimings(jobs, stageHistory, Date.now()) : {};
   const requests = showRequests ? {
     count: pendingCount, only: requestsOnly,
     content: tab === "requests" || requestsOnly ? <PartRequests actor={actor} /> : undefined,
