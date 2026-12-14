@@ -269,3 +269,8 @@ export function canStartRepair(actor: Operator, status: string) {
 /** Purchasing gets its own "สั่งซื้ออะไหล่" button in the side menu; others who may order use the stock menu's tab. */
 export const hasOrderButton = (actor: Operator) =>
   hasAccess(actor, "stock") && hasAccess(actor, "orderParts") && (actor.owner || actor.roles.includes("purchasing"));
+
+/** Replacing a customer's tracking code: customer service or the owner. */
+export function canRegenerateTracking(actor: Operator) {
+  return actor.owner || actor.roles.includes("cs");
+}

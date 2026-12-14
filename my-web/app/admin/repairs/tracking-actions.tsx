@@ -1,0 +1,57 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { regenerateTracking } from "./actions";
+import { showToast } from "../toast";
+
+export function TrackingActions({ job, url, canRegenerate }: { job: number; url: string; canRegenerate: boolean }) {
+  const router = useRouter();
+  const confirm = useRef<HTMLDialogElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast("คัดลอกลิงก์ติดตามงานแล้ว");
+    } catch {
+      setError("คัดลอกไม่สำเร็จ กรุณาคัดลอกลิงก์ด้วยตนเอง: " + url);
+    }
+  }
+
+  async function regenerate() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    const form = new FormData();
+    form.set("job", String(job));
+    try {
+      const result = await regenerateTracking(form);
+      if (result.error) setError(result.error);
+      else {
+        confirm.current?.close();
+        showToast("ออกรหัสติดตามใหม่แล้ว รหัสเดิมใช้ไม่ได้อีก");
+        router.refresh();
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <div className="tracking-actions">
+    <button className="ghost-button" type="button" onClick={copy}>คัดลอกลิงก์</button>
+    <a className="ghost-button" href={`/admin/tracking-slip?job=${job}`} target="_blank" rel="noopener">พิมพ์ใบติดตาม</a>
+    {canRegenerate && <>
+      <button className="ghost-button" type="button" onClick={() => confirm.current?.showModal()}>ออกรหัสใหม่</button>
+      <dialog ref={confirm} className="tracking-confirm">
+        <p>ออกรหัสติดตามใหม่? รหัสและ QR เดิมที่ให้ลูกค้าไปแล้วจะใช้ไม่ได้ทันที</p>
+        <div className="request-actions">
+          <button className="ghost-button" type="button" onClick={() => confirm.current?.close()}>ยกเลิก</button>
+          <button className="button" type="button" disabled={busy} onClick={regenerate}>{busy ? "กำลังออกรหัส…" : "ออกรหัสใหม่"}</button>
+        </div>
+      </dialog>
+    </>}
+    {error && <p role="alert" className="form-error">{error}</p>}
+  </div>;
+}

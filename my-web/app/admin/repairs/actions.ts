@@ -7,10 +7,12 @@ import { currentOperator, isAdmin } from "../session";
 import { contactChannelProblem, depositMethods, maxPhotoBytes, maxPhotos, stageOf, workflow } from "./model";
 import { changeIntake, contactChannelsReady, contactViaReady, depositsReady, jobQuotation, readJob, saveRepair, saveCustomerReview, saveQuotation } from "./store";
 import { calculateQuote, parseQuotation, quotationProblem } from "./quotation";
-import { canDecideQuotation, canOpenJob } from "./permissions";
+import { canDecideQuotation, canOpenJob, canRegenerateTracking } from "./permissions";
 import { addRequestedPart, requestParts, type PartRequestLine } from "./parts-store";
 import { cleanPhoto } from "./photo-server";
 import { analysisStatus, parseFindings } from "./findings";
+import { regenerateTrackingCode } from "../../track/tracking-store";
+
 
 export async function submitPartRequest(job: number, lines: PartRequestLine[]) {
   const actor = await currentOperator();
@@ -78,6 +80,19 @@ export async function manageIntake(_previous: string, form: FormData): Promise<s
   revalidatePath("/admin");
   if (!edit) redirect("/admin?queue=all");
   return "บันทึกข้อมูลรับเครื่องแล้ว";
+}
+
+// A leaked tracking code is replaced; customer service or the owner only.
+export async function regenerateTracking(form: FormData) {
+  const actor = await currentOperator();
+  if (!actor) redirect("/admin");
+  if (!canRegenerateTracking(actor)) return {error: "ไม่มีสิทธิ์ออกรหัสติดตามใหม่"};
+  const job = Number(form.get("job"));
+  if (!Number.isSafeInteger(job) || job < 1) return {error: "กรุณาเปิดใบงานอีกครั้ง"};
+  const code = await regenerateTrackingCode(job);
+  if (!code) return {error: "ไม่พบใบงานนี้"};
+  revalidatePath("/admin");
+  return {error: null};
 }
 
 export async function recordCustomerReview(form: FormData) {
