@@ -43,11 +43,13 @@ export async function readTrackingCode(jobId: number): Promise<string> {
   }
 }
 
-/** Replaces a leaked code; the old one stops working at once. */
-export async function regenerateTrackingCode(jobId: number): Promise<string> {
+/** Replaces a leaked code; the old one stops working at once. Null when the job does not exist or was deleted. */
+export async function regenerateTrackingCode(jobId: number): Promise<string | null> {
   const db = await repairDatabase();
   const tx = await db.transaction("write");
   try {
+    const job = await tx.execute({ sql: "SELECT id FROM active_repair_jobs WHERE id=?", args: [jobId] });
+    if (!job.rows.length) return null;
     await tx.execute({ sql: "DELETE FROM repair_tracking_codes WHERE job_id=?", args: [jobId] });
     const code = await insertCode(tx, jobId);
     await tx.commit();
