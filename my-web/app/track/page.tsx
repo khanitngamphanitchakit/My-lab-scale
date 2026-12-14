@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Image from "next/image";
 import { trackJob, type TrackedJob } from "./tracking-store";
 import { visitorKey } from "./client-ip";
+import { splitTrackingRef } from "./tracking";
 import "./track.css";
 
 export const metadata: Metadata = {
@@ -17,11 +18,10 @@ const thaiDate = new Intl.DateTimeFormat("th-TH", { dateStyle: "long", timeZone:
 const thaiTime = new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" });
 const first = (value: string | string[] | undefined) => String(Array.isArray(value) ? value[0] : value ?? "").slice(0, 40);
 
-function LookupForm({ job, code }: { job: string; code: string }) {
+function LookupForm({ value }: { value: string }) {
   return <form className="track-form" action="/track" method="get">
-    <label><span className="sr-only">เลข Job</span><input name="job" defaultValue={job} placeholder="เลข Job" autoComplete="off" required /></label>
-    <label><span className="sr-only">รหัสติดตาม 6 ตัว</span><input name="code" defaultValue={code} placeholder="รหัสติดตาม" autoComplete="off"
-      autoCapitalize="characters" spellCheck={false} maxLength={8} required /></label>
+    <label><span className="sr-only">เลข Job และรหัสติดตาม</span><input name="ref" defaultValue={value}
+      placeholder="เช่น MLS-00012-K7QX4P" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={40} required /></label>
     <button className="button" type="submit">ดูสถานะ</button>
   </form>;
 }
@@ -65,8 +65,11 @@ function Result({ job, query }: { job: TrackedJob; query: string }) {
 
 async function Lookup({ searchParams }: PageProps<"/track">) {
   const params = await searchParams;
-  const job = first(params.job), code = first(params.code);
-  if (!job || !code) return <LookupForm job={job} code={code} />;
+  // One typed box ("ref"), or job + code from a QR link.
+  const ref = first(params.ref);
+  const { job, code } = ref ? splitTrackingRef(ref) : { job: first(params.job), code: first(params.code) };
+  const typed = ref || (job && code ? `${job}-${code}` : "");
+  if (!typed) return <LookupForm value="" />;
   const result = await trackJob(job, code, await visitorKey());
   if (result.kind === "ok") {
     const query = new URLSearchParams({ job, code }).toString();
@@ -74,14 +77,14 @@ async function Lookup({ searchParams }: PageProps<"/track">) {
   }
   return <>
     <p className="track-error" role="alert">{result.kind === "locked" ? lockedText : notFoundText}</p>
-    <LookupForm job={job} code={code} />
+    <LookupForm value={typed} />
   </>;
 }
 
 export default function TrackPage(props: PageProps<"/track">) {
   return <main className="track">
     <h1>ติดตามงานซ่อม</h1>
-    <p className="track-lead">กรอกเลข Job และรหัสติดตามจากใบติดตามงานซ่อม หรือสแกน QR บนใบนั้น</p>
+    <p className="track-lead">กรอกรหัสติดตามจากใบติดตามงานซ่อม (เช่น MLS-00012-K7QX4P) หรือสแกน QR บนใบนั้น</p>
     <Suspense fallback={<p className="track-loading" aria-busy="true">กำลังโหลด…</p>}><Lookup {...props} /></Suspense>
   </main>;
 }

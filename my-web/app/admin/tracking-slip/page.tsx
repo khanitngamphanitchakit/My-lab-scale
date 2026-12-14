@@ -8,7 +8,7 @@ import { readJob } from "../repairs/store";
 import { canOpenJob } from "../repairs/permissions";
 import { jobNumber } from "../repairs/model";
 import { safeTrackingCode } from "../../track/tracking-store";
-import { trackUrl } from "../../track/tracking";
+import { trackingRef, trackUrl } from "../../track/tracking";
 import { siteOrigin } from "../../track/origin";
 import { PrintOnLoad } from "./print-on-load";
 import "../repairs/tracking.css";
@@ -35,10 +35,10 @@ async function Slip({ searchParams }: PageProps<"/admin/tracking-slip">) {
       <dl>
         <div><dt>เลข Job</dt><dd>{jobNumber(id)}</dd></div>
         <div><dt>อุปกรณ์</dt><dd>{data.job.equipment}{data.job.serial && ` · S/N ${data.job.serial}`}</dd></div>
-        <div><dt>รหัสติดตาม</dt><dd className="tracking-code">{code}</dd></div>
+        <div><dt>รหัสติดตาม</dt><dd className="tracking-code">{trackingRef(id, code)}</dd></div>
       </dl>
     </div>
-    <p>สแกน QR หรือเข้า <b>{origin}/track</b> แล้วกรอกเลข Job และรหัสติดตาม เพื่อดูความคืบหน้างานซ่อม</p>
+    <p>สแกน QR หรือเข้า <b>{origin}/track</b> แล้วกรอกรหัสติดตามด้านบน เพื่อดูความคืบหน้างานซ่อม</p>
     <p className="tracking-slip-note">โปรดเก็บรหัสนี้ไว้เป็นความลับ ผู้ที่มีรหัสจะเห็นความคืบหน้าของงานนี้</p>
     <PrintOnLoad />
   </article>;
