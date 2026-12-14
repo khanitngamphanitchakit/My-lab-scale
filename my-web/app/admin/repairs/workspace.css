@@ -393,7 +393,7 @@ div.handover-form { display: grid; gap: .8rem; }
 .job-menu { position: fixed; inset: auto; margin: 0; min-width: 10rem; padding: .35rem; border: 1px solid var(--rule); border-radius: 10px;
   background: white; color: var(--ink); box-shadow: 0 10px 30px rgb(16 24 40 / .16); }
 .job-menu-form { margin: 0; }
-.job-menu-item { display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 44px; padding: 0 .8rem; border: 0; border-radius: 7px;
+.job-menu-item, .queue-table .job-menu a.job-menu-item { display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 44px; padding: 0 .8rem; border: 0; border-radius: 7px;
   background: none; color: var(--ink); font: 500 .95rem var(--sans); text-align: left; text-decoration: none; cursor: pointer; }
 .job-menu-item:hover, .job-menu-item:focus-visible { background: var(--paper); }
 .job-menu-item:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }

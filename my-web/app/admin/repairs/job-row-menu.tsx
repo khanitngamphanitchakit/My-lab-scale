@@ -14,13 +14,15 @@ export function JobRowMenu({ job, editHref, editable, deletable }: { job: Repair
   const menu = useRef<HTMLDivElement>(null);
   const items = () => [...(menu.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
 
-  // Opens under the button, right-aligned; flips above when there is no room below.
+  // Opens under the button; flips above when there is no room below.
   function place() {
     const anchor = button.current?.getBoundingClientRect(), panel = menu.current;
     if (!anchor || !panel) return;
     const below = anchor.bottom + 6, above = anchor.top - panel.offsetHeight - 6;
     panel.style.top = `${below + panel.offsetHeight > innerHeight - 8 && above > 8 ? above : below}px`;
-    panel.style.left = `${Math.max(8, Math.min(anchor.right - panel.offsetWidth, innerWidth - panel.offsetWidth - 8))}px`;
+    // A button on the left half (phone cards) opens rightward from its left edge; otherwise the menu ends at the button's right edge.
+    const left = anchor.left < innerWidth / 2 ? anchor.left : anchor.right - panel.offsetWidth;
+    panel.style.left = `${Math.max(8, Math.min(left, innerWidth - panel.offsetWidth - 8))}px`;
   }
 
   function toggled(event: ToggleEvent<HTMLDivElement>) {
