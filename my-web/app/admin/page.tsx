@@ -98,7 +98,7 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   // Independent reads: run them together instead of waiting on each in turn.
   const [jobs, dashboardData, pendingCount] = await Promise.all([
     listJobs(),
-    dashboard ? readDashboard() : null,
+    dashboard || overview ? readDashboard() : null,
     showRequests ? countPendingRequests() : 0,
   ]);
   const requests = showRequests ? {
@@ -106,7 +106,7 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
     content: tab === "requests" || requestsOnly ? <PartRequests actor={actor} /> : undefined,
   } : undefined;
   return <AdminShell actor={actor} jobs={jobs} section={overview ? "overview" : dashboardData ? "dashboard" : view === "accounts" || view === "profile" ? view : section}>
-    {overview ? <ManagerOverview jobs={jobs} showAll={hasAccess(actor,"all")} /> : dashboardData ? <Dashboard actor={actor} jobs={jobs} data={dashboardData} range={parseRange(range)} /> : view === "accounts" ? <AccountsPanel editable={actor.owner} result={typeof result === "string" ? result : undefined} edit={typeof edit === "string" ? edit : undefined} />
+    {overview && dashboardData ? <ManagerOverview jobs={jobs} data={dashboardData} showAll={hasAccess(actor,"all")} /> : dashboardData ? <Dashboard actor={actor} jobs={jobs} data={dashboardData} range={parseRange(range)} /> : view === "accounts" ? <AccountsPanel editable={actor.owner} result={typeof result === "string" ? result : undefined} edit={typeof edit === "string" ? edit : undefined} />
       : view === "profile" ? <section className="accounts-page">
         <header className="accounts-head"><h1>บัญชีของฉัน</h1></header>
         <dl className="account-editor profile-details">
