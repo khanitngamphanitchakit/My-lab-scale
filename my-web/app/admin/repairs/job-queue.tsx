@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { awaitsQuotationResponse, canAnalyse, canBeginWork, canFinishWork, needsAnalysis, canAssessCharge, canDecideQuotation, canStartRepair, canEditQuotation, canRequestParts, canSet, hasAccess, jobMenuRoles, matchesQueue, quotationResponseLabel, tracksQuotationResponses, waitingStatus, type Operator, type QueueFilter, type Role } from "./permissions";
 import { appointedStatus, approvedStatus, cancelledStatus, jobNumber, noChargeStatus, stageOf, statusLabel, workflow } from "./model";
 import type { RepairJob } from "./store";
-import { DeleteJobForm } from "./intake-editor";
+import { JobRowMenu } from "./job-row-menu";
 import { analysisStatus } from "./findings";
 import { QuoteDecision } from "./quote-decision";
 import { StartRepair } from "./start-repair";
@@ -149,12 +149,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests }: { jobs: Repa
               : !awaitingResponse && canEditQuotation(actor) && hasAccess(actor, "updateJob") && canAssessCharge(actor, job.status)
                 ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}`}>ออกใบเสนอราคา</Link>
               : <span className="queue-note">{quoteState(job.status)}</span>)}
-            {(editable || deletable) && <span className="queue-icons">{editable && <Link className="ghost-button queue-icon-button" title="แก้ไขใบงาน" aria-label={`แก้ไขใบงาน ${jobNumber(job.id)}`} href={`/admin?job=${job.id}&view=editJob#intake-editor`}>
-              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
-                <path d="m15 5 4 4M3 21l4.8-1.1L21 6.7a1.6 1.6 0 0 0 0-2.3l-1.4-1.4a1.6 1.6 0 0 0-2.3 0L4.1 16.2Z" />
-              </svg>
-            </Link>}
-            {deletable && <DeleteJobForm job={job} />}</span>}
+            {(editable || deletable) && <JobRowMenu job={job} editable={editable} deletable={deletable} editHref={`/admin?job=${job.id}&view=editJob#intake-editor`} />}
           </div></td>}
         </tr>; })}</tbody>
       </table></div> : <div className="queue-empty">
