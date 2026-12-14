@@ -64,7 +64,7 @@
 - Produces:
   - `export type StageMark = { title: string; state: "done" | "current" | "todo"; ticks: number; lateTicks: number }`
   - `export function scaleMarks(stage: number, daysInStage: number, limits: readonly number[] = stageLimitDays): StageMark[]` — one entry per `workflow` stage (8). `stage` clamped to 0..7. `ticks = min(limits[i] ?? 0, 10)`. `lateTicks` only on the current stage: `min(max(0, floor(daysInStage) - limit), 10)`, 0 when the stage has no limit.
-  - `export function Scale({ stage, daysInStage = 0, size, animate = false, label }: { stage: number; daysInStage?: number; size: "large" | "small"; animate?: boolean; label?: string })` — 8 cells; done cells teal, current cell holds the amber needle, todo cells graduation ticks, late ticks in `--late`. Large shows stage titles under cells. `role="img"` with `aria-label={label ?? \`ขั้นที่ ${stage+1} จาก 8: ${title}\`}`. `animate` adds class `scale-animate` (needle slides from cell 0, 400ms, once; none under reduced motion). Small: width ~168px, height 14px, no titles.
+  - `export function Scale({ stage, daysInStage = 0, animate = false, label }: { stage: number; daysInStage?: number; animate?: boolean; label?: string })` — large only (no small size: the owner found it unreadable in queue rows; the queue uses text in round B). 8 cells; done cells teal, current cell holds the amber needle, todo cells graduation ticks, late ticks in `--late`, stage title under every cell. `role="img"` with `aria-label={label ?? \`ขั้นที่ ${stage+1} จาก 8: ${title}\`}`. `animate` adds class `scale-animate` (needle slides from cell 0, 400ms, once; none under reduced motion).
   - `export function ScaleSummary({ rows }: { rows: { title: string; limit: number; onTime: number; near: number; late: number }[] })` — one bar per row, segments teal / amber / late with the number written beside each bar, plus a legend "ตรงเวลา / ใกล้กำหนด / เกินกำหนด" with totals (same words as `timelinessLabels`). Accepts `DashboardView["pipeline"]` as is.
 
 - [ ] **Step 1: Write the failing tests** in `tests/scale.test.ts`:
@@ -121,7 +121,7 @@
 **Interfaces:**
 - Consumes: `Scale` from Task 2.
 
-- [ ] **Step 1:** Left pane: keep `<LoginIntroLogo />`; `h2` = "ติดตามงานซ่อมและสอบเทียบ ทุกขั้นในที่เดียว"; one `<p>` = "ทุกแผนกเห็นงานที่รอตัวเอง และส่งต่องานถึงกันได้ในระบบเดียว"; then `<Scale stage={3} size="large" animate label="ตัวอย่างสเกลขั้นตอนงานซ่อม 8 ขั้น" />`. Remove the two empty `<p>`s. Right pane, form, `action={login}`, both error messages: unchanged.
+- [ ] **Step 1:** Left pane: keep `<LoginIntroLogo />`; `h2` = "ติดตามงานซ่อมและสอบเทียบ ทุกขั้นในที่เดียว"; one `<p>` = "ทุกแผนกเห็นงานที่รอตัวเอง และส่งต่องานถึงกันได้ในระบบเดียว"; then `<Scale stage={3} animate label="ตัวอย่างสเกลขั้นตอนงานซ่อม 8 ขั้น" />`. Remove the two empty `<p>`s. Right pane, form, `action={login}`, both error messages: unchanged.
 - [ ] **Step 2:** Left pane background ink, text white; scale titles readable on ink (use `#D5DDE4` for titles there).
 - [ ] **Step 3:** Check: sign in fails → "ข้อมูลเข้าสู่ระบบไม่ถูกต้อง…" shows; sign in works; at 375px the panes stack and nothing scrolls sideways; with reduced motion the needle does not move. tsc, eslint, `npm test` pass.
 - [ ] **Step 4: Commit** `feat(redesign): login page`.
