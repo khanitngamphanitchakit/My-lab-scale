@@ -1,74 +1,74 @@
-@import "tailwindcss";
-
-:root {
-  /* Design tokens (spec 5.2). Older names below map onto them so existing rules keep working. */
-  --ink: #17324D;
-  --ink-2: #22435F;
-  --bench: #EEF1F3;
-  --graduation: #93A7B9;
-  --muted: #4E5D6C;
-  --rule: #D5DDE4;
-  --teal: #0B7480;
-  --amber: #F2A516;
-  --amber-soft: #FFF4DC;
-  --late: #B3402F;
-  --late-soft: #FBEAE7;
-  --navy: var(--ink);
-  --orange: var(--amber);
-  --aqua: var(--teal);
-  --paper: #F4F6F8;
-  --sans: var(--font-plex), "Leelawadee UI", Tahoma, sans-serif;
-  --display: var(--sans);
-}
-/* Headings, buttons and status labels. Printed papers (quotation, PO, invoice, tracking slip) keep their own font. */
-:is(h1, h2, h3, .button, .ghost-button, .file-button, .track-again-button, .repair-status, .count-pill, .job-number):not(:is(.quotation-paper, .po-paper, .iv-paper, .tracking-slip) *) {
-  font-family: var(--display);
-}
-
-* { box-sizing: border-box; }
-body { margin: 0; color: var(--ink); background: var(--paper); font-family: var(--sans); line-height: 1.65; }
-:is(h1, h2, h3, h4):not(:is(.quotation-paper, .po-paper, .iv-paper, .tracking-slip) *) { line-height: 1.3; }
-a { color: inherit; }
-:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
-.masthead { width: min(1180px, 90%); margin-inline: auto; }
-.masthead {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 76px;
-  background: white;
-  box-shadow: 0 0 0 100vmax white;
-  clip-path: inset(0 -100vmax);
-  border-bottom: 1px solid var(--rule);
-}
-.masthead a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; border-radius: 8px; text-decoration: none; font-weight: 650; }
-.masthead a:hover { text-decoration: underline; text-underline-offset: .3em; }
-.brand { display: inline-flex; align-items: center; gap: .34em; color: var(--navy); font-size: clamp(1.65rem, 3vw, 2.05rem); letter-spacing: -.055em; }
-.masthead a:last-child { padding: .45rem .8rem; color: var(--navy); }
-.masthead a:last-child:is(:hover, :active) { background: var(--paper); }
-
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 46px;
-  padding: .7rem 1.5rem;
-  border: 0;
-  min-width: 44px;
-  border-radius: 6px;
-  background: var(--ink);
-  color: white;
-  text-decoration: none;
-  cursor: pointer;
-  font: inherit;
-  font-weight: 700;
-}
-.button:hover { background: var(--ink-2); }
-
-.login-form { display: grid; gap: .7rem; }
-.login-form input { width: 100%; min-height: 46px; padding: .65rem; border: 1px solid #8197a8; border-radius: 5px; background: white; }
-.login-form [role=alert] { color: var(--late); }
-@media (max-width: 760px) {
-  .masthead { min-height: 64px; }
-}
+@import "tailwindcss";
+
+:root {
+  /* Design tokens (spec 5.2). Older names below map onto them so existing rules keep working. */
+  --ink: #17324D;
+  --ink-2: #22435F;
+  --bench: #EEF1F3;
+  --graduation: #93A7B9;
+  --muted: #4E5D6C;
+  --rule: #D5DDE4;
+  --teal: #0B7480;
+  --amber: #F2A516;
+  --amber-soft: #FFF4DC;
+  --late: #B3402F;
+  --late-soft: #FBEAE7;
+  --navy: var(--ink);
+  --orange: var(--amber);
+  --aqua: var(--teal);
+  --paper: #F4F6F8;
+  --sans: var(--font-plex), "Leelawadee UI", Tahoma, sans-serif;
+  --display: var(--sans);
+}
+/* Headings, buttons and status labels. Printed papers (quotation, PO, invoice, tracking slip) keep their own font. */
+:is(h1, h2, h3, .button, .ghost-button, .file-button, .track-again-button, .repair-status, .count-pill, .job-number):not(:is(.quotation-paper, .po-paper, .iv-paper, .tracking-slip) *) {
+  font-family: var(--display);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--paper); font-family: var(--sans); line-height: 1.65; }
+:is(h1, h2, h3, h4):not(:is(.quotation-paper, .po-paper, .iv-paper, .tracking-slip) *) { line-height: 1.3; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; box-shadow: 0 0 0 5px var(--ink); } /* the ink ring keeps 3:1 on white */
+.masthead { width: min(1180px, 90%); margin-inline: auto; }
+.masthead {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 76px;
+  background: white;
+  box-shadow: 0 0 0 100vmax white;
+  clip-path: inset(0 -100vmax);
+  border-bottom: 1px solid var(--rule);
+}
+.masthead a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; border-radius: 8px; text-decoration: none; font-weight: 650; }
+.masthead a:hover { text-decoration: underline; text-underline-offset: .3em; }
+.brand { display: inline-flex; align-items: center; gap: .34em; color: var(--navy); font-size: clamp(1.65rem, 3vw, 2.05rem); letter-spacing: -.055em; }
+.masthead a:last-child { padding: .45rem .8rem; color: var(--navy); }
+.masthead a:last-child:is(:hover, :active) { background: var(--paper); }
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: .7rem 1.5rem;
+  border: 0;
+  min-width: 44px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: white;
+  text-decoration: none;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+.button:hover { background: var(--ink-2); }
+
+.login-form { display: grid; gap: .7rem; }
+.login-form input { width: 100%; min-height: 46px; padding: .65rem; border: 1px solid #8197a8; border-radius: 5px; background: white; }
+.login-form [role=alert] { color: var(--late); }
+@media (max-width: 760px) {
+  .masthead { min-height: 64px; }
+}

@@ -2,6 +2,9 @@
    Primary = solid ink, secondary = rule border on white, danger = late text. */
 .admin-page :is(.button, .ghost-button, .file-button) { border-radius: 6px; }
 :where(.admin-page) .ghost-button { color: var(--ink); }
+/* Secondary hover: paper fill and an ink border (moved here from workspace.css). */
+.admin-page :is(.ghost-button, .file-button):hover:not(:disabled) { background: var(--paper); border-color: var(--ink); }
+.admin-page :is(.ghost-button, .file-button):active:not(:disabled) { background: #dce3eb; }
 
 /* "⋮" row menu (row-menu.tsx): a native popover placed under its button. */
 .ghost-button.row-menu-button { display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none; padding: 0; }

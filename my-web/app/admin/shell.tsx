@@ -30,8 +30,8 @@ export function AdminShell({ actor, jobs, section, children }: {
       </Link>
       <ShellMenu>
       {menu.create && <Link href="/admin?job=new" className="shell-create create-intake">+ รับเครื่องใหม่</Link>}
-      {menu.groups.map(group => <nav key={group.title} className="shell-group" aria-label={group.title}>
-        <h2>{group.title}</h2>
+      {menu.groups.map(group => <nav key={group.title} className="shell-group" aria-labelledby={`shell-group-${group.title}`}>
+        <h2 id={`shell-group-${group.title}`}>{group.title}</h2>
         {group.links.map(link => <Link key={link.key} href={link.href} aria-current={link.key === section ? "page" : undefined}>
           <span>{link.label}</span>{link.count !== undefined && <span className="shell-count">{link.count}</span>}
         </Link>)}

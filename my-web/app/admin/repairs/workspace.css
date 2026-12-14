@@ -52,7 +52,7 @@
 .handover-contact div { display: grid; gap: .15rem; min-width: 0; }
 .handover-contact small { color: var(--muted); font-size: .78rem; }
 .handover-contact strong, .handover-contact a { font-size: .95rem; font-weight: 600; overflow-wrap: anywhere; }
-.handover-contact a { color: var(--brand); text-decoration: none; }
+.handover-contact a { color: var(--brand); text-decoration: underline; text-underline-offset: 2px; }
 .handover-contact a:hover { text-decoration: underline; }
 .handover-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
 .handover-actions .handover-submit { flex: 1 1 14rem; width: auto; }
@@ -62,7 +62,7 @@ div.handover-form { display: grid; gap: .8rem; }
 .handover-foot { margin: 0; color: var(--muted); font-size: .82rem; text-align: center; }
 .photo-tools { gap: .6rem; }
 .photo-tools span { font-size: .9rem; }
-.file-button { position: relative; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #a4aeb9; border-radius: 8px; padding: .55rem .9rem; overflow: hidden; background: white; color: var(--navy); cursor: pointer; }
+.file-button { position: relative; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #a4aeb9; border-radius: 6px; padding: .55rem .9rem; overflow: hidden; background: white; color: var(--navy); cursor: pointer; }
 .file-button input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
 .file-button:focus-within { outline: 3px solid var(--brand); outline-offset: 2px; }
 .repair-thumbs { gap: .6rem; }
@@ -181,10 +181,8 @@ div.handover-form { display: grid; gap: .8rem; }
 .page-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
 .ghost-button {
   display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-width: 44px; min-height: 44px; padding: .55rem 1rem; cursor: pointer;
-  background: white; border: 1px solid var(--rule); border-radius: 8px; text-decoration: none; font-weight: 600; font-size: .92rem;
+  background: white; border: 1px solid var(--rule); border-radius: 6px; text-decoration: none; font-weight: 600; font-size: .92rem;
 }
-.admin-page :is(.ghost-button, .file-button):hover:not(:disabled) { background: var(--paper); border-color: #738296; }
-.admin-page :is(.ghost-button, .file-button):active:not(:disabled) { background: #dce3eb; }
 .admin-page :is(.text-link, .repair-back, .repair-link, .staff-edit-link) { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 8px; }
 .admin-page :is(.text-link, .repair-back, .repair-link, .staff-edit-link):hover:not(:disabled) { text-decoration: underline; text-underline-offset: .2em; }
 .admin-page :is(.text-link, .repair-back, .repair-link, .staff-edit-link):active:not(:disabled) { text-decoration-thickness: 2px; }
@@ -249,7 +247,7 @@ div.handover-form { display: grid; gap: .8rem; }
 .repair-form .stage-guide strong { color: var(--brand-strong); }
 .repair-form .stage-guide p { margin-top: .15rem; color: var(--muted); }
 .repair-form .job-reference { border-color: var(--rule); font-size: .88rem; }
-.repair-form .file-button { border-color: var(--rule); border-radius: 8px; background: white; font-size: .88rem; cursor: pointer; }
+.repair-form .file-button { border-color: var(--rule); border-radius: 6px; background: white; font-size: .88rem; cursor: pointer; }
 .repair-form .file-button:hover { border-color: var(--brand); }
 .repair-form .handoff-option { padding: .65rem .75rem; border-radius: 8px; background: var(--brand-soft); color: var(--brand-strong); font-weight: 600; }
 .info-note { padding: .7rem .85rem; border-radius: 8px; background: var(--paper); color: var(--muted); font-size: .88rem; }
@@ -258,7 +256,7 @@ div.handover-form { display: grid; gap: .8rem; }
 .latest-card h2 svg { color: var(--brand); }
 .latest-card p { font-size: .92rem; overflow-wrap: anywhere; }
 .latest-card small { display: block; margin-top: .25rem; color: var(--muted); font-size: .8rem; }
-.text-link { display: inline-block; margin-top: .8rem; color: var(--brand); font-size: .85rem; font-weight: 600; }
+.text-link { display: inline-block; margin-top: .8rem; color: var(--brand); font-size: .85rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 
 #history { scroll-margin-top: 1rem; }
 .repair-timeline li { position: relative; border-left: 2px solid var(--rule); padding: 0 0 1.25rem 1.1rem; }
@@ -311,7 +309,7 @@ div.handover-form { display: grid; gap: .8rem; }
 .queue-actions { align-items: center; gap: .5rem; }
 .queue-actions :is(.button, .ghost-button):not(.row-menu-button) {
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
-  padding: 0 .8rem; border-radius: 8px; font-size: .88rem; white-space: nowrap;
+  padding: 0 .8rem; border-radius: 6px; font-size: .88rem; white-space: nowrap;
 }
 .queue-actions .button { border: 1px solid var(--brand); }
 .queue-actions .quote-cancel { background: white; }

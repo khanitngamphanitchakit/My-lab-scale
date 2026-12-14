@@ -38,4 +38,10 @@ describe("stage scale", () => {
     expect(scaleMarks(-1, 0)[0].state).toBe("current");
     expect(scaleMarks(99, 0)[7].state).toBe("current");
   });
+
+  it("treats a stage that is not a number as the first stage", () => {
+    const marks = scaleMarks(Number.NaN, Number.NaN);
+    expect(marks[0].state).toBe("current");
+    expect(marks.every(mark => mark.lateTicks === 0)).toBe(true);
+  });
 });
