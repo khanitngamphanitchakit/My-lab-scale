@@ -21,7 +21,7 @@ const first = (value: string | string[] | undefined) => String(Array.isArray(val
 function LookupForm({ value }: { value: string }) {
   return <form className="track-form" action="/track" method="get">
     <label><span className="sr-only">เลข Job และรหัสติดตาม</span><input name="ref" defaultValue={value}
-      placeholder="เช่น MLS-XXXXX-XXXXX" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={40} required /></label>
+      placeholder="เช่น MLS-12345-ABCDE" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={40} required /></label>
     <button className="button" type="submit">ดูสถานะ</button>
   </form>;
 }
