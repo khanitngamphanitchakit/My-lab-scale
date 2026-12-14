@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { inMyQueue } from "./permissions";
+import { inMyQueue, technicianQueueInMine } from "./permissions";
 import { awaitsQuotationResponse, canAnalyse, canBeginWork, canFinishWork, needsAnalysis, canAssessCharge, canDecideQuotation, canStartRepair, canEditQuotation, canRequestParts, canSet, hasAccess, jobMenuRoles, matchesQueue, quotationResponseLabel, tracksQuotationResponses, waitingStatus, type Operator, type QueueFilter, type Role } from "./permissions";
 import { appointedStatus, approvedStatus, cancelledStatus, jobNumber, noChargeStatus, stageOf, statusLabel, workflow } from "./model";
 import type { RepairJob } from "./store";
@@ -66,7 +66,8 @@ export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { j
   const canOpen = canSet(actor, "รับเครื่องแล้ว");
   const menu = personal ? [
     ...(canOpen ? [{ stage: 0, label: "รับแจ้งและตรวจรับเครื่อง", role: undefined }] : []),
-    ...duties.filter(duty => menuRoles.includes(duty.role)),
+    // The part-request item is the technician's own (sales shares the technician's menu but sends no requests).
+    ...duties.filter(duty => menuRoles.includes(duty.role) && (duty.role !== "technician" || duty.stage !== 2 || (technicianQueueInMine(actor) && hasAccess(actor, "parts")))),
   ]
     : workflow.map((item, stage) => ({ stage, label: item.title, role: undefined }));
   const item = selected === null ? undefined : menu[selected];
