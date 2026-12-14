@@ -48,6 +48,7 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
               <label htmlFor="password">รหัสผ่าน</label>
               <input id="password" name="password" type="password" placeholder="••••••••" autoComplete="current-password" required />
               {error === "1" && <p role="alert">ข้อมูลเข้าสู่ระบบไม่ถูกต้อง หรือบัญชียังไม่เปิดใช้งาน</p>}
+              {error === "locked" && <p role="alert">ใส่ข้อมูลผิดหลายครั้งเกินไป กรุณารอ 15 นาทีแล้วลองใหม่</p>}
               <PendingSubmit className="button" type="submit" pendingText="กำลังเข้าสู่ระบบ…">เข้าสู่ระบบ</PendingSubmit>
             </form>
             <p>ลืมรหัสผ่าน ติดต่อผู้ดูแลระบบของบริษัทเพื่อรีเซ็ต</p>
