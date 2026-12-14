@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
 import { showToast } from "../toast";
 import { jobNumber } from "./model";
+import { newRequestKey } from "../request-key";
 
 // The technician's single step after purchasing has issued the parts.
 export function StartRepair({ job, latest, compact = false }: { job: number; latest: number; compact?: boolean }) {
@@ -21,7 +22,7 @@ export function StartRepair({ job, latest, compact = false }: { job: number; lat
     data.set("latest", String(latest));
     data.set("status", "กำลังซ่อม");
     data.set("note", "ช่างเทคนิคเริ่มซ่อม");
-    data.set("key", crypto.randomUUID());
+    data.set("key", newRequestKey());
     setBusy(true);
     setError("");
     try {

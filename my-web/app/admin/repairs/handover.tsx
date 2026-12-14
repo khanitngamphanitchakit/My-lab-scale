@@ -7,12 +7,13 @@ import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
 import { showToast } from "../toast";
 import { appointedStatus, appointmentPrefix, deliveredStatus, statusLabel, workflow } from "./model";
+import { newRequestKey } from "../request-key";
 
 // Stage 5 "แจ้งซ่อมเสร็จ" (customer service) and stage 6 "ส่งมอบเครื่อง" (delivery).
 // Both use the statuses the workflow already has, so no table changes are needed:
 // the appointment is kept as the update's reference, under the contact channel used.
 const thaiDate = new Intl.DateTimeFormat("th-TH", {timeZone: "Asia/Bangkok", dateStyle: "long"});
-const newKey = () => crypto.randomUUID();
+const newKey = () => newRequestKey();
 
 function useRecord(job: number, latest: number) {
   const router = useRouter();

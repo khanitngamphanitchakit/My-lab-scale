@@ -8,6 +8,7 @@ import { recordRepair } from "./actions";
 import { showToast } from "../toast";
 import { jobNumber } from "./model";
 import { repairDoneStatus } from "./permissions";
+import { newRequestKey } from "../request-key";
 
 const steps = {
   finish: { label: "งานและ QC เสร็จสิ้น", status: repairDoneStatus, note: "ทำงานและ QC เสร็จสิ้น", confirm: "ยืนยันว่างานและ QC เสร็จสิ้น แล้วส่งให้ฝ่ายบริการลูกค้า ใบงาน", handoff: true, done: "งานและ QC เสร็จ ส่งให้ฝ่ายบริการลูกค้าแล้ว" },
@@ -27,7 +28,7 @@ export function WorkStep({ job, latest, step }: { job: number; latest: number; s
     data.set("latest", String(latest));
     data.set("status", status);
     data.set("note", note);
-    data.set("key", crypto.randomUUID());
+    data.set("key", newRequestKey());
     if (handoff) data.set("handoff", "on");
     setBusy(true);
     setError("");

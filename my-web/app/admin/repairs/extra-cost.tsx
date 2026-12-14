@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
 import { showToast } from "../toast";
 import { chargedStatus } from "./model";
+import { newRequestKey } from "../request-key";
 
 /** "พบค่าใช้จ่ายเพิ่ม": a job assessed as free needs paid work after all. It goes back to the quotation,
  * and waits for the customer to approve (more parts may then be requested) or cancel. */
@@ -15,7 +16,7 @@ export function ExtraCost({ job, latest }: { job: number; latest: number }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [key] = useState(() => crypto.randomUUID());
+  const [key] = useState(() => newRequestKey());
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
