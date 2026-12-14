@@ -6,7 +6,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
 import { showToast } from "../toast";
-import { appointedStatus, appointmentPrefix, deliveredStatus, notifyChannels, notifyKindFor, statusLabel, workflow, type ContactChannel } from "./model";
+import { appointedStatus, appointmentPrefix, deliveredStatus, notifyChannels, notifyContacts, notifyKindFor, statusLabel, workflow, type ContactChannel } from "./model";
 import { newRequestKey } from "../request-key";
 
 // Stage 5 "แจ้งซ่อมเสร็จ" (customer service) and stage 6 "ส่งมอบเครื่อง" (delivery).
@@ -71,7 +71,8 @@ export function NotifyStep({ job, latest, status, appointment, contact, intake, 
   const intakeName = intake ? (intake.via ? `${intake.channel} (${intake.via})` : intake.channel) : "";
   const intakeHref = !intake?.detail ? "" : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(intake.detail) ? `mailto:${intake.detail}`
     : /^\+?[\d\s()-]{9,20}$/.test(intake.detail) ? `tel:${intake.detail.replace(/[^\d+]/g, "")}` : "";
-  const phone = contact.phone.replace(/[^\d+]/g, "");
+  const known = notifyContacts(intake, contact);
+  const phone = known.phone.replace(/[^\d+]/g, "");
 
   return <section className="surface form-card handover-card" id="handover">
     <HandoverHead title="แจ้งซ่อมเสร็จ" status={status} appointment={appointment} />
@@ -81,7 +82,7 @@ export function NotifyStep({ job, latest, status, appointment, contact, intake, 
     </div>}
     <div className="handover-contact">
       <div><small>ผู้ติดต่อ</small><strong>{contact.name || "—"}</strong></div>
-      <div><small>โทรศัพท์</small>{contact.phone ? <a href={`tel:${phone}`}>{contact.phone}</a> : <strong>—</strong>}</div>
+      <div><small>โทรศัพท์</small>{known.phone ? <a href={`tel:${phone}`}>{known.phone}</a> : <strong>—</strong>}</div>
       {contact.email && <div><small>อีเมล / ช่องทางติดต่อ</small><strong>{contact.email}</strong></div>}
       {intake && <div><small>ลูกค้าติดต่อมาทาง (ตอนรับงาน)</small><strong>{intakeName}{intake.detail && <> · {intakeHref
         ? <a href={intakeHref}>{intake.detail}</a> : intake.detail}</>}</strong></div>}
@@ -92,7 +93,8 @@ export function NotifyStep({ job, latest, status, appointment, contact, intake, 
           <legend>ติดต่อลูกค้าทาง</legend>
           {notifyChannels.map(({label, kind}) => <label key={kind} className="method-option">
             <input type="radio" name="kind" value={kind} checked={channel === kind} onChange={() => setChannel(kind)} />
-            <span><strong>{label}</strong><small>{kind === suggested && intake ? "ช่องทางที่ลูกค้าติดต่อมา" : kind}</small></span>
+            <span><strong>{label}</strong><small>{known.details[kind] ? `ติดต่อทาง${label} · ${known.details[kind]}`
+              : kind === suggested && intake ? "ช่องทางที่ลูกค้าติดต่อมา" : kind}</small></span>
           </label>)}
         </fieldset>
         <label><span>วันนัดส่งมอบ</span><input type="date" name="date" required min={today} /></label>
