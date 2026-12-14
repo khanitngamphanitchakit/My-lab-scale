@@ -312,6 +312,9 @@ div.handover-form { display: grid; gap: .8rem; }
   padding: 0 .8rem; border-radius: 6px; font-size: .88rem; white-space: nowrap;
 }
 .queue-actions .button { border: 1px solid var(--brand); }
+/* Row action links ("วิเคราะห์อาการ", "ขอเบิกอะไหล่", ...) are solid navy with white bold text (owner's call 2026-12-14). */
+.admin-page .queue-actions a.ghost-button:not(.row-menu-button) { background: var(--ink); border-color: var(--ink); color: white; font-weight: 700; }
+.admin-page .queue-actions a.ghost-button:not(.row-menu-button):hover { background: #0F2236; border-color: #0F2236; color: white; }
 .queue-actions .quote-cancel { background: white; }
 .queue-actions .quote-cancel:hover { background: var(--danger-soft); color: var(--danger); }
 .queue-table .job-number { white-space: nowrap; overflow-wrap: normal; }
