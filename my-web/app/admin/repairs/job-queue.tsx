@@ -159,6 +159,9 @@ export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { j
               ? <QuoteDecision compact step="customer" job={job.id} latest={job.latest} allowApprove={hasAccess(actor,"handoff")} />
               : !awaitingResponse && canEditQuotation(actor) && hasAccess(actor, "updateJob") && canAssessCharge(actor, job.status)
                 ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}`}>ออกใบเสนอราคา</Link>
+              // Technicians request parts from their own list now (no parts tab): the button opens the job at the request form.
+              : technicianQueueInMine(actor) && hasAccess(actor, "parts") && canRequestParts(actor, job.status, job.quotationStatus)
+                ? <Link className="ghost-button" href={`/admin?job=${job.id}#part-request`}>ขอเบิกอะไหล่</Link>
               : <span className="queue-note">{quoteState(job.status)}</span>)}
             {(editable || deletable) && <RowMenu label={`ตัวเลือกใบงาน ${jobNumber(job.id)}`} editHref={editable ? `/admin?job=${job.id}&view=editJob#intake-editor` : undefined}>
               {deletable && <DeleteJobForm job={job} />}
