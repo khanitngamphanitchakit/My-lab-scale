@@ -43,6 +43,30 @@ async function billAndClose(job: number) {
 }
 
 describe("full repair flow", () => {
+  it("lets only the department in charge record each step", async () => {
+    const { cs, tech, sales, buyer, delivery, finance } = people;
+    /** Everyone else is refused this step, then the department in charge records it. */
+    const onlyBy = async (inCharge: typeof cs, job: number, status: string, step: { handoff?: boolean } = {}) => {
+      for (const other of Object.values(people)) if (other !== inCharge) await refused(other, job, status, step);
+      await advance(inCharge, job, status, step);
+    };
+    const job = await intake(cs);
+    await onlyBy(tech, job, analysisStatus);
+    await onlyBy(sales, job, chargedStatus);
+    await onlyBy(sales, job, approvedStatus);
+    await onlyBy(buyer, job, "ตรวจสต็อก");
+    await onlyBy(buyer, job, "เบิกอะไหล่แล้ว", { handoff: true });
+    await onlyBy(tech, job, "กำลังซ่อม");
+    await onlyBy(tech, job, "ผ่าน QC", { handoff: true });
+    await onlyBy(cs, job, "พร้อมส่งคืน");
+    await onlyBy(cs, job, "นัดส่งมอบแล้ว", { handoff: true });
+    await onlyBy(delivery, job, "ส่งมอบแล้ว", { handoff: true });
+    await onlyBy(finance, job, "ออกใบแจ้งหนี้แล้ว");
+    await onlyBy(finance, job, "รอชำระเงิน");
+    await onlyBy(finance, job, "รับชำระแล้ว", { handoff: true });
+    await onlyBy(finance, job, "ปิดงานแล้ว");
+  });
+
   it("goes from intake to closed, each department in turn", async () => {
     const job = await approvedJob();
     expect((await jobState(job)).status).toBe(waitingStatus(2));
