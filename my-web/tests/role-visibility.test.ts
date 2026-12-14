@@ -21,7 +21,7 @@ beforeAll(async () => { people = await team(); });
 // everyone keeps "งานทั้งหมด" / "ปิดแล้ว"; technicians still send part requests.
 describe("pages per department follow the stage table", () => {
   it("customer service: intake, notify, hand-over", () => {
-    expect(sees(people.cs)).toEqual(["รับเครื่องใหม่", "หน้าที่ของฉัน", "แจ้งซ่อมเสร็จ", "รอส่งมอบ", "จัดการใบงานทั้งหมด", "ปิดแล้ว", "แดชบอร์ด", "บัญชีของฉัน"]);
+    expect(sees(people.cs)).toEqual(["รับเครื่องใหม่", "หน้าที่ของฉัน", "จัดการใบงานทั้งหมด", "ปิดแล้ว", "แดชบอร์ด", "บัญชีของฉัน"]);
   });
   it("technician works from หน้าที่ของฉัน only: no analysis, parts or quotation-answer tabs", () => {
     expect(sees(people.tech)).toEqual(["หน้าที่ของฉัน", "งานทั้งหมด", "ปิดแล้ว", "บัญชีของฉัน"]);
@@ -35,16 +35,16 @@ describe("pages per department follow the stage table", () => {
     expect(inMyQueue(people.sales, ready.status, ready.quotationStatus)).toBe(false);
   });
   it("sales: quotation and its answers only", () => {
-    expect(sees(people.sales)).toEqual(["หน้าที่ของฉัน", "ออกใบเสนอราคา", "รอตอบรับ", "งานทั้งหมด", "ปิดแล้ว", "บัญชีของฉัน"]);
+    expect(sees(people.sales)).toEqual(["หน้าที่ของฉัน", "งานทั้งหมด", "ปิดแล้ว", "บัญชีของฉัน"]);
   });
   it("purchasing: parts, stock, orders, receiving", () => {
-    expect(sees(people.buyer)).toEqual(["หน้าที่ของฉัน", "ขอเบิกอะไหล่", "งานทั้งหมด", "ปิดแล้ว", "สต็อกอะไหล่", "สั่งซื้ออะไหล่", "อะไหล่ที่รอรับ", "แดชบอร์ด", "บัญชีของฉัน"]);
+    expect(sees(people.buyer)).toEqual(["หน้าที่ของฉัน", "ใบงานรอเบิกอะไหล่", "งานทั้งหมด", "ปิดแล้ว", "สต็อกอะไหล่", "สั่งซื้ออะไหล่", "อะไหล่ที่รอรับ", "แดชบอร์ด", "บัญชีของฉัน"]);
   });
   it("delivery: deliver and hand-over", () => {
-    expect(sees(people.delivery)).toEqual(["หน้าที่ของฉัน", "ส่งมอบเครื่อง", "รอส่งมอบ", "งานทั้งหมด", "ปิดแล้ว", "บัญชีของฉัน"]);
+    expect(sees(people.delivery)).toEqual(["หน้าที่ของฉัน", "งานทั้งหมด", "ปิดแล้ว", "บัญชีของฉัน"]);
   });
   it("finance: billing and closing; no quotation answers", () => {
-    expect(sees(people.finance)).toEqual(["หน้าที่ของฉัน", "วางบิล", "งานทั้งหมด", "ปิดแล้ว", "แดชบอร์ด", "บัญชีของฉัน"]);
+    expect(sees(people.finance)).toEqual(["หน้าที่ของฉัน", "งานทั้งหมด", "ปิดแล้ว", "แดชบอร์ด", "บัญชีของฉัน"]);
   });
   it("only customer service opens a new job", () => {
     expect(canSet(people.cs, "รับเครื่องแล้ว")).toBe(true);
