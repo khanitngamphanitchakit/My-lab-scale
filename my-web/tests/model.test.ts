@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+import { approvedStatus, cancelledStatus, notifyContacts, notifyKindFor, contactChannelProblem } from "@/app/admin/repairs/model";
+import { waitingStatus } from "@/app/admin/repairs/permissions";
+import { customerProgress, ipBucket, normalizeCode, parseJobNumber, publicOrigin, splitTrackingRef, trackUrl, trackingRef } from "@/app/track/tracking";
+
+describe("tracking reference", () => {
+  it("joins and splits the job number and code", () => {
+    expect(trackingRef(12, "K7QX4P")).toBe("MLS-00012-K7QX4P");
+    expect(splitTrackingRef("MLS-00012-K7QX4P")).toEqual({ job: "MLS00012", code: "K7QX4P" });
+    expect(splitTrackingRef(" mls 12 k7qx4p ")).toEqual({ job: "mls12", code: "k7qx4p" });
+  });
+
+  it("reads job numbers typed in different ways", () => {
+    for (const typed of ["MLS-00012", "mls12", "12", " 12 "]) expect(parseJobNumber(typed), typed).toBe(12);
+    for (const typed of ["", "0", "MLS-", "12a", "-5"]) expect(parseJobNumber(typed), typed).toBeNull();
+  });
+
+  it("accepts only codes made of the unambiguous letters and digits", () => {
+    expect(normalizeCode("k7q-x4p")).toBe("K7QX4P");
+    expect(normalizeCode("K7QX4")).toBeNull();
+    expect(normalizeCode("K7QX0P")).toBeNull(); // 0 is left out so it is not read as O
+    expect(normalizeCode("K7QX1P")).toBeNull();
+  });
+
+  it("builds the QR link from the public address when one is set", () => {
+    expect(publicOrigin("https://track.example.com/", "192.168.1.124:3000", null)).toBe("https://track.example.com");
+    expect(publicOrigin(undefined, "192.168.1.124:3000", null)).toBe("http://192.168.1.124:3000");
+    expect(publicOrigin(undefined, "example.com", null)).toBe("https://example.com");
+    expect(trackUrl("https://x.test", 12, "K7QX4P")).toBe("https://x.test/track?job=MLS-00012&code=K7QX4P");
+  });
+
+  it("groups an IPv6 visitor by its /64 so changing the last part does not reset the lock", () => {
+    expect(ipBucket("2001:db8:1:2:aaaa::1")).toBe(ipBucket("2001:db8:1:2:bbbb::9"));
+    expect(ipBucket("2001:db8:1:2::1")).not.toBe(ipBucket("2001:db8:1:3::1"));
+    expect(ipBucket("::ffff:10.0.0.5")).toBe("10.0.0.5");
+  });
+});
+
+describe("customer progress", () => {
+  it("follows the repair steps", () => {
+    expect(customerProgress(["รับเครื่องแล้ว"]).current).toBe(0);
+    expect(customerProgress(["รับเครื่องแล้ว", waitingStatus(1)]).current).toBe(1);
+    expect(customerProgress(["ผ่าน QC", waitingStatus(4)]).current).toBe(4);
+    expect(customerProgress(["ปิดงานแล้ว"])).toMatchObject({ current: 7, done: true });
+  });
+
+  it("switches to the return steps once the customer cancels, but not after a later approval", () => {
+    const cancelled = customerProgress(["รออนุมัติราคา", cancelledStatus, waitingStatus(5)]);
+    expect(cancelled.steps).toContain("ส่งคืนเครื่อง");
+    expect(cancelled.current).toBe(3);
+    expect(customerProgress([cancelledStatus, approvedStatus, waitingStatus(2)]).steps).not.toContain("ส่งคืนเครื่อง");
+  });
+});
+
+describe("telling the customer the job is done", () => {
+  it("picks the channel the customer used at intake", () => {
+    expect(notifyKindFor("โทรศัพท์")).toBe("บันทึกการโทรศัพท์");
+    expect(notifyKindFor("มาที่บริษัท")).toBe("บันทึกการโทรศัพท์");
+    expect(notifyKindFor("อีเมล")).toBe("บันทึกการแจ้งทางอีเมล");
+    expect(notifyKindFor(undefined)).toBe("บันทึกการแจ้งทาง LINE");
+  });
+
+  it("shows the phone from the quotation first, otherwise from intake", () => {
+    const quote = { phone: "", email: "" };
+    expect(notifyContacts({ channel: "โทรศัพท์", detail: "081-234-5678", via: "" }, quote).phone).toBe("081-234-5678");
+    expect(notifyContacts({ channel: "โทรศัพท์", detail: "081-234-5678", via: "" }, { ...quote, phone: "02-111-2222" }).phone).toBe("02-111-2222");
+    expect(notifyContacts({ channel: "LINE", detail: "@mylab", via: "" }, quote)).toEqual({ phone: "", details: { "บันทึกการแจ้งทาง LINE": "@mylab" } });
+    expect(notifyContacts(null, quote)).toEqual({ phone: "", details: {} });
+  });
+
+  it("checks the intake contact detail", () => {
+    expect(contactChannelProblem("โทรศัพท์", "081-234-5678")).toBeNull();
+    expect(contactChannelProblem("โทรศัพท์", "abc")).not.toBeNull();
+    expect(contactChannelProblem("อีเมล", "a@b")).not.toBeNull();
+    expect(contactChannelProblem("อื่น ๆ", "081-234-5678")).not.toBeNull(); // must name the channel
+    expect(contactChannelProblem("อื่น ๆ", "081-234-5678", "Instagram")).toBeNull();
+    expect(contactChannelProblem("แฟกซ์", "x")).not.toBeNull();
+  });
+});
