@@ -226,6 +226,16 @@ export function matchesQueue(actor: Operator, status: string, filter: QueueFilte
   }
 }
 
+/** Technicians work from หน้าที่ของฉัน only: their analyses are already there, and part requests join them (owner's call, 2026-12-14). */
+export function technicianQueueInMine(actor: Operator) {
+  return !actor.owner && actor.roles.includes("technician") && hasAccess(actor, "mine");
+}
+/** หน้าที่ของฉัน: the jobs this person records the next step on, plus (technicians) jobs ready for a part request. */
+export function inMyQueue(actor: Operator, status: string, quotationStatus: string | null) {
+  return matchesQueue(actor, status, "mine", quotationStatus) ||
+    (technicianQueueInMine(actor) && hasAccess(actor, "parts") && canRequestParts(actor, status, quotationStatus));
+}
+
 export function canOpenJob(actor: Operator, status: string) {
   return hasAccess(actor,"all") || hasAccess(actor,"overview") || hasAccess(actor,"quotation") ||
     (hasAccess(actor,"mine") && matchesQueue(actor,status,"mine")) ||

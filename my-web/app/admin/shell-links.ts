@@ -1,5 +1,5 @@
 import {
-  canManageIntake, canOpenBillQueue, canRequestParts, canOpenDeliverQueue, canOpenNotifyQueue, canSet, canViewOverview, canViewReceiving,
+  canManageIntake, canOpenBillQueue, canRequestParts, inMyQueue, technicianQueueInMine, canOpenDeliverQueue, canOpenNotifyQueue, canSet, canViewOverview, canViewReceiving,
   hasAccess, hasOrderButton, matchesQueue, menuLabels, type Operator, type QueueFilter,
 } from "./repairs/permissions";
 import type { RepairJob } from "./repairs/store";
@@ -16,15 +16,17 @@ export const isTabKey = (key: string): key is (typeof tabKeys)[number] => (tabKe
 
 // The parts list shows only jobs whose parts may be requested now, so its tab counts those.
 const countIn = (actor: Operator, jobs: Pick<RepairJob, "status" | "quotationStatus">[], key: QueueFilter) =>
-  jobs.filter(job => key === "parts" ? canRequestParts(actor, job.status, job.quotationStatus) : matchesQueue(actor, job.status, key, job.quotationStatus)).length;
+  jobs.filter(job => key === "parts" ? canRequestParts(actor, job.status, job.quotationStatus)
+    : key === "mine" ? inMyQueue(actor, job.status, job.quotationStatus) : matchesQueue(actor, job.status, key, job.quotationStatus)).length;
 
 /** One tab per work queue the person may open, with the same condition and wording the sidebar link had, and its job count. */
 export function queueTabs(actor: Operator, jobs: Pick<RepairJob, "status" | "quotationStatus">[]): ShellLink[] {
   const tabs: [QueueFilter, string, boolean][] = [
     ["mine", menuLabels.mine, hasAccess(actor, "mine")],
-    ["analysis", menuLabels.analysis, hasAccess(actor, "analysis")],
+    // A technician finds analyses and part requests in หน้าที่ของฉัน; purchasing keeps its parts tab.
+    ["analysis", menuLabels.analysis, hasAccess(actor, "analysis") && !technicianQueueInMine(actor)],
     ["quotation", menuLabels.quotation, hasAccess(actor, "quotation")],
-    ["parts", menuLabels.parts, hasAccess(actor, "parts")],
+    ["parts", menuLabels.parts, hasAccess(actor, "parts") && !(technicianQueueInMine(actor) && !actor.roles.includes("purchasing"))],
     ["notify", "แจ้งซ่อมเสร็จ", canOpenNotifyQueue(actor)],
     ["deliver", "ส่งมอบเครื่อง", canOpenDeliverQueue(actor)],
     ["bill", "วางบิล", canOpenBillQueue(actor)],

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { inMyQueue } from "./permissions";
 import { awaitsQuotationResponse, canAnalyse, canBeginWork, canFinishWork, needsAnalysis, canAssessCharge, canDecideQuotation, canStartRepair, canEditQuotation, canRequestParts, canSet, hasAccess, jobMenuRoles, matchesQueue, quotationResponseLabel, tracksQuotationResponses, waitingStatus, type Operator, type QueueFilter, type Role } from "./permissions";
 import { appointedStatus, approvedStatus, cancelledStatus, jobNumber, noChargeStatus, stageOf, statusLabel, workflow } from "./model";
 import type { RepairJob } from "./store";
@@ -18,6 +19,7 @@ import { queueOrder } from "./queue-order";
 
 const duties: { role: Role; stage: number; label: string }[] = [
   { role: "technician", stage: 1, label: "ตรวจและวิเคราะห์อาการ" },
+  { role: "technician", stage: 2, label: "ขอเบิกอะไหล่" },
   { role: "purchasing", stage: 2, label: "ตรวจสต็อก จัดซื้อและเบิกอะไหล่" },
   { role: "technician", stage: 3, label: "ซ่อม สอบเทียบและตรวจคุณภาพ" },
   { role: "cs", stage: 4, label: "แจ้งผลและนัดส่งมอบ" },
@@ -69,8 +71,10 @@ export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { j
     : workflow.map((item, stage) => ({ stage, label: item.title, role: undefined }));
   const item = selected === null ? undefined : menu[selected];
   const stage = item && workflow[item.stage];
-  const forItem = (job: RepairJob, duty: typeof menu[number]) => stageOf(job.status) === workflow[duty.stage] &&
-    (!duty.role || matchesQueue({ ...actor, roles: [duty.role] }, job.status, "mine"));
+  // The technician's parts item lists jobs ready for a part request; every other item, the jobs of that stage this role records.
+  const forItem = (job: RepairJob, duty: typeof menu[number]) => duty.role === "technician" && duty.stage === 2
+    ? canRequestParts(actor, job.status, job.quotationStatus)
+    : stageOf(job.status) === workflow[duty.stage] && (!duty.role || matchesQueue({ ...actor, roles: [duty.role] }, job.status, "mine"));
   const term = query.trim().toLowerCase();
   // Jobs the technician has analysed are the ones sales can price now.
   const queue = filter === "quotation"
@@ -119,7 +123,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { j
             : stageIndex > 3 ? <span className="queue-note">ส่งให้ฝ่ายบริการลูกค้าแล้ว</span>
             : stageIndex === 3 ? <span className="queue-note">{job.status}</span> : null;
           // The amber edge marks jobs waiting on this person (their own queue).
-          return <tr key={job.id} className={matchesQueue(actor, job.status, "mine", job.quotationStatus) ? "my-turn" : undefined}>
+          return <tr key={job.id} className={inMyQueue(actor, job.status, job.quotationStatus) ? "my-turn" : undefined}>
           <td className="q-job">{statusOnly ? jobLabel : <Link href={`/admin?job=${job.id}${partsQueue ? "&queue=parts#part-request" : documentQueue ? "&queue=" + filter : ""}`}>{jobLabel}</Link>}</td>
           <td className="q-item"><strong>{job.equipment}</strong><small>{job.customer}</small></td>
           <td className="q-status"><div className="queue-response">

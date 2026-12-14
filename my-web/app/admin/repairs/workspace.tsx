@@ -13,6 +13,7 @@ import { ExtraCost } from "./extra-cost";
 import { QuoteDecision } from "./quote-decision";
 import { StartRepair } from "./start-repair";
 import { WorkStep } from "./work-step";
+import { inMyQueue } from "./permissions";
 import { availableStatuses, canAssessCharge, canDecideQuotation, canFinishWork, canStartRepair, canSet, canManageIntake, canWork, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
 import { IntakeEditor } from "./intake-editor";
 import { JobQueue, type RequestsMenu } from "./job-queue";
@@ -291,6 +292,6 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     {isTabKey(filter) && tabs.length > 1 && <nav className="queue-tabs" aria-label="คิวงาน">
       {tabs.map(tab => <Link key={tab.key} href={tab.href} aria-current={tab.key === filter ? "page" : undefined}>{tab.label}<b>{tab.count}</b></Link>)}
     </nav>}
-    <JobQueue key={filter} jobs={jobs.filter(job => matchesQueue(actor, job.status, filter, job.quotationStatus))} actor={actor} filter={filter} manage={manage} requests={filter === "mine" ? requests : undefined} timings={timings} />
+    <JobQueue key={filter} jobs={jobs.filter(job => filter === "mine" ? inMyQueue(actor, job.status, job.quotationStatus) : matchesQueue(actor, job.status, filter, job.quotationStatus))} actor={actor} filter={filter} manage={manage} requests={filter === "mine" ? requests : undefined} timings={timings} />
   </section>;
 }

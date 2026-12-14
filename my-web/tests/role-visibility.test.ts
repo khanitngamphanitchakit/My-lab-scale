@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { queueTabs, shellMenu } from "@/app/admin/shell-links";
-import { canOpenJob, canSet, type Operator } from "@/app/admin/repairs/permissions";
+import { canOpenJob, canSet, inMyQueue, type Operator } from "@/app/admin/repairs/permissions";
+import { approvedStatus } from "@/app/admin/repairs/model";
 import { team } from "./helpers";
 
 /** What one department sees: the create button, its queue tabs, then the other sidebar links. */
@@ -22,8 +23,16 @@ describe("pages per department follow the stage table", () => {
   it("customer service: intake, notify, hand-over", () => {
     expect(sees(people.cs)).toEqual(["รับเครื่องใหม่", "หน้าที่ของฉัน", "แจ้งซ่อมเสร็จ", "รอส่งมอบ", "จัดการใบงานทั้งหมด", "ปิดแล้ว", "แดชบอร์ด", "บัญชีของฉัน"]);
   });
-  it("technician: analysis, part requests, quotation answers; no intake, stock or hand-over", () => {
-    expect(sees(people.tech)).toEqual(["หน้าที่ของฉัน", "วิเคราะห์อาการ", "ขอเบิกอะไหล่", "รอตอบรับ", "งานทั้งหมด", "ปิดแล้ว", "บัญชีของฉัน"]);
+  it("technician: analysis and part requests live in หน้าที่ของฉัน, so only quotation answers stay a tab", () => {
+    expect(sees(people.tech)).toEqual(["หน้าที่ของฉัน", "รอตอบรับ", "งานทั้งหมด", "ปิดแล้ว", "บัญชีของฉัน"]);
+  });
+  it("a job ready for a part request is in the technician's own queue, and counted there", () => {
+    const ready = { status: "รอเริ่มขั้นตอน จัดการอะไหล่", quotationStatus: approvedStatus };
+    expect(inMyQueue(people.tech, ready.status, ready.quotationStatus)).toBe(true);
+    expect(queueTabs(people.tech, [ready]).find(tab => tab.key === "mine")?.count).toBe(1);
+    // Purchasing keeps its own parts tab; sales never had part requests.
+    expect(queueTabs(people.buyer, []).map(tab => tab.key)).toContain("parts");
+    expect(inMyQueue(people.sales, ready.status, ready.quotationStatus)).toBe(false);
   });
   it("sales: quotation and its answers only", () => {
     expect(sees(people.sales)).toEqual(["หน้าที่ของฉัน", "ออกใบเสนอราคา", "รอตอบรับ", "งานทั้งหมด", "ปิดแล้ว", "บัญชีของฉัน"]);
