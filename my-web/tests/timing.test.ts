@@ -41,3 +41,12 @@ describe("stage timing", () => {
     expect(stageText("รับเครื่องแล้ว")).toBe("รับแจ้งและตรวจรับ (1/8)");
   });
 });
+
+describe("queue order", () => {
+  it("late jobs come first, biggest overrun first, others keep their order", async () => {
+    const { queueOrder } = await import("@/app/admin/repairs/queue-order");
+    const t = (state: "onTime" | "near" | "late", overDays = 0) => ({ stage: 3, days: 0, limit: 5, state, overDays, daysLeft: 0, left: 0 });
+    const timings = { 1: t("onTime"), 2: t("late", 1), 3: t("near"), 4: t("late", 5) };
+    expect(queueOrder([1, 2, 3, 4, 5].map(id => ({ id })), timings).map(job => job.id)).toEqual([4, 2, 3, 1, 5]);
+  });
+});
