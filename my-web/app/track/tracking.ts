@@ -1,5 +1,6 @@
 import { randomInt } from "node:crypto";
 import { approvedStatus, billingStage, cancelledStatus, inspectingStatus, jobNumber, stageOf, workflow } from "../admin/repairs/model";
+import { waitingStatus } from "../admin/repairs/permissions";
 
 /** Letters and digits customers cannot confuse (no 0/O, 1/I). */
 export const codeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -32,8 +33,10 @@ export const cancelledSteps = ["รับเครื่อง", "ตรวจ�
 /** The step, on either path, where the instrument goes back to the customer. */
 export const deliverySteps = ["ส่งมอบ", "ส่งคืนเครื่อง"];
 
-/** The customer's step for a status. The repair stage is two steps for the customer, so the ones after it move by one. */
+/** The customer's step for a status. The repair stage is two steps for the customer, so the ones after it move by one.
+ * Until the technician presses "เริ่มซ่อม" the job still shows as preparing parts. */
 function repairStep(status: string): number {
+  if (status === waitingStatus(3)) return 2;
   const stage = Math.max(0, workflow.indexOf(stageOf(status)!));
   return stage > 3 || (stage === 3 && (status === inspectingStatus || status === "ผ่าน QC")) ? stage + 1 : stage;
 }

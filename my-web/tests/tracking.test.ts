@@ -134,13 +134,14 @@ describe("times on the steps", () => {
   it("forgets the later steps when a job goes back", () => {
     const { current, times } = walk("รับเครื่องแล้ว", waitingStatus(3), "ผ่าน QC", waitingStatus(4), "กำลังซ่อม");
     expect(current).toBe(3);
-    expect(times.slice(3, 6)).toEqual([day(2), null, null]);
+    expect(times.slice(3, 6)).toEqual([day(5), null, null]);
   });
   it("times the repair and the quality check separately", () => {
     const { steps, current, times } = walk("รับเครื่องแล้ว", waitingStatus(3), "กำลังซ่อม", "ทดสอบหลังซ่อม", "ผ่าน QC", waitingStatus(4));
     expect(steps.slice(3, 5)).toEqual(["ซ่อม", "ตรวจสอบคุณภาพ"]);
     expect(current).toBe(5);
-    expect(times.slice(3, 6)).toEqual([day(4), day(6), day(6)]);
+    // Parts end when the technician starts, not when the job reaches them.
+    expect(times.slice(2, 6)).toEqual([day(3), day(4), day(6), day(6)]);
   });
   it("goes back to the repair when the check fails", () => {
     const { current, times } = walk("รับเครื่องแล้ว", "กำลังซ่อม", "ทดสอบหลังซ่อม", "ส่งกลับแก้ไข");

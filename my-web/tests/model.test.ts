@@ -42,7 +42,7 @@ describe("customer progress", () => {
   it("follows the repair steps", () => {
     expect(progressOf(["รับเครื่องแล้ว"]).current).toBe(0);
     expect(progressOf(["รับเครื่องแล้ว", waitingStatus(1)]).current).toBe(1);
-    expect(progressOf([waitingStatus(3)]).current).toBe(3);
+    expect(progressOf([waitingStatus(3)]).current).toBe(2); // The technician has not started yet.
     for (const status of ["กำลังซ่อม", "กำลังสอบเทียบ", "ส่งกลับแก้ไข"]) expect(progressOf([status]).current, status).toBe(3);
     for (const status of ["ทดสอบหลังซ่อม", "ผ่าน QC"]) expect(progressOf([status]).current, status).toBe(4);
     expect(progressOf(["ผ่าน QC", waitingStatus(4)]).current).toBe(5);
