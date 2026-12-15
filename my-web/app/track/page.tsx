@@ -18,22 +18,6 @@ const thaiDate = new Intl.DateTimeFormat("th-TH", { dateStyle: "long", timeZone:
 const thaiTime = new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" });
 const first = (value: string | string[] | undefined) => String(Array.isArray(value) ? value[0] : value ?? "").slice(0, 40);
 
-/** The company's contact channels, the same ones printed on the quotation. */
-function Contact() {
-  return <section className="track-contact" aria-labelledby="track-contact-title">
-    <h2 id="track-contact-title">ติดต่อสอบถาม</h2>
-    <dl>
-      <div><dt>โทร.</dt><dd><a href="tel:+66863243620">086-324-3620</a><a href="tel:+66882553287">088-255-3287</a></dd></div>
-      <div><dt>ไลน์</dt><dd><a href="https://line.me/R/ti/p/%40mylab" target="_blank" rel="noreferrer">@mylab</a></dd></div>
-      <div><dt>อีเมล</dt><dd><a href="mailto:ko0878718915@gmail.com">ko0878718915@gmail.com</a><a href="mailto:salesmylabscale@gmail.com">salesmylabscale@gmail.com</a></dd></div>
-      <div><dt>เว็บไซต์</dt><dd><a href="https://www.mylabscale.com" target="_blank" rel="noreferrer">www.mylabscale.com</a></dd></div>
-      <div><dt>เฟซบุ๊ก</dt><dd>มาย แล็บ สเกล</dd></div>
-      <div><dt>ยูทูป</dt><dd>MLS Official</dd></div>
-      <div><dt>ที่อยู่</dt><dd>999/71 หมู่ 1 ตำบลสุรนารี อำเภอเมืองนครราชสีมา จังหวัดนครราชสีมา 30000</dd></div>
-    </dl>
-  </section>;
-}
-
 function LookupForm({ value }: { value: string }) {
   return <form className="track-form" action="/track" method="get">
     <label><span className="sr-only">เลข Job และรหัสติดตาม</span><input name="ref" defaultValue={value}
@@ -102,6 +86,5 @@ export default function TrackPage(props: PageProps<"/track">) {
     <h1>ติดตามงานซ่อม</h1>
     <p className="track-lead">กรอกรหัสติดตามจากใบติดตามงานซ่อม หรือสแกน QR บนใบนั้น</p>
     <Suspense fallback={<p className="track-loading" aria-busy="true">กำลังโหลด…</p>}><Lookup {...props} /></Suspense>
-    <Contact />
   </main>;
 }
