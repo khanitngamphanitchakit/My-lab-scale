@@ -1,4 +1,4 @@
-import { calculateQuote, newQuotation, type Quotation } from "../repairs/quotation";
+import { calculateQuote, lineHasVat, newQuotation, type Quotation } from "../repairs/quotation";
 
 /** The company block printed on the tax invoice (head office). */
 export const invoiceCompany = {
@@ -13,7 +13,8 @@ export const defaultCreditDays = 30;
 export const maxInvoiceLines = 40;
 export const headOffice = "สำนักงานใหญ่";
 
-export type InvoiceLine = { description: string; quantity: string; unit: string; price: string; discount: string };
+/** `vat` is missing on invoices issued before the choice existed; those charged VAT on every line. */
+export type InvoiceLine = { description: string; quantity: string; unit: string; price: string; discount: string; vat?: boolean };
 export type InvoiceInput = {
   number: string; customer: string; taxId: string; branch: string; address: string; customerCode: string;
   creditDays: string; reference: string; salesman: string; remark: string; discount: string; lines: InvoiceLine[];
@@ -30,12 +31,12 @@ export function invoiceNumber(issuedOn: string, last: string | null): string {
 }
 export const invoiceNumberPattern = /^IV\d{2}-(0[1-9]|1[0-2])\d{4}$/;
 
-/** Totals with the quotation formulas: VAT 7% on every line, document discount before VAT. */
+/** Totals with the quotation formulas: VAT 7% on the lines that carry it, document discount before VAT. */
 export function invoiceTotals(lines: InvoiceLine[], discount: string) {
   const quote: Quotation = newQuotation("x", "x", "2000-01-01");
   quote.discount = discount.trim();
   quote.lines = lines.map(line => ({description: line.description || "x", unit: line.unit || "x", quantity: line.quantity.trim(),
-    price: line.price.trim(), percent: "", discount: line.discount.trim(), vatEnabled: true}));
+    price: line.price.trim(), percent: "", discount: line.discount.trim(), vatEnabled: line.vat !== false}));
   return calculateQuote(quote);
 }
 
@@ -72,7 +73,7 @@ export function invoiceProblem(input: InvoiceInput, issuedOn: string): string | 
   return null;
 }
 
-/** Invoice lines from an approved quotation: percentage discounts become baht, a flat fee becomes 1 unit. */
+/** Invoice lines from an approved quotation: percentage discounts become baht, a flat fee becomes 1 unit, and VAT follows each line. */
 export function linesFromQuotation(quote: Quotation): InvoiceLine[] {
   return quote.lines.map(line => {
     const flat = Number(line.quantity) === 0;
@@ -81,6 +82,7 @@ export function linesFromQuotation(quote: Quotation): InvoiceLine[] {
     const gross = invoiceTotals([{description: "x", quantity, unit, price: line.price, discount: ""}], "")?.base ?? 0;
     const net = calculateQuote({...quote, discount: "", lines: [line]})?.base ?? gross;
     const discount = gross - net;
-    return {description: line.description, quantity, unit, price: line.price, discount: discount > 0 ? (discount / 100).toFixed(2) : ""};
+    return {description: line.description, quantity, unit, price: line.price, discount: discount > 0 ? (discount / 100).toFixed(2) : "",
+      vat: lineHasVat(line, quote)};
   });
 }

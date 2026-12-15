@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { analysisStatus } from "@/app/admin/repairs/findings";
-import { approvedStatus, cancelledStatus, deliveryNote, jobNumber, senderFrom } from "@/app/admin/repairs/model";
+import { approvedStatus, cancelledStatus, chargedStatus, deliveryNote, jobNumber, senderFrom } from "@/app/admin/repairs/model";
 import { repairDatabase, saveCustomerReview } from "@/app/admin/repairs/store";
 import { readTrackingCode, regenerateTrackingCode, safeTrackingCode, trackedPhoto, trackJob } from "@/app/track/tracking-store";
 import { waitingStatus } from "@/app/admin/repairs/permissions";
@@ -147,6 +147,19 @@ describe("times on the steps", () => {
     const { current, times } = walk("รับเครื่องแล้ว", "กำลังซ่อม", "ทดสอบหลังซ่อม", "ส่งกลับแก้ไข");
     expect(current).toBe(3);
     expect(times.slice(3, 5)).toEqual([day(2), null]);
+  });
+  it("explains a price that changed after the approval, and times the assessment from then", () => {
+    const approved = ["รับเครื่องแล้ว", waitingStatus(1), chargedStatus, approvedStatus, waitingStatus(2), "กำลังซ่อม"];
+    expect(walk(...approved.slice(0, 3)).priceChanged).toBe(false); // The first quotation is nothing new.
+    const changed = walk(...approved, chargedStatus);
+    expect(changed).toMatchObject({ current: 1, priceChanged: true });
+    expect(changed.times[1]).toBe(day(7));
+    const answered = walk(...approved, chargedStatus, approvedStatus, waitingStatus(2));
+    expect(answered).toMatchObject({ current: 2, priceChanged: false });
+    expect(answered.times[1]).toBe(day(9));
+    expect(walk(...approved, chargedStatus, cancelledStatus, waitingStatus(5)).priceChanged).toBe(false);
+    // A manager undoing a wrong press is not a new price.
+    expect(walk(...approved, waitingStatus(1), chargedStatus).priceChanged).toBe(false);
   });
   it("follows the cancelled path to the end", () => {
     const { steps, times, done } = walk("รับเครื่องแล้ว", waitingStatus(1), "รออนุมัติราคา", cancelledStatus, waitingStatus(5), "ส่งมอบแล้ว", waitingStatus(6), "ปิดงานแล้ว");

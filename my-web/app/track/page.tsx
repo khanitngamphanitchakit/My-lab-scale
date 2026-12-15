@@ -27,7 +27,7 @@ function LookupForm({ value }: { value: string }) {
 }
 
 function Result({ job, query }: { job: TrackedJob; query: string }) {
-  const { steps, current, done, times } = job.progress;
+  const { steps, current, done, times, priceChanged } = job.progress;
   const deliveryStep = steps.findIndex(step => deliverySteps.includes(step));
   const latest = job.updates[0];
   return <section className="track-result" aria-labelledby="track-job">
@@ -49,6 +49,7 @@ function Result({ job, query }: { job: TrackedJob; query: string }) {
       })}
     </ol>
     <p className="track-now">{done ? "งานซ่อมเสร็จสิ้นแล้ว ขอบคุณที่ใช้บริการ" : <>ขณะนี้อยู่ขั้นตอน <b>{steps[current]}</b></>}</p>
+    {priceChanged && <p className="track-notice"><b>มีรายการหรือค่าใช้จ่ายเปลี่ยนแปลงจากเดิม</b> เจ้าหน้าที่จะแจ้งราคาใหม่ให้ท่านยืนยันก่อนดำเนินการต่อ</p>}
     <h3>ความคืบหน้า</h3>
     {latest ? <ol className="track-updates">
       {job.updates.map(update => <li key={update.recorded_at + update.status} className="track-update">

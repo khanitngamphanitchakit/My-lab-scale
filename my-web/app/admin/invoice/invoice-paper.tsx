@@ -60,7 +60,7 @@ export function InvoicePaper({ invoice }: { invoice: InvoicePaperData }) {
       </tr></thead>
       <tbody>
         {invoice.lines.map((line, i) => <tr key={i}>
-          <td className="po-center">{i + 1}</td><td>{line.description}</td>
+          <td className="po-center">{i + 1}</td><td>{line.description}{line.vat === false && <small>ไม่คิด VAT</small>}</td>
           <td className="po-num">{line.quantity}</td><td>{line.unit}</td>
           <td className="po-num">{show(line.price)}</td><td className="po-num">{show(line.discount)}</td>
           <td className="po-num">{totals ? money(totals.amounts[i]) : ""}</td>

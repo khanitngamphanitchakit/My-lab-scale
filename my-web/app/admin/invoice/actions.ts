@@ -18,7 +18,7 @@ export async function saveInvoice(job: number, latest: number, key: string, raw:
     address: text(raw.address, 800), customerCode: text(raw.customerCode, 100), creditDays: text(raw.creditDays, 10),
     reference: text(raw.reference, 400), salesman: text(raw.salesman, 400), remark: text(raw.remark, 1200), discount: text(raw.discount, 20),
     lines: raw.lines.slice(0, 60).map(line => ({description: text(line?.description, 800), quantity: text(line?.quantity, 20),
-      unit: text(line?.unit, 60), price: text(line?.price, 20), discount: text(line?.discount, 20)})),
+      unit: text(line?.unit, 60), price: text(line?.price, 20), discount: text(line?.discount, 20), vat: line?.vat !== false})),
   };
   const error = await issueInvoice(actor, job, latest, key, input);
   if (error) return {error};

@@ -97,6 +97,25 @@ describe("notify channel choices", () => {
 });
 
 describe("inspection fee on a cancelled job", () => {
+  it("bills the same total as the quotation when some lines are without VAT", async () => {
+    const { invoiceTotals, linesFromQuotation } = await import("@/app/admin/invoice/model");
+    const { calculateQuote, emptyLine, newQuotation } = await import("@/app/admin/repairs/quotation");
+    const line = (price: string, vatEnabled: boolean | undefined, more = {}) => ({ ...emptyLine(), description: "x", price, vatEnabled, ...more });
+    const quote = { ...newQuotation("a", "b", "2026-12-15"), discount: "100.33" };
+    for (const lines of [
+      [line("1000", true), line("500", false)],
+      [line("333.33", false, { quantity: "3", percent: "7.5" }), line("799.99", true, { quantity: "0", discount: "10" })],
+      [line("1000", false)],
+    ]) {
+      const billed = linesFromQuotation({ ...quote, lines });
+      expect(billed.map(l => l.vat)).toEqual(lines.map(l => l.vatEnabled));
+      expect(invoiceTotals(billed, quote.discount)!.total).toBe(calculateQuote({ ...quote, lines })!.total);
+    }
+    // Older quotations set VAT once for the whole document.
+    expect(linesFromQuotation({ ...quote, vatEnabled: false, lines: [line("1000", undefined)] })[0].vat).toBe(false);
+    // Invoices issued before this choice existed charged VAT on every line, and must keep printing that.
+    expect(invoiceTotals([{ description: "x", quantity: "1", unit: "งาน", price: "1000", discount: "" }], "")!.total).toBe(107000);
+  });
   it("shows the customer's total with the same VAT as the invoice", async () => {
     const { feeWithVat } = await import("@/app/admin/repairs/quotation");
     const { invoiceTotals } = await import("@/app/admin/invoice/model");

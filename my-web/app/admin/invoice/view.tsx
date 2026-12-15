@@ -21,7 +21,7 @@ export async function InvoiceBilling({ job, latest, customer, quote, inspectionF
     number: await nextInvoiceNumber(today), customer: name, taxId: known?.taxId ?? "", branch: known?.branch || headOffice,
     address: quote.address || known?.address || "", customerCode: known?.customerCode ?? "", creditDays: String(defaultCreditDays),
     reference: quoteLabel(quote), salesman: quote.seller, remark: "", discount: inspectionFee !== null ? "" : quote.discount,
-    lines: inspectionFee !== null || !quote.lines.length ? [{description: "ค่าตรวจเช็ค", quantity: "1", unit: "งาน", price: inspectionFee ?? "", discount: ""}]
+    lines: inspectionFee !== null || !quote.lines.length ? [{description: "ค่าตรวจเช็ค", quantity: "1", unit: "งาน", price: inspectionFee ?? "", discount: "", vat: true}]
       : linesFromQuotation(quote),
   };
   return <InvoiceForm job={job} latest={latest} today={today} preset={preset} deposit={deposit} />;

@@ -46,7 +46,7 @@ export async function issueInvoice(actor: Operator, job: number, latest: number,
     branch: raw.branch.trim(), address: raw.address.trim(), customerCode: raw.customerCode.trim(), creditDays: raw.creditDays.trim(),
     reference: raw.reference.trim(), salesman: raw.salesman.trim(), remark: raw.remark.trim(), discount: raw.discount.trim(),
     lines: raw.lines.map(line => ({description: line.description.trim(), quantity: line.quantity.trim(), unit: line.unit.trim(),
-      price: line.price.trim(), discount: line.discount.trim()}))};
+      price: line.price.trim(), discount: line.discount.trim(), vat: line.vat !== false}))};
   const problem = invoiceProblem(input, issuedOn);
   if (problem) return problem;
   const totals = invoiceTotals(input.lines, input.discount)!;

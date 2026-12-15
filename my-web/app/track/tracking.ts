@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { approvedStatus, billingStage, cancelledStatus, inspectingStatus, jobNumber, stageOf, workflow } from "../admin/repairs/model";
+import { approvedStatus, billingStage, cancelledStatus, chargedStatus, inspectingStatus, jobNumber, stageOf, workflow } from "../admin/repairs/model";
 import { waitingStatus } from "../admin/repairs/permissions";
 
 /** Letters and digits customers cannot confuse (no 0/O, 1/I). */
@@ -30,6 +30,9 @@ export function parseJobNumber(input: string): number | null {
 export const repairSteps = ["รับเครื่อง", "ตรวจและประเมินราคา", "จัดเตรียมอะไหล่", "ซ่อม", "ตรวจสอบคุณภาพ", "พร้อมส่งคืน", "ส่งมอบ", "ชำระเงิน", "เสร็จสิ้น"];
 export const cancelledSteps = ["รับเครื่อง", "ตรวจและประเมินราคา", "ยกเลิกการซ่อม", "ส่งคืนเครื่อง", "ชำระค่าตรวจเช็ค", "เสร็จสิ้น"];
 
+/** "ตรวจและประเมินราคา" on both paths. */
+const assessmentStep = 1;
+
 /** The step, on either path, where the instrument goes back to the customer. */
 export const deliverySteps = ["ส่งมอบ", "ส่งคืนเครื่อง"];
 
@@ -41,14 +44,19 @@ function repairStep(status: string): number {
   return stage > 3 || (stage === 3 && (status === inspectingStatus || status === "ผ่าน QC")) ? stage + 1 : stage;
 }
 
-/** times: when each passed step was finished and when the current one began; null for steps skipped or still to come. */
-export type Progress = { steps: string[]; current: number; done: boolean; times: (string | null)[] };
+/** times: when each passed step was finished and when the current one began; null for steps skipped or still to come.
+ * priceChanged: the job went back to the quotation after its price was settled, and the customer has not answered yet. */
+export type Progress = { steps: string[]; current: number; done: boolean; times: (string | null)[]; priceChanged: boolean };
 export type HistoryEntry = { status: string; at: string };
 
-/** Walks the history step by step. Going back to an earlier step forgets the times after it, so they are counted again. */
+/** Walks the history step by step. Going back to an earlier step forgets the times after it, so they are counted again;
+ * a job back at the assessment starts that step afresh, because the customer has a new price to answer. */
 function stepTimes(entries: { step: number; at: string }[], length: number, current: number, done: boolean): (string | null)[] {
   const began: (string | null)[] = Array(length).fill(null), finished: (string | null)[] = Array(length).fill(null);
+  let previous = 0;
   for (const { step, at } of entries) {
+    if (step === assessmentStep && previous > step) began[step] = null;
+    previous = step;
     for (let i = 0; i < length; i++) {
       if (i < step && began[i] && !finished[i]) finished[i] = at;
       if (i > step) began[i] = null;
@@ -70,7 +78,10 @@ export function customerProgress(history: HistoryEntry[]): Progress {
   if (!cancelled) {
     const entries = history.map(({ status, at }) => ({ step: repairStep(status), at }));
     const current = repairStep(latest);
-    return { steps: repairSteps, current, done, times: stepTimes(entries, repairSteps.length, current, done) };
+    // Only a job sent back by staff lands on this status straight from a later step; a manager's correction does not.
+    const before = history.findLast(({ status }) => status !== chargedStatus)?.status;
+    const priceChanged = latest === chargedStatus && before !== undefined && repairStep(before) > assessmentStep;
+    return { steps: repairSteps, current, done, times: stepTimes(entries, repairSteps.length, current, done), priceChanged };
   }
   const current = done ? 5 : stage >= billingStage ? 4 : stage > 1 ? 3 : 2;
   const from = statuses.lastIndexOf(cancelledStatus);
@@ -79,7 +90,7 @@ export function customerProgress(history: HistoryEntry[]): Progress {
     // Before the cancellation the job only went through intake and assessment, whatever it did after an earlier approval.
     return { at, step: i < from ? Math.min(s, 1) : status === closedStatus ? 5 : s >= billingStage ? 4 : s > 1 ? 3 : 2 };
   });
-  return { steps: cancelledSteps, current, done, times: stepTimes(entries, cancelledSteps.length, current, done) };
+  return { steps: cancelledSteps, current, done, times: stepTimes(entries, cancelledSteps.length, current, done), priceChanged: false };
 }
 
 /** What the customer types in the one lookup box, e.g. "MLS-00012-K7QX4P". */

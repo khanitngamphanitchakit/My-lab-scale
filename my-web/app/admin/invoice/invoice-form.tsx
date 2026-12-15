@@ -10,7 +10,7 @@ import { InvoicePaper } from "./invoice-paper";
 
 const onePage = "รายการยาวเกิน 1 หน้ากระดาษ กรุณาลดรายการ ย่อชื่อรายการ หรือแยกเป็นใบกำกับภาษีอีกใบ";
 
-const blankLine = (): InvoiceLine => ({description: "", quantity: "1", unit: "งาน", price: "", discount: ""});
+const blankLine = (): InvoiceLine => ({description: "", quantity: "1", unit: "งาน", price: "", discount: "", vat: true});
 
 /** Finance fills in the black parts of the tax invoice; the green form around them is fixed. */
 export function InvoiceForm({ job, latest, today, preset, deposit }: {
@@ -106,6 +106,7 @@ export function InvoiceForm({ job, latest, today, preset, deposit }: {
             <label>ราคาต่อหน่วย<input inputMode="decimal" required value={line.price} placeholder="0.00" onChange={event => update(i, {price: event.target.value})} /></label>
             <label>ส่วนลด (บาท)<input inputMode="decimal" value={line.discount} placeholder="0.00" onChange={event => update(i, {discount: event.target.value})} /></label>
           </div>
+          <label className="iv-line-vat"><input type="checkbox" checked={line.vat !== false} onChange={event => update(i, {vat: event.target.checked})} />คิด VAT 7%</label>
         </div>)}
         {tooLong && <p className="repair-error" role="alert">{onePage}</p>}
         {lines.length < maxInvoiceLines && !tooLong && <button type="button" className="ghost-button" onClick={() => setLines(all => [...all, blankLine()])}>เพิ่มรายการ</button>}

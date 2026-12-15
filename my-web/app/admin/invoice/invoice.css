@@ -42,6 +42,8 @@
 /* Form */
 .iv-line-fields { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
 .iv-line-desc { grid-column: 1; }
+.po-form .iv-line-vat { display: flex; align-items: center; gap: .5rem; min-height: 44px; justify-self: start; grid-column: 1 / -1; cursor: pointer; }
+.po-form .iv-line-vat input[type=checkbox] { margin: 0; }
 .iv-document { display: grid; gap: .75rem; }
 .iv-fold .iv-document { padding: 0 clamp(1.1rem, 2.4vw, 1.4rem) clamp(1.1rem, 2.4vw, 1.4rem); }
 .iv-document .page-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
