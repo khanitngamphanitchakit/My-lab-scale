@@ -30,10 +30,12 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
     return (
       <div className="staff-login">
         <section className="login-intro" aria-labelledby="login-intro-title">
-          <Image className="login-intro-photo" src="/lab-photo.webp" alt="" fill sizes="(max-width: 700px) 120vw, 1080px" loading="eager" fetchPriority="high" />
+          <Image className="login-intro-photo" src="/lab-microscope.webp" alt="" fill sizes="(max-width: 700px) 120vw, 1400px" loading="eager" fetchPriority="high" />
           <div>
             <h2 id="login-intro-title">ติดตามงานซ่อมและสอบเทียบ <span>ทุกขั้นในที่เดียว</span></h2>
             <p>ทุกแผนกเห็นงานที่รอตัวเอง และส่งต่องานถึงกันได้ในระบบเดียว</p>
+            {/* The photo's free licence asks for this line; remove it only with a Premium licence. */}
+            <p className="login-intro-credit"><a href="https://www.magnific.com" target="_blank" rel="noreferrer">Designed by Magnific</a></p>
           </div>
         </section>
         <section className="login-pane">

@@ -54,10 +54,12 @@
 .login-intro { position: relative; align-items: end; padding: clamp(1.5rem, 4.5vw, 5rem); background: var(--side); color: white; overflow: hidden; }
 .login-intro::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(10 28 45 / .92), rgb(10 28 45 / .78) 22%, transparent 60%); }
 .login-intro > div { position: relative; z-index: 1; width: 100%; }
-.login-intro-photo { object-fit: cover; object-position: 45% center; }
+.login-intro-photo { object-fit: cover; object-position: 35% center; }
 .login-intro h2 { max-width: 24rem; margin: 0 0 1rem; font-size: clamp(1.25rem, 1.9vw, 1.65rem); font-weight: 750; }
 .login-intro h2 span { display: inline-block; }
 .login-intro p { margin: 0; color: #E4EAEF; font-size: .94rem; line-height: 1.65; }
+.login-intro .login-intro-credit { margin-top: .6rem; font-size: .75rem; }
+.login-intro-credit a { color: inherit; }
 .login-pane { justify-items: center; padding: 2rem 1.5rem; }
 .login-content { width: min(100%, 22rem); }
 .login-content img, .shell-brand img { height: auto; object-fit: contain; }
@@ -136,8 +138,8 @@
   .admin-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .login-intro { min-height: 17rem; padding: 1rem 1.5rem; }
   .login-intro h2 { margin-bottom: .35rem; }
-  .login-intro-photo { object-position: 45% 85%; }
-  .login-intro::after { background: linear-gradient(to top, rgb(10 28 45 / .94), rgb(10 28 45 / .82) 38%, transparent 72%); }
+  .login-intro-photo { object-position: 50% 30%; }
+  .login-intro::after { background: linear-gradient(to top, rgb(10 28 45 / .94), rgb(10 28 45 / .82) 48%, transparent 85%); }
   .login-pane { align-items: start; }
   /* Phones: a slim top bar with the logo and a menu button; the full menu opens below it. */
   .shell-side { position: sticky; top: 0; z-index: 30; height: auto; overflow: visible; display: grid; grid-template-columns: auto minmax(0, 1fr);
