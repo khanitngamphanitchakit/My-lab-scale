@@ -93,7 +93,6 @@
   width: 100%; min-height: 44px; padding: .6rem .75rem; background: #fff; border: 1px solid #8A9AAA; border-radius: 6px;
   font: inherit; font-weight: 400; color: inherit;
 }
-:is(.po-form, .po-line-table) :is(input, textarea, select):focus-visible { border-color: var(--brand); outline: 3px solid var(--brand); outline-offset: 2px; }
 .po-form textarea { resize: vertical; }
 .po-form input[type=checkbox] { width: 1.15rem; height: 1.15rem; margin-top: .2rem; accent-color: var(--brand); flex: none; }
 .po-short li { padding: .55rem .7rem; border: 1px solid var(--rule); border-radius: 6px; background: #fff; }

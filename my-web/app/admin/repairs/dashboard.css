@@ -74,10 +74,10 @@ a.dash-kpi:hover { border-color: var(--brand); box-shadow: 0 4px 14px rgb(40 90 
 .dash-money dd small { font-weight: 400; font-size: .8rem; color: var(--muted); }
 .dash-rate { display: grid; gap: .4rem; }
 .dash-rate-bar { display: flex; gap: 2px; height: 10px; }
-.dash-rate-bar i, .dash-bar i { display: block; height: 100%; }
-.dash-rate-bar i:first-child, .dash-bar i:first-child { border-radius: 4px 0 0 4px; }
-.dash-rate-bar i:last-child, .dash-bar i:last-child { border-radius: 0 4px 4px 0; }
-.dash-rate-bar i:only-child, .dash-bar i:only-child { border-radius: 4px; }
+.dash-rate-bar i { display: block; height: 100%; }
+.dash-rate-bar i:first-child { border-radius: 4px 0 0 4px; }
+.dash-rate-bar i:last-child { border-radius: 0 4px 4px 0; }
+.dash-rate-bar i:only-child { border-radius: 4px; }
 .dash-footnote { margin: 0; color: var(--muted); font-size: .8rem; }
 
 .dash-legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; color: var(--muted); font-size: .84rem; }
