@@ -17,7 +17,7 @@ import { stageText, timingText, type JobTiming } from "./dashboard-model";
 import { queueOrder } from "./queue-order";
 import { myDuties, stepLink, type Duty } from "./my-work";
 
-
+const closedDate = new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeZone: "Asia/Bangkok" });
 
 function quoteState(status: string) {
   const stage = stageOf(status);
@@ -96,7 +96,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { j
         <input type="search" aria-label="ค้นหาใบงาน" placeholder="ค้นหาเลขงาน ลูกค้า รุ่น หรือ S/N" value={query} onChange={event => setQuery(event.target.value)} />
       </div>
       {visible.length ? <div className="queue-table"><table>
-        <thead><tr><th>เลข Job</th><th>เครื่อง / ลูกค้า</th><th>{statusOnly ? "สถานะการตอบรับ" : "ขั้นตอน"}</th>{!statusOnly && <th>อยู่ในขั้นนี้</th>}{(actions || handoverQueue || billQueue) && <th>จัดการ</th>}</tr></thead>
+        <thead><tr><th>เลข Job</th><th>เครื่อง / ลูกค้า</th>{closedQueue ? <th>วันที่ปิดงาน</th> : <><th>{statusOnly ? "สถานะการตอบรับ" : "ขั้นตอน"}</th>{!statusOnly && <th>อยู่ในขั้นนี้</th>}</>}{(actions || handoverQueue || billQueue) && <th>จัดการ</th>}</tr></thead>
         <tbody>{visible.map(job => {
           const jobLabel = <span className="job-number">{jobNumber(job.id)}</span>;
           const timing = timings[job.id];
@@ -117,6 +117,8 @@ export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { j
           return <tr key={job.id} className={inMyQueue(actor, job.status, job.quotationStatus) ? "my-turn" : undefined}>
           <td className="q-job">{statusOnly ? jobLabel : <Link href={`/admin?job=${job.id}${partsQueue ? "&queue=parts#part-request" : documentQueue ? "&queue=" + filter : ""}`}>{jobLabel}</Link>}</td>
           <td className="q-item"><strong>{job.equipment}</strong><small>{job.customer}</small></td>
+          {/* Closing is a job's last update, so that is when it was closed. */}
+          {closedQueue ? <td className="q-time"><time dateTime={job.updated}>{closedDate.format(new Date(job.updated))}</time></td> : <>
           <td className="q-status"><div className="queue-response">
             {!statusOnly && <span className="q-stage">{stageText(job.status)}</span>}
             <span className="repair-status">{statusOnly ? quotationResponseLabel(job.status, job.quotationStatus)
@@ -126,7 +128,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { j
               <span className="queue-note">{job.status === appointedStatus ? "นัดลูกค้าแล้ว รอฝ่ายบริการลูกค้าส่งงานต่อ" : "รอฝ่ายบริการลูกค้านัดวันส่งมอบ"}</span>}
             {workAction}
           </div></td>
-          {!statusOnly && <td className={`q-time ${timing?.state ?? ""}`}>{timing && timing.state !== "onTime" && <span aria-hidden="true">● </span>}{timingText(timing)}</td>}
+          {!statusOnly && <td className={`q-time ${timing?.state ?? ""}`}>{timing && timing.state !== "onTime" && <span aria-hidden="true">● </span>}{timingText(timing)}</td>}</>}
           {billQueue && <td className="q-actions"><div className="page-actions queue-actions">
             {/* Finance opens the job at the invoice form, the issued invoice, or the status form to close it. */}
             <Link className="ghost-button" href={`/admin?job=${job.id}&queue=bill#${job.status === waitingStatus(6) ? "billing" : "closing"}`}>
