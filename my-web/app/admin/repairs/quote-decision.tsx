@@ -8,7 +8,7 @@ import { previewQueueDecision, recordRepair } from "./actions";
 import { showToast } from "../toast";
 import { approvedStatus, billingStage, jobNumber, cancelledStatus, chargedStatus, noChargeStatus, partsStage, returnStage, workflow } from "./model";
 import { useQuoteDraft } from "./quotation-panel";
-import { calculateQuote, money } from "./quotation";
+import { calculateQuote, emptyQuoteText, money } from "./quotation";
 
 // Step 1 (technician or sales): assess cost. Step 2 (sales): customer accepts or declines the quotation.
 type Choice = "free" | "warranty" | "charged" | "approve" | "cancel";
@@ -31,10 +31,11 @@ export function QuoteDecision({ step, job, latest, compact = false, allowApprove
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [preview, setPreview] = useState<{ number: string; total: number | null; version: number } | null>(null);
+  const [preview, setPreview] = useState<{ number: string; total: number | null; version: number; empty: boolean } | null>(null);
   const total = draft ? calculateQuote(draft.quote)?.total : preview?.total;
   const quoteNumber = draft?.quote.number ?? preview?.number ?? "QT-" + jobNumber(job);
   const parts = workflow[partsStage];
+  const emptyQuote = choice === "approve" && (draft ? !draft.quote.lines.length : preview?.empty === true);
 
   async function open(next: Choice) {
     setChoice(next);
@@ -73,7 +74,7 @@ export function QuoteDecision({ step, job, latest, compact = false, allowApprove
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || (compact && !preview)) return;
+    if (busy || emptyQuote || (compact && !preview)) return;
     if (choice === "cancel" && !free && !feePattern.test(fee.trim())) { setError("กรุณากรอกค่าตรวจเช็คเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง"); return; }
     const { status, note } = entry();
     const data = new FormData();
@@ -150,10 +151,11 @@ export function QuoteDecision({ step, job, latest, compact = false, allowApprove
           <label>{choice === "cancel" ? "เหตุผลที่ยกเลิก (ถ้ามี)" : "หมายเหตุ (ถ้ามี)"}<textarea rows={3} maxLength={2000} value={reason}
             onChange={event => setReason(event.target.value)} /></label>
           {draft?.dirty && <p className="info-note">ใบเสนอราคาที่แก้ไขไว้จะถูกบันทึกพร้อมกัน</p>}
+          {emptyQuote && <p className="repair-error" role="alert">{emptyQuoteText}</p>}
           {error && <p className="repair-error" role="alert">{error}</p>}
           <div className="job-actions">
             <button type="button" className="file-button" onClick={() => dialog.current?.close()}>กลับ</button>
-            <button type="submit" className="button" disabled={compact && !preview}><ActionLabel busy={busy} pendingText={compact && !preview ? "กำลังโหลด…" : "กำลังบันทึก…"}>{submitLabel[choice]}</ActionLabel></button>
+            <button type="submit" className="button" disabled={emptyQuote || (compact && !preview)}><ActionLabel busy={busy} pendingText={compact && !preview ? "กำลังโหลด…" : "กำลังบันทึก…"}>{submitLabel[choice]}</ActionLabel></button>
           </div>
         </fieldset>
       </form>

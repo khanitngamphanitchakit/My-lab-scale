@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { expect } from "vitest";
 import { writeStaff } from "@/app/admin/accounts/staff";
 import type { Operator, Role } from "@/app/admin/repairs/permissions";
-import { jobSummaryQuery, repairDatabase, saveRepair } from "@/app/admin/repairs/store";
+import { emptyLine, newQuotation } from "@/app/admin/repairs/quotation";
+import { jobSummaryQuery, repairDatabase, saveQuotation, saveRepair } from "@/app/admin/repairs/store";
 
 export const owner: Operator = { username: "owner", owner: true, roles: [] };
 
@@ -73,4 +74,11 @@ export async function intake(actor: Operator, customer = "บริษัทท�
   }, actor, false, false);
   expect(typeof id).toBe("number");
   return id as number;
+}
+
+/** Saves a quotation with one priced line, which a job needs before the customer can confirm it. */
+export async function priceQuotation(actor: Operator, job: number) {
+  const quote = newQuotation("บริษัททดสอบ จำกัด", `QT-${job}`, "2026-12-15");
+  quote.lines = [{ ...emptyLine(), description: "ค่าซ่อม", price: "1000.00" }];
+  expect(await saveQuotation(actor, job, { version: 0, quote })).toBe(null);
 }

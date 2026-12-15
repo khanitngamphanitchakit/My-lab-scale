@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { approvedStatus, cancelledStatus, chargedStatus, noChargeStatus } from "@/app/admin/repairs/model";
 import { analysisStatus } from "@/app/admin/repairs/findings";
 import { waitingStatus } from "@/app/admin/repairs/permissions";
-import { advance, history, intake, jobState, record, refused, team } from "./helpers";
+import { advance, history, intake, jobState, priceQuotation, record, refused, team } from "./helpers";
 
 let people: Awaited<ReturnType<typeof team>>;
 beforeAll(async () => { people = await team(); });
@@ -13,6 +13,7 @@ async function approvedJob() {
   const job = await intake(cs);
   await advance(tech, job, analysisStatus);
   await advance(sales, job, chargedStatus);
+  await priceQuotation(sales, job);
   await advance(sales, job, approvedStatus);
   return job;
 }
@@ -53,6 +54,7 @@ describe("full repair flow", () => {
     const job = await intake(cs);
     await onlyBy(tech, job, analysisStatus);
     await onlyBy(sales, job, chargedStatus);
+    await priceQuotation(sales, job);
     await onlyBy(sales, job, approvedStatus);
     await onlyBy(buyer, job, "ตรวจสต็อก");
     await onlyBy(buyer, job, "เบิกอะไหล่แล้ว", { handoff: true });
@@ -114,6 +116,7 @@ describe("permissions by role", () => {
     await refused(tech, job, approvedStatus);
     await refused(buyer, job, chargedStatus);
     await advance(sales, job, chargedStatus);
+    await priceQuotation(sales, job);
     await advance(sales, job, approvedStatus);
     await refused(tech, job, "เบิกอะไหล่แล้ว", { handoff: true });
     await refused(delivery, job, "ส่งมอบแล้ว", { handoff: true });
@@ -237,6 +240,7 @@ describe("free of charge", () => {
     // Paid work waits for the customer's approval of the new quotation.
     expect((await advance(sales, job, chargedStatus)).status).toBe(chargedStatus);
     await refused(tech, job, "ผ่าน QC", { handoff: true });
+    await priceQuotation(sales, job);
     expect((await advance(sales, job, approvedStatus)).status).toBe(waitingStatus(2));
   });
 
@@ -245,6 +249,39 @@ describe("free of charge", () => {
     await issueParts(job);
     await advance(people.tech, job, "กำลังซ่อม");
     await refused(people.sales, job, chargedStatus);
+  });
+});
+
+describe("customer confirming a quotation", () => {
+  it("is refused while the quotation has no items, and accepted once it has", async () => {
+    const { cs, tech, sales } = people;
+    const job = await intake(cs);
+    await advance(tech, job, analysisStatus);
+    await advance(sales, job, chargedStatus);
+    const before = await history(job);
+    expect(await record(sales, job, approvedStatus)).toBe("emptyQuote");
+    expect(await history(job)).toEqual(before);
+    await priceQuotation(sales, job);
+    expect((await advance(sales, job, approvedStatus)).status).toBe(waitingStatus(2));
+  });
+
+  it("can still be cancelled without items", async () => {
+    const { cs, tech, sales } = people;
+    const job = await intake(cs);
+    await advance(tech, job, analysisStatus);
+    await advance(sales, job, chargedStatus);
+    expect((await advance(sales, job, cancelledStatus)).status).toBe(waitingStatus(5));
+  });
+
+  it("accepts an older job priced by an estimate instead of a quotation", async () => {
+    const { cs, tech, sales } = people;
+    const job = await intake(cs);
+    await advance(tech, job, analysisStatus);
+    await advance(sales, job, chargedStatus);
+    const { repairDatabase } = await import("@/app/admin/repairs/store");
+    const { latest } = await jobState(job);
+    await (await repairDatabase()).execute({ sql: "INSERT INTO repair_estimates(update_id,amount_satang) VALUES (?,?)", args: [latest, 150000] });
+    expect((await advance(sales, job, approvedStatus)).status).toBe(waitingStatus(2));
   });
 });
 

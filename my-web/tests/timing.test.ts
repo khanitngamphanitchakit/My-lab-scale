@@ -70,3 +70,19 @@ describe("job page view", () => {
     expect(jobViewMode({ filter: "all", preAnalysis: false, customerReview: false })).toBe("default");
   });
 });
+
+describe("part requests in ต้องทำตอนนี้", () => {
+  it("only while the job is in the parts stage, or in repair for the person repairing it", async () => {
+    const { partsNow } = await import("@/app/admin/repairs/job-panel");
+    const { waitingStatus } = await import("@/app/admin/repairs/permissions");
+    const tech = { username: "t", owner: false, roles: ["technician" as const] };
+    const buyer = { username: "b", owner: false, roles: ["purchasing" as const] };
+    const admin = { username: "admin", owner: true, roles: [] };
+    expect(partsNow(tech, waitingStatus(2))).toBe(true);
+    expect(partsNow(buyer, waitingStatus(2))).toBe(true);
+    expect(partsNow(tech, "กำลังซ่อม")).toBe(true);
+    expect(partsNow(buyer, "กำลังซ่อม")).toBe(false);
+    for (const status of [waitingStatus(4), waitingStatus(5), waitingStatus(6), "ออกใบแจ้งหนี้แล้ว"])
+      for (const actor of [tech, buyer, admin]) expect(partsNow(actor, status), `${actor.username} ${status}`).toBe(false);
+  });
+});

@@ -516,6 +516,14 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
       if (!current || correction || !canEditQuotation(actor)) return "forbidden";
       if (!await writeQuote(tx,jobId,input.quotation,operatorName(actor))) return null;
     }
+    // The customer can only confirm a quotation that lists something; otherwise the bill would have no items.
+    // Older jobs without a quotation were priced by an estimate, which jobQuotation turns into its one line.
+    if (approved) {
+      const saved = (await tx.execute({sql:"SELECT contents FROM repair_quotations WHERE job_id=?",args:[jobId]})).rows[0];
+      const priced = saved ? (JSON.parse(String(saved.contents)) as Quotation).lines.length > 0
+        : (await tx.execute({sql:"SELECT 1 FROM repair_estimates e JOIN repair_updates u ON u.id=e.update_id WHERE u.job_id=? LIMIT 1",args:[jobId]})).rows.length > 0;
+      if (!priced) return "emptyQuote";
+    }
     const entry = await tx.execute({sql: "INSERT INTO repair_updates(job_id,request_key,status,note) VALUES (?,?,?,?) RETURNING id",
       args: [jobId, input.key, input.status, input.note]});
     const entryId = Number(entry.rows[0].id);

@@ -26,7 +26,7 @@ import { isTabKey, queueTabs } from "../shell-links";
 import { InvoiceBilling, InvoiceDocument } from "../invoice/view";
 import { TrackingCard } from "./tracking-card";
 import { JobHeader } from "./job-header";
-import { jobViewMode, waitingTitle } from "./job-panel";
+import { jobViewMode, partsNow, waitingTitle } from "./job-panel";
 import type { JobTiming } from "./dashboard-model";
 import "./workspace.css";
 import "./tracking.css";
@@ -197,12 +197,13 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     </section></QuotationProvider>;
 
     // The default view (spec 6.4): what this person must do now, then folded references, with the timeline beside them.
+    const requestNow = requestAllowed && partsNow(actor, job.status);
     const now = [
       startNow,
       finishNow,
       preAnalysis && analysisForm,
       !preAnalysis && decision && <QuotationPanel key="decision" job={id} actor={actor} findings={findings} decision={decision} />,
-      requestAllowed && partsPanel,
+      requestNow && partsPanel,
       job.status === waitingStatus(billingStage) && canSet(actor, invoicedStatus) &&
         <section key="billing" className="surface form-card" id="billing">
           <h2>{inspectionOnly ? "ออกบิลค่าตรวจเช็ค" : "ออกบิล"}</h2>
@@ -258,7 +259,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
           </section>}
           <div className="job-refs">
             {preAnalysis ? !analysisForm && foldQuote("ใบเสนอราคา", beforeQuotation) : !decision && foldQuote("ใบเสนอราคา", <QuotationPanel job={id} actor={actor} findings={findings} decision={decision} />)}
-            {!requestAllowed && partsPanel && <details className="surface quote-fold"><summary>อะไหล่ที่ขอเบิก <small>กดเพื่อดู</small></summary>{partsPanel}</details>}
+            {!requestNow && partsPanel && <details className="surface quote-fold"><summary>{requestAllowed ? "ขอเบิกอะไหล่เพิ่ม" : "อะไหล่ที่ขอเบิก"} <small>กดเพื่อดู</small></summary>{partsPanel}</details>}
             <InvoiceDocument job={id} deposit={deposit?.amount_satang ?? null} />
             <TrackingCard job={id} actor={actor} />
             {(hasAccess(actor,"editIntake") || hasAccess(actor,"deleteJob")) && <IntakeEditor key={`intake-${job.id}`} job={job}

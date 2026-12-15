@@ -20,6 +20,8 @@ export type QuoteLine = Record<keyof typeof lineFields, string> & { vatEnabled?:
 export type QuoteTextField = keyof typeof contactFields | keyof typeof documentFields | keyof typeof additionalFields | "discount";
 export type Quotation = Record<QuoteTextField, string> & { lines: QuoteLine[]; vatEnabled?: boolean; showDelivery?: boolean; showNotes?: boolean };
 export type QuoteVersion = { version: number; quote: Quotation };
+/** Shown when someone records the customer's confirmation of a quotation that has no items yet. */
+export const emptyQuoteText = "ใบเสนอราคายังไม่มีรายการ กรุณาเพิ่มรายการและบันทึกใบเสนอราคาก่อนยืนยัน";
 export const emptyLine = (): QuoteLine => ({description:"", quantity:"1", unit:"งาน", price:"", percent:"", discount:"", vatEnabled:false});
 export function showsQuoteField(quote: Quotation, field: "delivery" | "notes") {
   const selected = field === "delivery" ? quote.showDelivery : quote.showNotes;
