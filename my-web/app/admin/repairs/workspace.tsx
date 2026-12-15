@@ -301,6 +301,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
   };
   const [title, lead] = filter === "billing" || filter === "handover" || filter === "notify" || filter === "deliver" || filter === "bill" || filter === "quotation" || filter === "parts" || filter === "analysis" ? headings[filter]
     : manage ? ["จัดการใบงานทั้งหมด", "ค้นหาใบงานเพื่อแก้ไขข้อมูลรับเครื่องหรือลบออกจากคิว"]
+    : filter === "closed" ? ["ปิดแล้ว", "ใบงานที่ปิดเรียบร้อยแล้ว เลือกใบงานเพื่อดูรายละเอียดย้อนหลัง"]
     : ["รายการงานซ่อม", "เลือกใบงานเพื่อดูรายละเอียดและอัปเดตสถานะ"];
   return <section className="repair-work">
     <PageHead title={title} lead={lead} back={false}>
