@@ -59,6 +59,7 @@
 /* Beside the form the whole paper scales down to its column, so the amounts on the right are never cut off. */
 .po-layout .po-preview { container-type: inline-size; }
 .po-layout .po-preview .po-paper { width: 100%; min-width: 0; font-size: min(.8rem, calc(100cqi / 55)); }
+@media screen { .po-layout .po-preview .po-paper .po-title h1 { font-size: 3.3em; } }
 @media (min-width: 1200px) { .po-layout { grid-template-columns: minmax(20rem, 2fr) minmax(0, 3fr); } .po-layout .po-preview { position: sticky; top: 1rem; } }
 
 /* Form */
