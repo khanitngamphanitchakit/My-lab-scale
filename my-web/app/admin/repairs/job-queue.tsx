@@ -61,6 +61,9 @@ export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { j
   const menu: Duty[] = personal ? myDuties(actor)
     : workflow.map((item, stage) => ({ key: String(stage), stage, label: item.title, match: job => stageOf(job.status) === workflow[stage] }));
   const item = selected === null ? undefined : menu[selected];
+  // The lists of every department's jobs pick the stage in a drop-down; หน้าที่ของฉัน keeps its buttons, which show what is waiting.
+  const stageSelect = !documentQueue && !closedQueue && !personal && !requests;
+  const countText = (count: number) => count ? ` (${count})` : "";
   const stage = item && workflow[item.stage];
   const forItem = (job: RepairJob, duty: Duty) => duty.match(job);
   const term = query.trim().toLowerCase();
@@ -74,7 +77,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { j
     [jobNumber(job.id), job.customer, job.equipment, job.serial].some(value => value.toLowerCase().includes(term))), timings);
   return <div className={documentQueue ? undefined : "workflow-dashboard"}>
     {/* Closed jobs are all at the same step, so there is nothing to filter. */}
-    {!documentQueue && !closedQueue && <nav className="workflow-rail" aria-label="กรองใบงานตามขั้นตอน">
+    {!documentQueue && !closedQueue && !stageSelect && <nav className="workflow-rail" aria-label="กรองใบงานตามขั้นตอน">
       <h2>{personal ? "หน้าที่ของฉัน" : "ขั้นตอนงานซ่อม"}</h2>
       {!requests?.only && <><button type="button" aria-pressed={!showingRequests && selected === null} onClick={() => pick(null)}>
         <span>ใบงานทั้งหมด</span><b>{queue.length}</b>
@@ -93,6 +96,10 @@ export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { j
         <p><b>เอกสาร / ระบบ</b> {stage.records.join(" · ")}</p>
       </div>}
       <div className="queue-toolbar"><h2>{statusOnly ? "สถานะการตอบรับใบเสนอราคา" : filter === "notify" ? "งานซ่อมเสร็จ รอแจ้งลูกค้า" : filter === "deliver" ? "งานรอส่งมอบเครื่อง" : billQueue ? "งานรอวางบิลและปิดงาน" : handoverQueue ? "งานผ่าน QC รอส่งมอบ" : awaitingResponse ? "ใบเสนอราคารอตอบรับ" : closedQueue ? "งานที่ปิดแล้ว" : item?.label ?? "ใบงานทั้งหมด"} <small>{visible.length}</small></h2>
+        {stageSelect && <select aria-label="กรองใบงานตามขั้นตอน" value={selected ?? ""} onChange={event => setSelected(event.target.value === "" ? null : Number(event.target.value))}>
+          <option value="">ทุกขั้นตอน{countText(queue.length)}</option>
+          {menu.map((duty, i) => <option key={duty.label} value={i}>{duty.label}{countText(queue.filter(job => forItem(job, duty)).length)}</option>)}
+        </select>}
         <input type="search" aria-label="ค้นหาใบงาน" placeholder="ค้นหาเลขงาน ลูกค้า รุ่น หรือ S/N" value={query} onChange={event => setQuery(event.target.value)} />
       </div>
       {visible.length ? <div className="queue-table"><table>
