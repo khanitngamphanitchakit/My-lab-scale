@@ -1,8 +1,10 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { analysisStatus } from "@/app/admin/repairs/findings";
-import { jobNumber } from "@/app/admin/repairs/model";
+import { approvedStatus, cancelledStatus, deliveryNote, jobNumber, senderFrom } from "@/app/admin/repairs/model";
 import { repairDatabase, saveCustomerReview } from "@/app/admin/repairs/store";
 import { readTrackingCode, regenerateTrackingCode, safeTrackingCode, trackedPhoto, trackJob } from "@/app/track/tracking-store";
+import { waitingStatus } from "@/app/admin/repairs/permissions";
+import { customerProgress } from "@/app/track/tracking";
 import { advance, intake, jobState, team } from "./helpers";
 
 let people: Awaited<ReturnType<typeof team>>;
@@ -112,6 +114,64 @@ describe("what the customer sees", () => {
     expect(await trackedPhoto(jobNumber(job), code, visitor(), hidden)).toBeNull();
     expect(await trackedPhoto(jobNumber(job), code, visitor(), draftOnly)).toBeNull();
     expect(await trackedPhoto(jobNumber(job), "AAAAAA", visitor(), shared)).toBeNull();
+  });
+});
+
+describe("times on the steps", () => {
+  const day = (n: number) => `2026-12-${String(n).padStart(2, "0")}T03:00:00.000Z`;
+  const walk = (...statuses: string[]) => customerProgress(statuses.map((status, i) => ({ status, at: day(i + 1) })));
+
+  it("shows when passed steps finished and when the current one began", () => {
+    const { current, times } = walk("รับเครื่องแล้ว", waitingStatus(1), analysisStatus, "รออนุมัติราคา", approvedStatus, waitingStatus(2));
+    expect(current).toBe(2);
+    expect(times).toEqual([day(2), day(6), day(6), null, null, null, null, null]);
+  });
+  it("dates the hand-over by its completion, not by when delivery got the job", () => {
+    const { times } = walk("รับเครื่องแล้ว", waitingStatus(1), waitingStatus(5), "ส่งมอบแล้ว", waitingStatus(6));
+    expect(times[5]).toBe(day(5));
+    expect(times.slice(2, 5)).toEqual([null, null, null]); // Skipped steps have no time.
+  });
+  it("forgets the later steps when a job goes back", () => {
+    const { current, times } = walk("รับเครื่องแล้ว", waitingStatus(3), "ผ่าน QC", waitingStatus(4), "กำลังซ่อม");
+    expect(current).toBe(3);
+    expect(times.slice(3, 5)).toEqual([day(2), null]);
+  });
+  it("follows the cancelled path to the end", () => {
+    const { steps, times, done } = walk("รับเครื่องแล้ว", waitingStatus(1), "รออนุมัติราคา", cancelledStatus, waitingStatus(5), "ส่งมอบแล้ว", waitingStatus(6), "ปิดงานแล้ว");
+    expect(done).toBe(true);
+    expect(steps).toHaveLength(6);
+    expect(times).toEqual([day(2), day(4), day(5), day(7), day(8), day(8)]);
+  });
+});
+
+describe("who delivered it", () => {
+  it("reads the sender back, never the staff remark", () => {
+    expect(senderFrom(deliveryNote("ส่งมอบเครื่อง", "self", "  สมชาย   ใจดี ", "ลูกค้าบ่นเรื่องราคา"))).toBe("สมชาย ใจดี");
+    expect(senderFrom(deliveryNote("ส่งคืนเครื่อง", "self", "สมชาย", ""))).toBe("สมชาย");
+    for (const method of ["pickup", "carrier"] as const) expect(senderFrom(deliveryNote("ส่งมอบเครื่อง", method, "", "ผู้ส่ง สมชาย"))).toBeNull();
+    expect(senderFrom("ส่งมอบเครื่องแล้ว · ส่งเอง")).toBeNull(); // Hand-overs recorded before the name was asked for.
+  });
+  it("shows the customer the sender and the times, not the rest of the note", async () => {
+    const job = await intake(people.cs);
+    const db = await repairDatabase();
+    const add = (status: string, note: string) => db.execute({ sql: "INSERT INTO repair_updates(job_id,request_key,status,note) VALUES (?,?,?,?)", args: [job, `t-${job}-${status}`, status, note] });
+    const look = async () => {
+      const result = await trackJob(jobNumber(job), (await safeTrackingCode(job))!, visitor());
+      if (result.kind !== "ok") throw new Error(result.kind);
+      return result.job;
+    };
+    await add(waitingStatus(5), "บันทึกภายใน");
+    expect((await look()).sender).toBeNull();
+    await add("ส่งมอบแล้ว", deliveryNote("ส่งมอบเครื่อง", "self", "สมชาย", "หมายเหตุลับ"));
+    await add(waitingStatus(6), "บันทึกภายใน");
+    const shown = await look();
+    expect(shown.sender).toBe("สมชาย");
+    expect(shown.progress.times[5]).toMatch(/^\d{4}-\d\d-\d\dT/);
+    expect(JSON.stringify(shown)).not.toContain("หมายเหตุลับ");
+    expect(JSON.stringify(shown)).not.toContain("บันทึกภายใน");
+    // Sent back for repair: the old hand-over no longer counts.
+    await add("ส่งกลับแก้ไข", "");
+    expect((await look()).sender).toBeNull();
   });
 });
 

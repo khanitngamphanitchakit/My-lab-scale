@@ -36,19 +36,21 @@ describe("tracking reference", () => {
   });
 });
 
+const progressOf = (statuses: string[]) => customerProgress(statuses.map(status => ({ status, at: "2026-12-15T03:00:00.000Z" })));
+
 describe("customer progress", () => {
   it("follows the repair steps", () => {
-    expect(customerProgress(["รับเครื่องแล้ว"]).current).toBe(0);
-    expect(customerProgress(["รับเครื่องแล้ว", waitingStatus(1)]).current).toBe(1);
-    expect(customerProgress(["ผ่าน QC", waitingStatus(4)]).current).toBe(4);
-    expect(customerProgress(["ปิดงานแล้ว"])).toMatchObject({ current: 7, done: true });
+    expect(progressOf(["รับเครื่องแล้ว"]).current).toBe(0);
+    expect(progressOf(["รับเครื่องแล้ว", waitingStatus(1)]).current).toBe(1);
+    expect(progressOf(["ผ่าน QC", waitingStatus(4)]).current).toBe(4);
+    expect(progressOf(["ปิดงานแล้ว"])).toMatchObject({ current: 7, done: true });
   });
 
   it("switches to the return steps once the customer cancels, but not after a later approval", () => {
-    const cancelled = customerProgress(["รออนุมัติราคา", cancelledStatus, waitingStatus(5)]);
+    const cancelled = progressOf(["รออนุมัติราคา", cancelledStatus, waitingStatus(5)]);
     expect(cancelled.steps).toContain("ส่งคืนเครื่อง");
     expect(cancelled.current).toBe(3);
-    expect(customerProgress([cancelledStatus, approvedStatus, waitingStatus(2)]).steps).not.toContain("ส่งคืนเครื่อง");
+    expect(progressOf([cancelledStatus, approvedStatus, waitingStatus(2)]).steps).not.toContain("ส่งคืนเครื่อง");
   });
 });
 

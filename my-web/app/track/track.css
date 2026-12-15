@@ -16,9 +16,11 @@
 .track-job h2 { margin: .1rem 0; color: var(--ink); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
 .track-job .track-equipment { color: var(--ink); font-size: 1rem; overflow-wrap: anywhere; }
 .track-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: .1rem; }
-.track-steps li { display: flex; align-items: center; gap: .75rem; padding: .35rem 0; color: var(--muted); position: relative; }
+.track-steps li { display: flex; align-items: flex-start; gap: .75rem; padding: .35rem 0; color: var(--muted); position: relative; }
 .track-steps li:not(:last-child)::after { content: ""; position: absolute; left: .95rem; top: 2.3rem; bottom: -.7rem; width: 2px; background: var(--rule); }
 .track-steps li.done::after { background: var(--teal); }
+.track-step { min-width: 0; padding-top: .15rem; overflow-wrap: anywhere; }
+.track-step small { display: block; color: var(--muted); font-size: .85rem; font-weight: 400; line-height: 1.5; }
 .track-dot { flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 2px solid var(--rule); background: white; font-size: .85rem; font-weight: 700; z-index: 1; }
 .track-steps li.done .track-dot { background: var(--teal); border-color: var(--teal); color: white; }
 .track-steps li.current { color: var(--ink); font-weight: 700; }
