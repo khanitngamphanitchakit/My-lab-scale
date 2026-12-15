@@ -5,7 +5,6 @@ import Image from "next/image";
 import { RepairWorkspace } from "./repairs/workspace";
 import { login } from "./actions";
 import { PendingSubmit } from "./pending-submit";
-import { LoginIntroLogo } from "./login-intro-logo";
 import { currentOperator } from "./session";
 import { AccountsPanel } from "./accounts/panel";
 import { AdminShell } from "./shell";
@@ -14,7 +13,6 @@ import { jobTimings } from "./repairs/dashboard-model";
 import { Dashboard } from "./repairs/dashboard";
 import { parseRange } from "./repairs/dashboard-model";
 import { ManagerOverview } from "./repairs/manager-overview";
-import { Scale } from "./scale";
 import { PartRequests, StockView, type StockTab } from "./stock/view";
 import { ReceivingView } from "./stock/receiving";
 import { countPendingRequests, requestsInMine } from "./stock/store";
@@ -32,11 +30,10 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
     return (
       <div className="staff-login">
         <section className="login-intro" aria-labelledby="login-intro-title">
+          <Image className="login-intro-photo" src="/lab-photo.webp" alt="" fill sizes="(max-width: 700px) 120vw, 1080px" loading="eager" fetchPriority="high" />
           <div>
-            <LoginIntroLogo />
-            <h2 id="login-intro-title">ติดตามงานซ่อมและสอบเทียบ ทุกขั้นในที่เดียว</h2>
+            <h2 id="login-intro-title">ติดตามงานซ่อมและสอบเทียบ <span>ทุกขั้นในที่เดียว</span></h2>
             <p>ทุกแผนกเห็นงานที่รอตัวเอง และส่งต่องานถึงกันได้ในระบบเดียว</p>
-            <Scale stage={3} animate label="ตัวอย่างสเกลขั้นตอนงานซ่อม 8 ขั้น" />
           </div>
         </section>
         <section className="login-pane">
