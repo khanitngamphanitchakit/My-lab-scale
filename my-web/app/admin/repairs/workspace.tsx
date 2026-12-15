@@ -304,9 +304,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     : filter === "closed" ? ["ปิดแล้ว", "ใบงานที่ปิดเรียบร้อยแล้ว เลือกใบงานเพื่อดูรายละเอียดย้อนหลัง"]
     : ["รายการงานซ่อม", "เลือกใบงานเพื่อดูรายละเอียดและอัปเดตสถานะ"];
   return <section className="repair-work">
-    <PageHead title={title} lead={lead} back={false}>
-      {filter !== "billing" && filter !== "handover" && filter !== "notify" && filter !== "deliver" && filter !== "bill" && filter !== "parts" && !analysisMenu && !quotationMenu && canOpen && <Link className="button" href="/admin?job=new">+ เปิดใบงานซ่อม</Link>}
-    </PageHead>
+    <PageHead title={title} lead={lead} back={false} />
     {isTabKey(filter) && tabs.length > 1 && <nav className="queue-tabs" aria-label="คิวงาน">
       {tabs.map(tab => <Link key={tab.key} href={tab.href} aria-current={tab.key === filter ? "page" : undefined}>{tab.label}<b>{tab.count}</b></Link>)}
     </nav>}
