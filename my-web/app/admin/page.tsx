@@ -5,6 +5,7 @@ import Image from "next/image";
 import { RepairWorkspace } from "./repairs/workspace";
 import { login } from "./actions";
 import { PendingSubmit } from "./pending-submit";
+import { LoginIntroLogo } from "./login-intro-logo";
 import { currentOperator } from "./session";
 import { AccountsPanel } from "./accounts/panel";
 import { AdminShell } from "./shell";
@@ -13,6 +14,7 @@ import { jobTimings } from "./repairs/dashboard-model";
 import { Dashboard } from "./repairs/dashboard";
 import { parseRange } from "./repairs/dashboard-model";
 import { ManagerOverview } from "./repairs/manager-overview";
+import { Scale } from "./scale";
 import { PartRequests, StockView, type StockTab } from "./stock/view";
 import { ReceivingView } from "./stock/receiving";
 import { countPendingRequests, requestsInMine } from "./stock/store";
@@ -30,12 +32,11 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
     return (
       <div className="staff-login">
         <section className="login-intro" aria-labelledby="login-intro-title">
-          <Image className="login-intro-photo" src="/lab-microscope.webp" alt="" fill sizes="(max-width: 700px) 120vw, 1400px" loading="eager" fetchPriority="high" />
           <div>
-            <h2 id="login-intro-title">ติดตามงานซ่อมและสอบเทียบ <span>ทุกขั้นในที่เดียว</span></h2>
+            <LoginIntroLogo />
+            <h2 id="login-intro-title">ติดตามงานซ่อมและสอบเทียบ ทุกขั้นในที่เดียว</h2>
             <p>ทุกแผนกเห็นงานที่รอตัวเอง และส่งต่องานถึงกันได้ในระบบเดียว</p>
-            {/* The photo's free licence asks for this line; remove it only with a Premium licence. */}
-            <p className="login-intro-credit"><a href="https://www.magnific.com" target="_blank" rel="noreferrer">Designed by Magnific</a></p>
+            <Scale stage={3} animate label="ตัวอย่างสเกลขั้นตอนงานซ่อม 8 ขั้น" />
           </div>
         </section>
         <section className="login-pane">
