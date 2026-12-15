@@ -98,6 +98,8 @@ export const cancelledByCustomer = "ลูกค้ายกเลิกกา�
 // Customer service records the delivery appointment (kept as the update's reference), then delivery confirms the hand-over.
 export const appointedStatus = "นัดส่งมอบแล้ว";
 export const deliveredStatus = "ส่งมอบแล้ว";
+/** The repair itself is done and the technician is checking the instrument. */
+export const inspectingStatus = "ทดสอบหลังซ่อม";
 /** How the instrument reached the customer. Only a delivery by our own staff has a sender. */
 export const deliveryMethods = [
   { id: "self", title: "ส่งเอง", hint: "เจ้าหน้าที่นำไปส่งให้ลูกค้า ต้องระบุชื่อผู้ส่ง" },
@@ -118,7 +120,7 @@ export function senderFrom(note: string): string | null {
 }
 export const appointmentPrefix = "นัดส่งมอบวันที่ ";
 // Wording shown to staff. The stored status keeps its original name, so older jobs and the rules keep working.
-const statusLabels: Record<string, string> = { [appointedStatus]: "นัดหมายวันส่งมอบ" };
+const statusLabels: Record<string, string> = { [appointedStatus]: "นัดหมายวันส่งมอบ", [inspectingStatus]: "กำลังตรวจ QC" };
 export const statusLabel = (status: string) => statusLabels[status] ?? status;
 // Days a job may stay in each stage (by workflow index) before the dashboard counts it as late.
 // A job with one day or less left is "near the limit". The closing stage has no limit.

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { approvedStatus, cancelledStatus, chargedStatus, noChargeStatus } from "@/app/admin/repairs/model";
+import { approvedStatus, cancelledStatus, chargedStatus, inspectingStatus, noChargeStatus } from "@/app/admin/repairs/model";
 import { analysisStatus } from "@/app/admin/repairs/findings";
 import { waitingStatus } from "@/app/admin/repairs/permissions";
 import { advance, history, intake, jobState, priceQuotation, record, refused, team } from "./helpers";
@@ -28,6 +28,7 @@ async function issueParts(job: number) {
 async function repairAndDeliver(job: number) {
   const { tech, cs, delivery } = people;
   await advance(tech, job, "กำลังซ่อม");
+  await advance(tech, job, inspectingStatus);
   await advance(tech, job, "ผ่าน QC", { handoff: true });
   await advance(cs, job, "พร้อมส่งคืน");
   await advance(cs, job, "นัดส่งมอบแล้ว", { handoff: true });

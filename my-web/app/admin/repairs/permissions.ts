@@ -1,5 +1,5 @@
 import { analysisStatus } from "./findings";
-import { approvedStatus, cancelledStatus, chargedStatus, noChargeStatus, stageOf, workflow } from "./model";
+import { approvedStatus, cancelledStatus, chargedStatus, inspectingStatus, noChargeStatus, stageOf, workflow } from "./model";
 
 export const roleNames = {
   cs: "บริการลูกค้า", technician: "ช่างเทคนิค", sales: "ฝ่ายขาย", purchasing: "จัดซื้อ",
@@ -277,13 +277,13 @@ export function allowedChange(actor: Operator, current: string | null, status: s
   if (!canSet(actor,status)) return false;
   if (!current) return stageOf(status) === workflow[0];
   if (status === repairStartStatus && isBeginnable(current)) return true;
-  if (status === repairDoneStatus && finishableStatuses.includes(current)) return true;
   return actor.owner || availableStatuses(actor,current).includes(status);
 }
 
 export const repairStartStatus = "กำลังซ่อม";
 export const repairDoneStatus = "ผ่าน QC";
-const finishableStatuses = ["กำลังซ่อม", "กำลังสอบเทียบ", "ทดสอบหลังซ่อม", "ส่งกลับแก้ไข"];
+export const reworkStatus = "ส่งกลับแก้ไข";
+const repairingStatuses = [repairStartStatus, "กำลังสอบเทียบ", reworkStatus];
 // Work starts only once purchasing has issued the parts and handed the job back.
 function isBeginnable(status: string) {
   return status === waitingStatus(3);
@@ -292,9 +292,13 @@ function isBeginnable(status: string) {
 export function canBeginWork(actor: Operator, status: string) {
   return hasAccess(actor, "updateJob") && isBeginnable(status) && canSet(actor, repairStartStatus);
 }
-/** "งานและ QC เสร็จสิ้น": records the pass and hands the job to customer service. */
+/** "ซ่อมเสร็จ เริ่มตรวจ QC": the repair is done and the checking begins (owner's call 2026-12-15: two presses, so each has its time). */
+export function canStartInspection(actor: Operator, status: string) {
+  return hasAccess(actor, "updateJob") && repairingStatuses.includes(status) && canSet(actor, inspectingStatus);
+}
+/** "ผ่าน QC": records the pass and hands the job to customer service; the same person may send it back for more repair instead. */
 export function canFinishWork(actor: Operator, status: string) {
-  return hasAccess(actor, "updateJob") && hasAccess(actor, "handoff") && finishableStatuses.includes(status) && canSet(actor, repairDoneStatus);
+  return hasAccess(actor, "updateJob") && hasAccess(actor, "handoff") && status === inspectingStatus && canSet(actor, repairDoneStatus);
 }
 
 /** Parts are ready and the job is back with the technician: one press records the start of the repair. */

@@ -87,6 +87,7 @@ describe("an approved quotation", () => {
       const open = await repairing();
       expect((await advance(actor, open, chargedStatus, reason)).status).toBe(chargedStatus);
     }
+    await advance(tech, job, "ทดสอบหลังซ่อม");
     await advance(tech, job, "ผ่าน QC");
     await refused(tech, job, chargedStatus, reason);
   });

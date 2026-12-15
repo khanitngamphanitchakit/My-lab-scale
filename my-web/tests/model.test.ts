@@ -42,8 +42,12 @@ describe("customer progress", () => {
   it("follows the repair steps", () => {
     expect(progressOf(["รับเครื่องแล้ว"]).current).toBe(0);
     expect(progressOf(["รับเครื่องแล้ว", waitingStatus(1)]).current).toBe(1);
-    expect(progressOf(["ผ่าน QC", waitingStatus(4)]).current).toBe(4);
-    expect(progressOf(["ปิดงานแล้ว"])).toMatchObject({ current: 7, done: true });
+    expect(progressOf([waitingStatus(3)]).current).toBe(3);
+    for (const status of ["กำลังซ่อม", "กำลังสอบเทียบ", "ส่งกลับแก้ไข"]) expect(progressOf([status]).current, status).toBe(3);
+    for (const status of ["ทดสอบหลังซ่อม", "ผ่าน QC"]) expect(progressOf([status]).current, status).toBe(4);
+    expect(progressOf(["ผ่าน QC", waitingStatus(4)]).current).toBe(5);
+    expect(progressOf(["ปิดงานแล้ว"])).toMatchObject({ current: 8, done: true });
+    expect(progressOf([waitingStatus(5)]).steps[6]).toBe("ส่งมอบ");
   });
 
   it("switches to the return steps once the customer cancels, but not after a later approval", () => {

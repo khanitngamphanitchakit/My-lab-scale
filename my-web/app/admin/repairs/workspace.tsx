@@ -14,7 +14,7 @@ import { QuoteDecision } from "./quote-decision";
 import { StartRepair } from "./start-repair";
 import { WorkStep } from "./work-step";
 import { inMyQueue } from "./permissions";
-import { availableStatuses, canAssessCharge, canDecideQuotation, canFinishWork, canStartRepair, canSet, canManageIntake, canWork, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
+import { availableStatuses, canAssessCharge, canDecideQuotation, canFinishWork, canStartInspection, canStartRepair, canSet, canManageIntake, canWork, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
 import { IntakeEditor } from "./intake-editor";
 import { JobQueue, type RequestsMenu } from "./job-queue";
 import { CustomerReview } from "./customer-review";
@@ -114,7 +114,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const returning = (job.quotationStatus ?? decided?.status) === cancelledStatus;
     const summary = [
       ...findings.map(f => `อะไหล่ที่เปลี่ยน: ${f.description}${f.part_code ? ` (${f.part_code})` : ""} × ${f.quantity}`),
-      ...oldestFirst.filter(entry => stageOf(entry.status) === workflow[3]).map(entry => `${entry.status}: ${entry.note}`),
+      ...oldestFirst.filter(entry => stageOf(entry.status) === workflow[3]).map(entry => `${statusLabel(entry.status)}: ${entry.note}`),
     ].slice(-8);
     // Outside the quotation pages the quotation is only for reference, so it starts folded.
     // It stays open when it carries the customer's approve / cancel buttons.
@@ -169,11 +169,15 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
 
     // Every action keeps the exact condition it had; only where it shows changed.
     const startNow = !customerReview && (canStartRepair(actor, job.status) || canBeginWork(actor, job.status)) && <StartRepair job={id} latest={latest.id} />;
-    const finishNow = !customerReview && canFinishWork(actor, job.status) && <section className="surface form-card finish-work">
-      <h2>ซ่อมและตรวจคุณภาพ</h2>
-      <p className="surface-lead">ซ่อม สอบเทียบ และทดสอบเรียบร้อยแล้ว กดปุ่มด้านล่างเพื่อบันทึกว่าผ่าน QC และส่งใบงานให้ฝ่ายบริการลูกค้าแจ้งลูกค้า</p>
-      <div className="request-actions"><WorkStep job={id} latest={latest.id} step="finish" /></div>
-    </section>;
+    const finishNow = !customerReview && (canStartInspection(actor, job.status) ? <section className="surface form-card finish-work">
+      <h2>ซ่อม</h2>
+      <p className="surface-lead">ซ่อมและสอบเทียบเสร็จแล้ว กดปุ่มด้านล่างเพื่อเริ่มตรวจ QC ระบบจะบันทึกเวลาซ่อมเสร็จให้</p>
+      <div className="request-actions"><WorkStep key="inspect" job={id} latest={latest.id} step="inspect" /></div>
+    </section> : canFinishWork(actor, job.status) && <section className="surface form-card finish-work">
+      <h2>ตรวจ QC</h2>
+      <p className="surface-lead">ตรวจผ่านแล้วกด “ผ่าน QC” ใบงานจะส่งให้ฝ่ายบริการลูกค้าแจ้งลูกค้า ถ้ายังไม่ผ่าน ให้ส่งกลับไปซ่อมต่อ</p>
+      <div className="request-actions"><WorkStep key="rework" job={id} latest={latest.id} step="rework" /><WorkStep key="finish" job={id} latest={latest.id} step="finish" /></div>
+    </section>);
     const partsPanel = parts && (requestAllowed || parts.requests.length > 0) &&
       <PartsPanel key={`parts-${job.id}-${parts.rounds}`} job={job.id} data={parts} canRequest={requestAllowed} findings={findings} />;
 

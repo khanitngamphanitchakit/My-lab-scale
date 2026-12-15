@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { awaitsPartRequest, inMyQueue, technicianQueueInMine } from "./permissions";
-import { awaitsQuotationResponse, canAnalyse, canBeginWork, canFinishWork, needsAnalysis, canAssessCharge, canDecideQuotation, canStartRepair, canEditQuotation, canRequestParts, canSet, hasAccess, jobMenuRoles, quotationResponseLabel, tracksQuotationResponses, waitingStatus, type Operator, type QueueFilter } from "./permissions";
+import { awaitsQuotationResponse, canAnalyse, canBeginWork, canFinishWork, canStartInspection, needsAnalysis, canAssessCharge, canDecideQuotation, canStartRepair, canEditQuotation, canRequestParts, canSet, hasAccess, jobMenuRoles, quotationResponseLabel, tracksQuotationResponses, waitingStatus, type Operator, type QueueFilter } from "./permissions";
 import { appointedStatus, approvedStatus, cancelledStatus, jobNumber, noChargeStatus, stageOf, statusLabel, workflow } from "./model";
 import type { RepairJob } from "./store";
 import { RowMenu } from "../row-menu";
@@ -103,13 +103,14 @@ export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { j
           const jobStage = stageOf(job.status), stageIndex = jobStage ? workflow.indexOf(jobStage) : -1;
           // Finishing the repair shows in every list, also for jobs assessed as free of charge. Starting is the "เริ่มซ่อม" button.
           const workAction = canBeginWork(actor, job.status) ? null
-            : canFinishWork(actor, job.status) ? <WorkStep job={job.id} latest={job.latest} step="finish" />
+            : canStartInspection(actor, job.status) ? <WorkStep key="inspect" job={job.id} latest={job.latest} step="inspect" />
+            : canFinishWork(actor, job.status) ? <><WorkStep job={job.id} latest={job.latest} step="finish" /><WorkStep job={job.id} latest={job.latest} step="rework" /></>
             : !approved ? null
             : stageIndex === 2 ? <>{hasAccess(actor, "parts") && canRequestParts(actor, job.status, job.quotationStatus) &&
                 <Link className="ghost-button" href={`/admin?job=${job.id}&queue=parts#part-request`}>ขอเบิกอะไหล่</Link>}
                 <span className="queue-note">รอฝ่ายจัดซื้อเบิกอะไหล่</span></>
             : stageIndex > 3 ? <span className="queue-note">ส่งให้ฝ่ายบริการลูกค้าแล้ว</span>
-            : stageIndex === 3 ? <span className="queue-note">{job.status}</span> : null;
+            : stageIndex === 3 ? <span className="queue-note">{statusLabel(job.status)}</span> : null;
           // The amber edge marks jobs waiting on this person (their own queue).
           return <tr key={job.id} className={inMyQueue(actor, job.status, job.quotationStatus) ? "my-turn" : undefined}>
           <td className="q-job">{statusOnly ? jobLabel : <Link href={`/admin?job=${job.id}${partsQueue ? "&queue=parts#part-request" : documentQueue ? "&queue=" + filter : ""}`}>{jobLabel}</Link>}</td>

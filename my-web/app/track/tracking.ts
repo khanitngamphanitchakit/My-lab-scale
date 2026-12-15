@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { approvedStatus, billingStage, cancelledStatus, jobNumber, stageOf, workflow } from "../admin/repairs/model";
+import { approvedStatus, billingStage, cancelledStatus, inspectingStatus, jobNumber, stageOf, workflow } from "../admin/repairs/model";
 
 /** Letters and digits customers cannot confuse (no 0/O, 1/I). */
 export const codeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -26,11 +26,17 @@ export function parseJobNumber(input: string): number | null {
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
-export const repairSteps = ["รับเครื่อง", "ตรวจและประเมินราคา", "จัดเตรียมอะไหล่", "ซ่อมและตรวจสอบคุณภาพ", "พร้อมส่งคืน", "ส่งมอบ", "ชำระเงิน", "เสร็จสิ้น"];
+export const repairSteps = ["รับเครื่อง", "ตรวจและประเมินราคา", "จัดเตรียมอะไหล่", "ซ่อม", "ตรวจสอบคุณภาพ", "พร้อมส่งคืน", "ส่งมอบ", "ชำระเงิน", "เสร็จสิ้น"];
 export const cancelledSteps = ["รับเครื่อง", "ตรวจและประเมินราคา", "ยกเลิกการซ่อม", "ส่งคืนเครื่อง", "ชำระค่าตรวจเช็ค", "เสร็จสิ้น"];
 
 /** The step, on either path, where the instrument goes back to the customer. */
-export const deliverySteps = [repairSteps[5], cancelledSteps[3]];
+export const deliverySteps = ["ส่งมอบ", "ส่งคืนเครื่อง"];
+
+/** The customer's step for a status. The repair stage is two steps for the customer, so the ones after it move by one. */
+function repairStep(status: string): number {
+  const stage = Math.max(0, workflow.indexOf(stageOf(status)!));
+  return stage > 3 || (stage === 3 && (status === inspectingStatus || status === "ผ่าน QC")) ? stage + 1 : stage;
+}
 
 /** times: when each passed step was finished and when the current one began; null for steps skipped or still to come. */
 export type Progress = { steps: string[]; current: number; done: boolean; times: (string | null)[] };
@@ -59,8 +65,9 @@ export function customerProgress(history: HistoryEntry[]): Progress {
   const cancelled = statuses.lastIndexOf(cancelledStatus) > statuses.lastIndexOf(approvedStatus);
   const stageAt = (status: string) => Math.max(0, workflow.indexOf(stageOf(status)!));
   if (!cancelled) {
-    const entries = history.map(({ status, at }) => ({ step: stageAt(status), at }));
-    return { steps: repairSteps, current: stage, done, times: stepTimes(entries, repairSteps.length, stage, done) };
+    const entries = history.map(({ status, at }) => ({ step: repairStep(status), at }));
+    const current = repairStep(latest);
+    return { steps: repairSteps, current, done, times: stepTimes(entries, repairSteps.length, current, done) };
   }
   const current = done ? 5 : stage >= billingStage ? 4 : stage > 1 ? 3 : 2;
   const from = statuses.lastIndexOf(cancelledStatus);
