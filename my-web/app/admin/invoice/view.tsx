@@ -6,7 +6,10 @@ import { InvoiceForm } from "./invoice-form";
 import { InvoicePaper } from "./invoice-paper";
 import { bangkokToday, invoicesReady, nextInvoiceNumber, readInvoice, readTaxCustomer } from "./store";
 
-/** `inspectionFee` is set on a cancelled job: the fee sales recorded, or "" when the note X or `fallback` (record a number only) until the invoice tables exist. */
+/**
+ * The billing step: the tax-invoice form, or `fallback` (record a number only) until the invoice tables exist.
+ * `inspectionFee` is set on a cancelled job: the fee sales recorded, or "" when the note does not say.
+ */
 export async function InvoiceBilling({ job, latest, customer, quote, inspectionFee, deposit, fallback }: {
   job: number; latest: number; customer: string; quote: Quotation; inspectionFee: string | null; deposit: number | null; fallback: ReactNode;
 }) {
