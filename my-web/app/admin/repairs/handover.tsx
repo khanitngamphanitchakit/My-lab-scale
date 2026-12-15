@@ -163,7 +163,7 @@ export function DeliverStep({ job, latest, status, appointment, canHandoff, retu
           </label>)}
         </fieldset>
         {method === "self" && <label><span>ชื่อผู้ส่ง <small>(ลูกค้าจะเห็นในหน้าติดตามงานซ่อม)</small></span>
-          <input name="sender" maxLength={100} required pattern=".*\\S.*" title="กรุณากรอกชื่อผู้ส่ง" autoComplete="off" placeholder="เช่น สมชาย ใจดี" /></label>}
+          <input name="sender" maxLength={100} required pattern=".*\S.*" title="กรุณากรอกชื่อผู้ส่ง" autoComplete="off" placeholder="เช่น สมชาย ใจดี" /></label>}
         <label><span>{method === "carrier" ? "บริษัทขนส่ง / เลขพัสดุ" : <>เลขที่ใบส่งของ <small>(ถ้ามี)</small></>}</span>
           <input name="reference" maxLength={200} required={method === "carrier"}
             placeholder={method === "carrier" ? "เช่น Kerry TH123456789" : "เช่น DO-2569-0012"} /></label>
