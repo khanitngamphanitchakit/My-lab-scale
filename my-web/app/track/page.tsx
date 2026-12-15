@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import Image from "next/image";
 import { trackJob, type TrackedJob } from "./tracking-store";
 import { visitorKey } from "./client-ip";
-import { splitTrackingRef } from "./tracking";
+import { deliverySteps, splitTrackingRef } from "./tracking";
 import "./track.css";
 
 export const metadata: Metadata = {
@@ -27,7 +27,8 @@ function LookupForm({ value }: { value: string }) {
 }
 
 function Result({ job, query }: { job: TrackedJob; query: string }) {
-  const { steps, current, done } = job.progress;
+  const { steps, current, done, times } = job.progress;
+  const deliveryStep = steps.findIndex(step => deliverySteps.includes(step));
   const latest = job.updates[0];
   return <section className="track-result" aria-labelledby="track-job">
     <header className="track-job">
@@ -40,7 +41,10 @@ function Result({ job, query }: { job: TrackedJob; query: string }) {
         const state = i < current || (done && i === current) ? "done" : i === current ? "current" : "todo";
         return <li key={step} className={state} aria-current={i === current ? "step" : undefined}>
           <span className="track-dot" aria-hidden="true">{state === "done" ? "✓" : i + 1}</span>
-          <span>{step}</span>
+          <span className="track-step">{step}
+            {times[i] && <small>{state === "done" ? "เสร็จ" : "เริ่ม"} <time dateTime={times[i]}>{thaiTime.format(new Date(times[i]))} น.</time></small>}
+            {job.sender && i === deliveryStep && <small>ผู้ส่ง {job.sender}</small>}
+          </span>
         </li>;
       })}
     </ol>

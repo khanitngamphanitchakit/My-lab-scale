@@ -6,7 +6,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
 import { showToast } from "../toast";
-import { appointedStatus, appointmentPrefix, deliveredStatus, notifyContacts, notifyOptions, notifyKindFor, statusLabel, workflow, type ContactChannel } from "./model";
+import { appointedStatus, appointmentPrefix, deliveredStatus, deliveryMethods, deliveryNote, notifyContacts, notifyOptions, notifyKindFor, statusLabel, workflow, type ContactChannel, type DeliveryMethod } from "./model";
 import { newRequestKey } from "../request-key";
 
 // Stage 5 "แจ้งซ่อมเสร็จ" (customer service) and stage 6 "ส่งมอบเครื่อง" (delivery).
@@ -131,18 +131,13 @@ export function HandoverHead({ title, status, appointment }: { title: string; st
   </header>;
 }
 
-const methods = [
-  {id: "self", title: "ส่งเอง", hint: "เจ้าหน้าที่นำไปส่ง หรือลูกค้ามารับที่บริษัท"},
-  {id: "carrier", title: "ส่งทางขนส่ง", hint: "ส่งผ่านบริษัทขนส่ง ต้องระบุเลขพัสดุ"},
-] as const;
-
-/** Delivery: confirm the hand-over, either delivered by the company itself or sent by carrier. */
+/** Delivery: confirm the hand-over: delivered by our staff (with the sender's name), picked up, or sent by carrier. */
 export function DeliverStep({ job, latest, status, appointment, canHandoff, returning }: {
   job: number; latest: number; status: string; appointment: string | null; canHandoff: boolean; returning: boolean;
 }) {
   const {busy, error, save} = useRecord(job, latest);
-  const [method, setMethod] = useState<"self" | "carrier">("self");
-  const label = method === "self" ? "ส่งเอง" : "ส่งทางขนส่ง";
+  const [method, setMethod] = useState<DeliveryMethod>("self");
+  const label = deliveryMethods.find(option => option.id === method)!.title;
   const verb = returning ? "ส่งคืนเครื่อง" : "ส่งมอบเครื่อง";
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -150,8 +145,9 @@ export function DeliverStep({ job, latest, status, appointment, canHandoff, retu
     const form = new FormData(event.currentTarget);
     const reference = String(form.get("reference") ?? "").trim();
     const extra = String(form.get("note") ?? "").trim();
-    if (!window.confirm(`ยืนยัน${verb}แล้ว (${label}) ใช่ไหม`)) return;
-    void save({status: deliveredStatus, note: `${verb}แล้ว · ${label}` + (extra ? `\n${extra}` : ""),
+    const sender = String(form.get("sender") ?? "").trim();
+    if (!window.confirm(`ยืนยัน${verb}แล้ว (${label}${method === "self" ? ` โดย ${sender}` : ""}) ใช่ไหม`)) return;
+    void save({status: deliveredStatus, note: deliveryNote(verb, method, sender, extra),
       ...(reference ? {kind: "ใบส่งของ", reference} : {}), ...(canHandoff ? {handoff: "on"} : {})}, `${verb}แล้ว (${label})` + (canHandoff ? ` · ส่งต่อขั้น${workflow[6].title}แล้ว` : ""));
   }
 
@@ -161,11 +157,13 @@ export function DeliverStep({ job, latest, status, appointment, canHandoff, retu
       <fieldset disabled={busy}>
         <fieldset className="handover-methods">
           <legend>วิธีส่งมอบ</legend>
-          {methods.map(option => <label key={option.id} className="method-option">
+          {deliveryMethods.map(option => <label key={option.id} className="method-option">
             <input type="radio" name="method" value={option.id} checked={method === option.id} onChange={() => setMethod(option.id)} />
             <span><strong>{option.title}</strong><small>{option.hint}</small></span>
           </label>)}
         </fieldset>
+        {method === "self" && <label><span>ชื่อผู้ส่ง <small>(ลูกค้าจะเห็นในหน้าติดตามงานซ่อม)</small></span>
+          <input name="sender" maxLength={100} required pattern=".*\\S.*" title="กรุณากรอกชื่อผู้ส่ง" autoComplete="off" placeholder="เช่น สมชาย ใจดี" /></label>}
         <label><span>{method === "carrier" ? "บริษัทขนส่ง / เลขพัสดุ" : <>เลขที่ใบส่งของ <small>(ถ้ามี)</small></>}</span>
           <input name="reference" maxLength={200} required={method === "carrier"}
             placeholder={method === "carrier" ? "เช่น Kerry TH123456789" : "เช่น DO-2569-0012"} /></label>

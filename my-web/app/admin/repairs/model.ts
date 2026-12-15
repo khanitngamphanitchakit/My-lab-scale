@@ -93,6 +93,24 @@ export const partsStage = 2;
 // Customer service records the delivery appointment (kept as the update's reference), then delivery confirms the hand-over.
 export const appointedStatus = "นัดส่งมอบแล้ว";
 export const deliveredStatus = "ส่งมอบแล้ว";
+/** How the instrument reached the customer. Only a delivery by our own staff has a sender. */
+export const deliveryMethods = [
+  { id: "self", title: "ส่งเอง", hint: "เจ้าหน้าที่นำไปส่งให้ลูกค้า ต้องระบุชื่อผู้ส่ง" },
+  { id: "pickup", title: "ลูกค้ามารับเอง", hint: "ลูกค้ามารับเครื่องที่บริษัท" },
+  { id: "carrier", title: "ส่งทางขนส่ง", hint: "ส่งผ่านบริษัทขนส่ง ต้องระบุเลขพัสดุ" },
+] as const;
+export type DeliveryMethod = (typeof deliveryMethods)[number]["id"];
+const senderMark = " · ส่งเอง · ผู้ส่ง ";
+/** The note of a hand-over. Its first line carries the sender, which the customer's page reads back; staff remarks go below it. */
+export function deliveryNote(verb: string, method: DeliveryMethod, sender: string, remark: string) {
+  const name = sender.replace(/\s+/g, " ").trim();
+  const label = deliveryMethods.find(option => option.id === method)!.title;
+  return `${verb}แล้ว` + (method === "self" ? senderMark + name : ` · ${label}`) + (remark ? `\n${remark}` : "");
+}
+/** The sender in a hand-over note, or null. Reads only the first line, so remarks never reach the customer. */
+export function senderFrom(note: string): string | null {
+  return /^(?:ส่งมอบเครื่อง|ส่งคืนเครื่อง)แล้ว · ส่งเอง · ผู้ส่ง (.{1,100})$/.exec(note.split("\n")[0].trim())?.[1] ?? null;
+}
 export const appointmentPrefix = "นัดส่งมอบวันที่ ";
 // Wording shown to staff. The stored status keeps its original name, so older jobs and the rules keep working.
 const statusLabels: Record<string, string> = { [appointedStatus]: "นัดหมายวันส่งมอบ" };

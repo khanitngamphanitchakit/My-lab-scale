@@ -29,17 +29,47 @@ export function parseJobNumber(input: string): number | null {
 export const repairSteps = ["รับเครื่อง", "ตรวจและประเมินราคา", "จัดเตรียมอะไหล่", "ซ่อมและตรวจสอบคุณภาพ", "พร้อมส่งคืน", "ส่งมอบ", "ชำระเงิน", "เสร็จสิ้น"];
 export const cancelledSteps = ["รับเครื่อง", "ตรวจและประเมินราคา", "ยกเลิกการซ่อม", "ส่งคืนเครื่อง", "ชำระค่าตรวจเช็ค", "เสร็จสิ้น"];
 
-export type Progress = { steps: string[]; current: number; done: boolean };
+/** The step, on either path, where the instrument goes back to the customer. */
+export const deliverySteps = [repairSteps[5], cancelledSteps[3]];
+
+/** times: when each passed step was finished and when the current one began; null for steps skipped or still to come. */
+export type Progress = { steps: string[]; current: number; done: boolean; times: (string | null)[] };
+export type HistoryEntry = { status: string; at: string };
+
+/** Walks the history step by step. Going back to an earlier step forgets the times after it, so they are counted again. */
+function stepTimes(entries: { step: number; at: string }[], length: number, current: number, done: boolean): (string | null)[] {
+  const began: (string | null)[] = Array(length).fill(null), finished: (string | null)[] = Array(length).fill(null);
+  for (const { step, at } of entries) {
+    for (let i = 0; i < length; i++) {
+      if (i < step && began[i] && !finished[i]) finished[i] = at;
+      if (i > step) began[i] = null;
+      if (i >= step) finished[i] = null;
+    }
+    began[step] ??= at;
+  }
+  return began.map((start, i) => i < current ? finished[i] : i === current ? (done ? entries.at(-1)?.at ?? start : start) : null);
+}
 
 /** Where the job stands for the customer, from its status history (oldest first). */
-export function customerProgress(statuses: string[]): Progress {
+export function customerProgress(history: HistoryEntry[]): Progress {
+  const statuses = history.map(entry => entry.status);
   const latest = statuses.at(-1) ?? "";
   const stage = Math.max(0, workflow.indexOf(stageOf(latest)!));
   const done = latest === closedStatus;
   const cancelled = statuses.lastIndexOf(cancelledStatus) > statuses.lastIndexOf(approvedStatus);
-  if (!cancelled) return { steps: repairSteps, current: stage, done };
+  const stageAt = (status: string) => Math.max(0, workflow.indexOf(stageOf(status)!));
+  if (!cancelled) {
+    const entries = history.map(({ status, at }) => ({ step: stageAt(status), at }));
+    return { steps: repairSteps, current: stage, done, times: stepTimes(entries, repairSteps.length, stage, done) };
+  }
   const current = done ? 5 : stage >= billingStage ? 4 : stage > 1 ? 3 : 2;
-  return { steps: cancelledSteps, current, done };
+  const from = statuses.lastIndexOf(cancelledStatus);
+  const entries = history.map(({ status, at }, i) => {
+    const s = stageAt(status);
+    // Before the cancellation the job only went through intake and assessment, whatever it did after an earlier approval.
+    return { at, step: i < from ? Math.min(s, 1) : status === closedStatus ? 5 : s >= billingStage ? 4 : s > 1 ? 3 : 2 };
+  });
+  return { steps: cancelledSteps, current, done, times: stepTimes(entries, cancelledSteps.length, current, done) };
 }
 
 /** What the customer types in the one lookup box, e.g. "MLS-00012-K7QX4P". */

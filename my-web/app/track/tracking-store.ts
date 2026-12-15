@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { repairDatabase } from "../admin/repairs/store";
-import { jobNumber } from "../admin/repairs/model";
+import { billingStage, deliveredStatus, jobNumber, returnStage, senderFrom, stageOf, workflow } from "../admin/repairs/model";
 import type { AppTransaction } from "../../lib/postgres.mjs";
 import { customerProgress, generateCode, normalizeCode, parseJobNumber, type Progress } from "./tracking";
 
@@ -74,7 +74,7 @@ export function hashIp(ip: string): string {
 }
 
 export type TrackedUpdate = { status: string; message: string; next_step: string; next_date: string; recorded_at: string; photoIds: number[] };
-export type TrackedJob = { jobNo: string; equipment: string; serial: string; progress: Progress; updates: TrackedUpdate[] };
+export type TrackedJob = { jobNo: string; equipment: string; serial: string; progress: Progress; /** Our staff member who delivered it; null when picked up, sent by carrier, or not delivered. */ sender: string | null; updates: TrackedUpdate[] };
 export type TrackResult = { kind: "ok"; job: TrackedJob } | { kind: "notFound" } | { kind: "locked" };
 
 type Verified = { kind: "ok"; id: number; equipment: string; serial: string } | { kind: "notFound" } | { kind: "locked" };
@@ -115,7 +115,14 @@ export async function trackJob(jobInput: string, codeInput: string, ipHash: stri
   const found = await verify(jobInput, codeInput, ipHash);
   if (found.kind !== "ok") return found;
   const db = await repairDatabase();
-  const history = await db.execute({ sql: "SELECT status FROM repair_updates WHERE job_id=? ORDER BY id", args: [found.id] });
+  // Notes are internal: only a hand-over's note is read, and only the sender's name is taken from it.
+  const history = (await db.execute({
+    sql: "SELECT status,created_at,CASE WHEN status=? THEN note END AS handover FROM repair_updates WHERE job_id=? ORDER BY id", args: [deliveredStatus, found.id],
+  })).rows.map(r => ({ status: String(r.status), at: new Date(String(r.created_at)).toISOString(), handover: r.handover == null ? null : String(r.handover) }));
+  const stage = workflow.indexOf(stageOf(history.at(-1)?.status ?? "")!);
+  const handover = history.findLast(entry => entry.handover !== null)?.handover;
+  // Sent back to an earlier stage: the old hand-over no longer counts.
+  const sender = handover && (stage >= billingStage || (stage === returnStage && history.at(-1)?.status === deliveredStatus)) ? senderFrom(handover) : null;
   const revisions = await db.execute({
     sql: `SELECT id,status,message,next_step,next_date,recorded_at FROM repair_customer_updates
       WHERE job_id=? AND state='approved' ORDER BY id DESC`, args: [found.id],
@@ -134,7 +141,7 @@ export async function trackJob(jobInput: string, codeInput: string, ipHash: stri
     kind: "ok",
     job: {
       jobNo: jobNumber(found.id), equipment: found.equipment, serial: found.serial,
-      progress: customerProgress(history.rows.map(r => String(r.status))), updates,
+      progress: customerProgress(history), sender, updates,
     },
   };
 }
