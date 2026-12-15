@@ -17,7 +17,7 @@ export function PrintButtons({ number, document: kind }: { number: string; docum
   }
   return <>
     <button className="button" type="button" onClick={() => print(false)}>{kind === "invoice" ? "พิมพ์ใบกำกับภาษี" : kind === "quotation" ? "พิมพ์ใบเสนอราคา" : "พิมพ์ใบสั่งซื้อ"}</button>
-    <button className="ghost-button" type="button" onClick={() => print(true)}>บันทึกเป็น PDF</button>
+    <button className="ghost-button" type="button" onClick={() => print(true)}>ดาวน์โหลด PDF</button>
   </>;
 }
 

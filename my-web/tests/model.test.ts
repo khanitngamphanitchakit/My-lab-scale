@@ -89,3 +89,13 @@ describe("notify channel choices", () => {
     expect(notifyOptions(null)).toEqual(notifyChannels);
   });
 });
+
+describe("inspection fee on a cancelled job", () => {
+  it("billing reads back the fee sales recorded", async () => {
+    const { cancelNote, inspectionFeeFrom } = await import("@/app/admin/repairs/quotation");
+    expect(inspectionFeeFrom(cancelNote("QT-1", 50000))).toBe("500.00");
+    expect(inspectionFeeFrom(cancelNote("QT-1", 123456750) + "\nเหตุผล: คิดค่าตรวจเช็ค 9.00 บาท")).toBe("1234567.50");
+    expect(inspectionFeeFrom(cancelNote("QT-1", null) + "\nเหตุผล: แพง")).toBe("0.00");
+    expect(inspectionFeeFrom("ลูกค้ายกเลิกการซ่อม")).toBe("");
+  });
+});

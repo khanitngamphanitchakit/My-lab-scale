@@ -8,7 +8,7 @@ import { previewQueueDecision, recordRepair } from "./actions";
 import { showToast } from "../toast";
 import { approvedStatus, billingStage, jobNumber, cancelledStatus, chargedStatus, noChargeStatus, partsStage, returnStage, workflow } from "./model";
 import { useQuoteDraft } from "./quotation-panel";
-import { calculateQuote, emptyQuoteText, money } from "./quotation";
+import { calculateQuote, cancelNote, emptyQuoteText, money } from "./quotation";
 
 // Step 1 (technician or sales): assess cost. Step 2 (sales): customer accepts or declines the quotation.
 type Choice = "free" | "warranty" | "charged" | "approve" | "cancel";
@@ -67,8 +67,7 @@ export function QuoteDecision({ step, job, latest, compact = false, allowApprove
         return { status: approvedStatus, note: `ลูกค้ายืนยันใบเสนอราคา ${number}` +
           (total != null ? ` ยอดสุทธิ ${money(total)} บาท` : "") + (detail ? `\n${detail}` : "") };
       case "cancel":
-        return { status: cancelledStatus, note: `ลูกค้ายกเลิกใบเสนอราคา ${number} · ` +
-          (free ? "ไม่มีค่าใช้จ่าย" : `คิดค่าตรวจเช็ค ${money(Math.round(Number(fee) * 100))} บาท`) + (detail ? `\nเหตุผล: ${detail}` : "") };
+        return { status: cancelledStatus, note: cancelNote(number, free ? null : Math.round(Number(fee) * 100)) + (detail ? `\nเหตุผล: ${detail}` : "") };
     }
   }
 

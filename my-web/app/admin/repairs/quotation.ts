@@ -137,6 +137,17 @@ export function calculateQuote(quote: Quotation) {
 const currency = new Intl.NumberFormat("th-TH", {minimumFractionDigits:2, maximumFractionDigits:2});
 export const money = (satang: number) => currency.format(satang / 100);
 
+/** First line of the note recorded when the customer cancels; billing reads the inspection fee back from it. */
+export function cancelNote(number: string, feeSatang: number | null) {
+  return `ลูกค้ายกเลิกใบเสนอราคา ${number} · ` + (feeSatang === null ? "ไม่มีค่าใช้จ่าย" : `คิดค่าตรวจเช็ค ${money(feeSatang)} บาท`);
+}
+/** The fee in a cancel note as a price field value ("0.00" when free), or "" when the note does not say. */
+export function inspectionFeeFrom(note: string): string {
+  const line = note.split("\n")[0].trim();
+  if (line.endsWith(" · ไม่มีค่าใช้จ่าย")) return "0.00";
+  return / · คิดค่าตรวจเช็ค ([\d,]+\.\d{2}) บาท$/.exec(line)?.[1].replaceAll(",", "") ?? "";
+}
+
 export function bahtWords(satang: number) {
   const digits = ["", "หนึ่ง", "สอง", "สาม", "สี่", "ห้า", "หก", "เจ็ด", "แปด", "เก้า"];
   const places = ["", "สิบ", "ร้อย", "พัน", "หมื่น", "แสน"];

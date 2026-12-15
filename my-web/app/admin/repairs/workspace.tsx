@@ -26,6 +26,7 @@ import { isTabKey, queueTabs } from "../shell-links";
 import { InvoiceBilling, InvoiceDocument } from "../invoice/view";
 import { TrackingCard } from "./tracking-card";
 import { JobHeader } from "./job-header";
+import { inspectionFeeFrom } from "./quotation";
 import { jobViewMode, partsNow, waitingTitle } from "./job-panel";
 import type { JobTiming } from "./dashboard-model";
 import "./workspace.css";
@@ -209,7 +210,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
           <h2>{inspectionOnly ? "ออกบิลค่าตรวจเช็ค" : "ออกบิล"}</h2>
           {inspectionOnly && <p className="info-note">{inspectionOnly.note}</p>}
           {depositText && <p className="info-note">ลูกค้าชำระมัดจำค่าตรวจเช็คตอนรับเครื่องแล้ว {depositText} หักออกจากยอดบิล</p>}
-          <InvoiceBilling job={id} latest={latest.id} customer={job.customer} quote={quotation.quote} inspectionFee={Boolean(inspectionOnly)}
+          <InvoiceBilling job={id} latest={latest.id} customer={job.customer} quote={quotation.quote} inspectionFee={inspectionOnly ? inspectionFeeFrom(inspectionOnly.note) : null}
             deposit={deposit?.amount_satang ?? null}
             fallback={<RepairForm key={latest.id} billing inspectionFee={Boolean(inspectionOnly)} actor={actor} job={id} latest={latest.id} status={job.status} />} />
         </section>,

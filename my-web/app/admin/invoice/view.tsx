@@ -6,9 +6,9 @@ import { InvoiceForm } from "./invoice-form";
 import { InvoicePaper } from "./invoice-paper";
 import { bangkokToday, invoicesReady, nextInvoiceNumber, readInvoice, readTaxCustomer } from "./store";
 
-/** The billing step: the tax-invoice form, or `fallback` (record a number only) until the invoice tables exist. */
+/** `inspectionFee` is set on a cancelled job: the fee sales recorded, or "" when the note X or `fallback` (record a number only) until the invoice tables exist. */
 export async function InvoiceBilling({ job, latest, customer, quote, inspectionFee, deposit, fallback }: {
-  job: number; latest: number; customer: string; quote: Quotation; inspectionFee: boolean; deposit: number | null; fallback: ReactNode;
+  job: number; latest: number; customer: string; quote: Quotation; inspectionFee: string | null; deposit: number | null; fallback: ReactNode;
 }) {
   if (!await invoicesReady()) return fallback;
   const today = bangkokToday();
@@ -17,8 +17,8 @@ export async function InvoiceBilling({ job, latest, customer, quote, inspectionF
   const preset: InvoiceInput = {
     number: await nextInvoiceNumber(today), customer: name, taxId: known?.taxId ?? "", branch: known?.branch || headOffice,
     address: quote.address || known?.address || "", customerCode: known?.customerCode ?? "", creditDays: String(defaultCreditDays),
-    reference: quote.number, salesman: quote.seller, remark: "", discount: inspectionFee ? "" : quote.discount,
-    lines: inspectionFee || !quote.lines.length ? [{description: "ค่าตรวจเช็ค", quantity: "1", unit: "งาน", price: "", discount: ""}]
+    reference: quote.number, salesman: quote.seller, remark: "", discount: inspectionFee !== null ? "" : quote.discount,
+    lines: inspectionFee !== null || !quote.lines.length ? [{description: "ค่าตรวจเช็ค", quantity: "1", unit: "งาน", price: inspectionFee ?? "", discount: ""}]
       : linesFromQuotation(quote),
   };
   return <InvoiceForm job={job} latest={latest} today={today} preset={preset} deposit={deposit} />;
