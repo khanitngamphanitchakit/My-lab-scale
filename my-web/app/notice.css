@@ -1,0 +1,11 @@
+/* Page not found / page failed to load. */
+.notice { width: min(36rem, 100% - 2rem); margin: clamp(1.5rem, 8vh, 5rem) auto 4rem; }
+.notice-card { display: grid; gap: .75rem; padding: clamp(1.25rem, 5vw, 2rem); background: white; border: 1px solid var(--rule); border-radius: 12px; }
+.notice-card h1 { margin: 0; color: var(--ink); font-size: clamp(1.4rem, 5vw, 1.75rem); font-weight: 700; }
+.notice-card p { margin: 0; color: var(--muted); }
+.notice-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .5rem; }
+.notice-actions .button:disabled { opacity: .65; cursor: progress; }
+.notice-link { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: .6rem 1.2rem; border: 1px solid var(--rule); border-radius: 6px; background: white; color: var(--ink); font-weight: 600; text-decoration: none; }
+.notice-link:hover { background: var(--paper); }
+.notice-card .notice-reference { font-size: .85rem; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .notice-actions > * { flex: 1 1 100%; } }
