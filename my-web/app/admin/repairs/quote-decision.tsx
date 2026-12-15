@@ -8,7 +8,7 @@ import { previewQueueDecision, recordRepair } from "./actions";
 import { showToast } from "../toast";
 import { approvedStatus, billingStage, jobNumber, cancelledStatus, chargedStatus, noChargeStatus, partsStage, returnStage, workflow } from "./model";
 import { useQuoteDraft } from "./quotation-panel";
-import { calculateQuote, cancelNote, emptyQuoteText, money } from "./quotation";
+import { calculateQuote, cancelNote, emptyQuoteText, feeWithVat, money } from "./quotation";
 
 // Step 1 (technician or sales): assess cost. Step 2 (sales): customer accepts or declines the quotation.
 type Choice = "free" | "warranty" | "charged" | "approve" | "cancel";
@@ -35,6 +35,7 @@ export function QuoteDecision({ step, job, latest, compact = false, allowApprove
   const total = draft ? calculateQuote(draft.quote)?.total : preview?.total;
   const quoteNumber = draft?.quote.number ?? preview?.number ?? "QT-" + jobNumber(job);
   const parts = workflow[partsStage];
+  const feeTotal = feeWithVat(fee);
   const emptyQuote = choice === "approve" && (draft ? !draft.quote.lines.length : preview?.empty === true);
 
   async function open(next: Choice) {
@@ -143,8 +144,9 @@ export function QuoteDecision({ step, job, latest, compact = false, allowApprove
         <fieldset disabled={busy}>
           <h2>{titles[choice]}</h2>
           <p>{explain[choice]}</p>
-          {choice === "cancel" && !free && <label>ค่าตรวจเช็ค (บาท)<input type="number" min="0" step="0.01" required value={fee}
+          {choice === "cancel" && !free && <label>ค่าตรวจเช็ค (บาท ยังไม่รวม VAT)<input type="number" min="0" step="0.01" required value={fee}
             onChange={event => setFee(event.target.value)} /></label>}
+          {choice === "cancel" && !free && feeTotal !== null && <p className="info-note" role="status">รวม VAT 7% ลูกค้าจ่าย {money(feeTotal)} บาท</p>}
           {choice === "cancel" && <label className="quote-checkbox"><input type="checkbox" checked={free}
             onChange={event => setFree(event.target.checked)} />ไม่มีค่าใช้จ่าย</label>}
           <label>{choice === "cancel" ? "เหตุผลที่ยกเลิก (ถ้ามี)" : "หมายเหตุ (ถ้ามี)"}<textarea rows={3} maxLength={2000} value={reason}

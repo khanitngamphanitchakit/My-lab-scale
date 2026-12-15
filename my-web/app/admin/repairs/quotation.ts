@@ -141,6 +141,11 @@ export const money = (satang: number) => currency.format(satang / 100);
 export function cancelNote(number: string, feeSatang: number | null) {
   return `ลูกค้ายกเลิกใบเสนอราคา ${number} · ` + (feeSatang === null ? "ไม่มีค่าใช้จ่าย" : `คิดค่าตรวจเช็ค ${money(feeSatang)} บาท`);
 }
+/** What the customer pays for an inspection fee entered before VAT, worked out the way the invoice does; null when it is not an amount. */
+export function feeWithVat(fee: string): number | null {
+  if (!/^\d{1,12}(?:\.\d{1,2})?$/.test(fee.trim())) return null;
+  return calculateQuote({...newQuotation("", "", ""), lines: [{...emptyLine(), price: fee.trim(), vatEnabled: true}]})?.total ?? null;
+}
 /** The fee in a cancel note as a price field value ("0.00" when free), or "" when the note does not say. */
 export function inspectionFeeFrom(note: string): string {
   const line = note.split("\n")[0].trim();

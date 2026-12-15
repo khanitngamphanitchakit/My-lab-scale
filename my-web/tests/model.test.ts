@@ -91,6 +91,14 @@ describe("notify channel choices", () => {
 });
 
 describe("inspection fee on a cancelled job", () => {
+  it("shows the customer's total with the same VAT as the invoice", async () => {
+    const { feeWithVat } = await import("@/app/admin/repairs/quotation");
+    const { invoiceTotals } = await import("@/app/admin/invoice/model");
+    expect(feeWithVat("500")).toBe(53500);
+    for (const price of ["0", "333.33", "1234.56"])
+      expect(feeWithVat(price)).toBe(invoiceTotals([{ description: "ค่าตรวจเช็ค", quantity: "1", unit: "งาน", price, discount: "" }], "")!.total);
+    for (const bad of ["", "-5", "1.234", "abc"]) expect(feeWithVat(bad)).toBe(null);
+  });
   it("billing reads back the fee sales recorded", async () => {
     const { cancelNote, inspectionFeeFrom } = await import("@/app/admin/repairs/quotation");
     expect(inspectionFeeFrom(cancelNote("QT-1", 50000))).toBe("500.00");
