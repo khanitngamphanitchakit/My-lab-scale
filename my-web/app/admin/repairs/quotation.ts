@@ -18,11 +18,15 @@ export const additionalFields = { delivery: "กำหนดส่งสิน�
 export const lineFields = { description: "รายการซ่อม / รายละเอียด", quantity: "จำนวน", unit: "หน่วย", price: "ราคา/หน่วย", percent: "ส่วนลด %", discount: "ส่วนลดบาท" };
 export type QuoteLine = Record<keyof typeof lineFields, string> & { vatEnabled?: boolean };
 export type QuoteTextField = keyof typeof contactFields | keyof typeof documentFields | keyof typeof additionalFields | "discount";
-export type Quotation = Record<QuoteTextField, string> & { lines: QuoteLine[]; vatEnabled?: boolean; showDelivery?: boolean; showNotes?: boolean };
+export type Quotation = Record<QuoteTextField, string> & { lines: QuoteLine[]; vatEnabled?: boolean; showDelivery?: boolean; showNotes?: boolean; revision?: number };
 export type QuoteVersion = { version: number; quote: Quotation };
+/** An earlier version of a job's quotation. `resume` is set on the approved version while the customer decides on a newer one. */
+export type QuoteRevision = { revision: number; state: "approved" | "declined"; reason: string; resume: string | null; savedBy: string; savedAt: string; quote: Quotation };
+/** The number on the document: the same for every version, followed by which revision it is. */
+export const quoteLabel = (quote: Pick<Quotation, "number" | "revision">) => quote.number + (quote.revision ? ` แก้ไขครั้งที่ ${quote.revision}` : "");
 /** Shown when someone records the customer's confirmation of a quotation that has no items yet. */
 export const emptyQuoteText = "ใบเสนอราคายังไม่มีรายการ กรุณาเพิ่มรายการและบันทึกใบเสนอราคาก่อนยืนยัน";
-export const emptyLine = (): QuoteLine => ({description:"", quantity:"1", unit:"งาน", price:"", percent:"", discount:"", vatEnabled:false});
+export const emptyLine = (): QuoteLine => ({description:"", quantity:"1", unit:"งาน", price:"", percent:"", discount:"", vatEnabled:true});
 export function showsQuoteField(quote: Quotation, field: "delivery" | "notes") {
   const selected = field === "delivery" ? quote.showDelivery : quote.showNotes;
   return selected ?? Boolean(quote[field].trim());
@@ -46,6 +50,10 @@ export function parseQuotation(raw: string): QuoteVersion | null {
     for (const key of textKeys) {
       if (typeof quote[key] !== "string" || quote[key].length > 3000) return null;
       base[key] = quote[key].trim();
+    }
+    if (quote.revision !== undefined) {
+      if (!Number.isSafeInteger(quote.revision) || quote.revision < 0) return null;
+      if (quote.revision) base.revision = quote.revision;
     }
     for (const flag of ["showDelivery", "showNotes"] as const) {
       if (quote[flag] === undefined) continue;

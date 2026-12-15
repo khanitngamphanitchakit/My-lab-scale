@@ -1,7 +1,7 @@
 import { Workbook, type CellValue } from "exceljs";
 import {
   bahtWords, calculateQuote, contactFields, documentFields, isFlatFee, lineHasVat,
-  quotationColumns, quotationCompany, quotationCondition, showsQuoteField, type Quotation,
+  quotationColumns, quotationCompany, quotationCondition, quoteLabel, showsQuoteField, type Quotation,
 } from "./quotation";
 
 const currencyFormat = "#,##0.00";
@@ -46,7 +46,7 @@ export async function downloadQuotation(quote: Quotation) {
   contactKeys.forEach((key, index) => {
     const row = index + 6;
     const docKey = documentKeys[index];
-    const value = docKey === "date" ? new Intl.DateTimeFormat("th-TH", {timeZone: "UTC"}).format(new Date(quote.date)) : quote[docKey];
+    const value = docKey === "date" ? new Intl.DateTimeFormat("th-TH", {timeZone: "UTC"}).format(new Date(quote.date)) : docKey === "number" ? quoteLabel(quote) : quote[docKey];
     const left = contactFields[key] + ": " + quote[key];
     const right = documentFields[docKey] + ": " + value;
     merged(row, 1, 4, left);
@@ -119,7 +119,7 @@ export async function downloadQuotation(quote: Quotation) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "ใบเสนอราคา-" + quote.number.replace(/[<>:"/\\|?*]/g, "-").slice(0, 100) + ".xlsx";
+  link.download = "ใบเสนอราคา-" + quoteLabel(quote).replace(/[<>:"/\\|?*]/g, "-").slice(0, 100) + ".xlsx";
   document.body.append(link);
   try { link.click(); }
   finally {

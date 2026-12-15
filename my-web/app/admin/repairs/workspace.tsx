@@ -18,9 +18,9 @@ import { availableStatuses, canAssessCharge, canDecideQuotation, canFinishWork, 
 import { IntakeEditor } from "./intake-editor";
 import { JobQueue, type RequestsMenu } from "./job-queue";
 import { CustomerReview } from "./customer-review";
-import { jobQuotation, readJob, readStockChoices, type RepairJob } from "./store";
+import { jobQuotation, quoteRevisionsReady, readJob, readStockChoices, type RepairJob } from "./store";
 import { latestFindings } from "./findings";
-import { canAnalyse, canBeginWork, canReportExtraCost, needsAnalysis } from "./permissions";
+import { canAnalyse, canBeginWork, canReportExtraCost, canReviseApproved, needsAnalysis, quotationLocked } from "./permissions";
 import { Icon } from "../shell";
 import { isTabKey, queueTabs } from "../shell-links";
 import { InvoiceBilling, InvoiceDocument } from "../invoice/view";
@@ -102,6 +102,11 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const tone = closed ? "done" : waiting ? "waiting" : "active";
     const latest = entries[0];
     const quotation = jobQuotation(detail);
+    const locked = quotationLocked(job.quotationStatus);
+    const versions = { locked, revisions: detail.quoteRevisions };
+    // A new key per revision: a draft typed on one version must not carry over to another.
+    const quoteKey = `${id}-${quotation.quote.revision ?? 0}`;
+    const author = canEditQuotation(actor) && !locked ? operatorName(actor) : "";
     const parts = !customerReview && !quotationMenu && !awaitingResponse ? await readJobParts(actor, id, job.status) : null;
     const requestAllowed = canRequestParts(actor, job.status, job.quotationStatus);
     // Customer service and delivery: the latest appointment, and what was done in repair and QC.
@@ -141,7 +146,8 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
       <p className="surface-lead">ใบเสนอราคาจะเปิดให้ทำได้หลังช่างเทคนิคบันทึกผลวิเคราะห์และรายการอะไหล่ที่ต้องเปลี่ยน</p>
     </section>;
 
-    const decision = canDecideQuotation(actor, job.status) ? <QuoteDecision step="customer" job={id} latest={latest.id} allowApprove={hasAccess(actor,"handoff")} />
+    const decision = canDecideQuotation(actor, job.status) ? <QuoteDecision step="customer" job={id} latest={latest.id} allowApprove={hasAccess(actor,"handoff")}
+        earlier={detail.quoteRevisions.find(item => item.resume)?.quote} />
       : canAssessCharge(actor, job.status) ? <QuoteDecision step="assess" job={id} latest={latest.id} allowCharge={canEditQuotation(actor)} /> : undefined;
 
     const mode = jobViewMode({ filter, preAnalysis, customerReview });
@@ -171,7 +177,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const partsPanel = parts && (requestAllowed || parts.requests.length > 0) &&
       <PartsPanel key={`parts-${job.id}-${parts.rounds}`} job={job.id} data={parts} canRequest={requestAllowed} findings={findings} />;
 
-    if (mode !== "default") return <QuotationProvider key={id} initial={quotation} defaultAuthor={canEditQuotation(actor) ? operatorName(actor) : ""}><section className="repair-work">
+    if (mode !== "default") return <QuotationProvider key={quoteKey} initial={quotation} defaultAuthor={author}><section className="repair-work">
       {menuMode ? <PageHead title={awaitingResponse ? "รอตอบรับ" : partsMenu ? "ขอเบิกอะไหล่" : analysisMenu ? "วิเคราะห์อาการ" : "ออกใบเสนอราคา"} lead={`เลข Job ${jobNumber(id)}`} back={false}>
         <Link className="ghost-button" href={`/admin?queue=${filter}`}>กลับไปเลือกใบงาน</Link>
       </PageHead> : <PageHead title={`เลข Job ${jobNumber(job.id)}`} lead={job.status === waitingStatus(1)
@@ -181,7 +187,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
       {startNow}
       {finishNow}
       {quotationMenu || awaitingResponse ? <>
-        {preAnalysis ? beforeQuotation : <QuotationPanel job={id} actor={actor} findings={findings} decision={decision} />}
+        {preAnalysis ? beforeQuotation : <QuotationPanel job={id} actor={actor} findings={findings} decision={decision} {...versions} />}
         {actor.owner && history}
       </> : analysisMenu && preAnalysis ? beforeQuotation : partsMenu ? <>
         {partsPanel}
@@ -203,7 +209,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
       startNow,
       finishNow,
       preAnalysis && analysisForm,
-      !preAnalysis && decision && <QuotationPanel key="decision" job={id} actor={actor} findings={findings} decision={decision} />,
+      !preAnalysis && decision && <QuotationPanel key="decision" job={id} actor={actor} findings={findings} decision={decision} {...versions} />,
       requestNow && partsPanel,
       job.status === waitingStatus(billingStage) && canSet(actor, invoicedStatus) &&
         <section key="billing" className="surface form-card" id="billing">
@@ -238,7 +244,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         </section>,
     ].filter(Boolean);
 
-    return <QuotationProvider key={id} initial={quotation} defaultAuthor={canEditQuotation(actor) ? operatorName(actor) : ""}><section className="repair-work">
+    return <QuotationProvider key={quoteKey} initial={quotation} defaultAuthor={author}><section className="repair-work">
       <PageHead title={`เลข Job ${jobNumber(job.id)}`} lead={job.status === waitingStatus(1)
         ? "รับเครื่องแล้ว ส่งเข้าคิวช่างเทคนิคเพื่อตรวจอาการแล้ว" : "ติดตามความคืบหน้าและบันทึกสถานะงานซ่อม"} />
       {header}
@@ -259,8 +265,13 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
             {waitingOn && <p className="handover-waiting">{waitingOn.lead}</p>}
           </section>}
           <div className="job-refs">
-            {preAnalysis ? !analysisForm && foldQuote("ใบเสนอราคา", beforeQuotation) : !decision && foldQuote("ใบเสนอราคา", <QuotationPanel job={id} actor={actor} findings={findings} decision={decision} />)}
+            {preAnalysis ? !analysisForm && foldQuote("ใบเสนอราคา", beforeQuotation) : !decision && foldQuote("ใบเสนอราคา", <QuotationPanel job={id} actor={actor} findings={findings} decision={decision} {...versions} />)}
             {!requestNow && partsPanel && <details className="surface quote-fold"><summary>{requestAllowed ? "ขอเบิกอะไหล่เพิ่ม" : "อะไหล่ที่ขอเบิก"} <small>กดเพื่อดู</small></summary>{partsPanel}</details>}
+            {/* Not something to do on every approved job, so it waits folded here. */}
+            {canReviseApproved(actor, job.status, job.quotationStatus) && await quoteRevisionsReady() && <details className="surface quote-fold">
+              <summary>พบอะไหล่/ค่าใช้จ่ายเพิ่ม <small>กดเมื่อต้องแก้ราคาที่ลูกค้าอนุมัติแล้ว</small></summary>
+              <ExtraCost key={`revise-${latest.id}`} approved job={id} latest={latest.id} />
+            </details>}
             <InvoiceDocument job={id} deposit={deposit?.amount_satang ?? null} />
             <TrackingCard job={id} actor={actor} />
             {(hasAccess(actor,"editIntake") || hasAccess(actor,"deleteJob")) && <IntakeEditor key={`intake-${job.id}`} job={job}

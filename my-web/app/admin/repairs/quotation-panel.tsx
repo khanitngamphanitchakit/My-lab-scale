@@ -4,7 +4,7 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { recordQuotation } from "./actions";
 import { canEditQuotation, canPreviewQuotation, hasAccess, type Operator } from "./permissions";
-import { additionalFields, bahtWords, calculateQuote, contactFields, documentFields, emptyLine, isFlatFee, lineFields, lineHasVat, money, parseQuotation, quotationColumns, quotationCompany, quotationCondition, showsQuoteField, type Quotation, type QuoteLine, type QuoteTextField, type QuoteVersion } from "./quotation";
+import { additionalFields, bahtWords, calculateQuote, contactFields, documentFields, emptyLine, isFlatFee, lineFields, lineHasVat, money, parseQuotation, quotationColumns, quotationCompany, quotationCondition, quoteLabel, showsQuoteField, type Quotation, type QuoteLine, type QuoteRevision, type QuoteTextField, type QuoteVersion } from "./quotation";
 import type { Finding } from "./findings";
 import { PrintButtons } from "../purchase/po-controls";
 import "./quotation.css";
@@ -77,7 +77,7 @@ function QuotePaper({quote}: {quote: Quotation}) {
   const isoDate = new Date(quote.date + "T00:00:00Z");
   const date = Number.isFinite(isoDate.getTime()) ? new Intl.DateTimeFormat("th-TH",{timeZone:"UTC"}).format(isoDate) : "";
   const facts = (fields: Fields) => <dl>{Object.entries(fields).map(([key,label]) =>
-    <div key={key}><dt>{label}:</dt><dd>{key === "date" ? date : quote[key as keyof Fields]}</dd></div>)}</dl>;
+    <div key={key}><dt>{label}:</dt><dd>{key === "date" ? date : key === "number" ? quoteLabel(quote) : quote[key as keyof Fields]}</dd></div>)}</dl>;
   return <article className="quotation-paper" aria-label="เอกสารใบเสนอราคา">
     <header className="quote-letterhead"><Image src="/logo.png" alt="My Lab Scale" width={115} height={45} unoptimized loading="eager" />
       <div><strong>{quotationCompany.name}</strong>
@@ -107,32 +107,45 @@ function QuotePaper({quote}: {quote: Quotation}) {
   </article>;
 }
 
-export function QuotationPanel({job, actor, findings = [], decision, readOnly}: {job:number; actor:Operator; findings?: Finding[]; decision?: ReactNode; readOnly?: boolean}) {
+/** `locked`: the customer approved this quotation. `revisions`: its earlier versions, newest first. */
+export function QuotationPanel({job, actor, findings = [], decision, readOnly, locked = false, revisions = []}: {job:number; actor:Operator; findings?: Finding[]; decision?: ReactNode; readOnly?: boolean; locked?: boolean; revisions?: QuoteRevision[]}) {
   const {quote: sent} = useQuoteDraft()!;
   // Parts requests only need the quotation the customer received, not the editor.
   if (readOnly && !canPreviewQuotation(actor)) return null;
   if (readOnly) return <section id="quotation" className="surface quote-panel">
     <div className="surface-head"><div><h2>ใบเสนอราคาที่ส่งให้ลูกค้า</h2><p>ใช้ตรวจรายการอะไหล่ก่อนขอเบิก</p></div>
-      {hasAccess(actor,"printQuote") && <div className="page-actions"><PrintButtons number={sent.number || "ใบเสนอราคา"} document="quotation" /></div>}</div>
+      {hasAccess(actor,"printQuote") && <div className="page-actions"><PrintButtons number={quoteLabel(sent) || "ใบเสนอราคา"} document="quotation" /></div>}</div>
     <div className="quote-preview"><div className="quote-table-preview"><QuotePaper quote={sent}/></div></div>
   </section>;
-  return <EditableQuotation job={job} actor={actor} findings={findings} decision={decision} />;
+  return <EditableQuotation job={job} actor={actor} findings={findings} decision={decision} locked={locked} revisions={revisions} />;
 }
 
-function EditableQuotation({job, actor, findings, decision}: {job:number; actor:Operator; findings: Finding[]; decision?: ReactNode}) {
-  const editable = canEditQuotation(actor);
+const savedTime = new Intl.DateTimeFormat("th-TH", {timeZone:"Asia/Bangkok", dateStyle:"medium", timeStyle:"short"});
+const revisionName = (revision: number | undefined) => revision ? `แก้ไขครั้งที่ ${revision}` : "ฉบับแรก";
+const revisionState = (item: QuoteRevision) => item.state === "approved" ? "ลูกค้าอนุมัติ" : "ลูกค้าไม่รับ";
+
+function EditableQuotation({job, actor, findings, decision, locked, revisions}: {job:number; actor:Operator; findings: Finding[]; decision?: ReactNode; locked: boolean; revisions: QuoteRevision[]}) {
+  // An earlier version takes the paper's place while it is open, so printing always gives the one on screen.
+  const [viewing, setViewing] = useState<number | null>(null);
   const showPreview = canPreviewQuotation(actor);
   const exportable = hasAccess(actor,"exportQuote");
   const {quote, change, dirty, saved, version} = useQuoteDraft()!;
   const [message,setMessage] = useState("");
   const [busy,setBusy] = useState(false);
+  // The version a revision started from is also the current one again after the customer turned the revision down.
+  const past = revisions.filter(item => item.revision !== (quote.revision ?? 0));
+  const old = past.find(item => item.revision === viewing);
+  const shown = old?.quote ?? quote;
+  const pending = revisions.find(item => item.resume);
+  const mayEdit = canEditQuotation(actor);
+  const editable = mayEdit && !locked && !old;
   const showDelivery = showsQuoteField(quote, "delivery");
   const showNotes = showsQuoteField(quote, "notes");
   const totals = calculateQuote(quote);
   function fields(group: Fields) {
     return <div className="quote-fields quote-info">{Object.entries(group).map(([name,label]) => {
       const key = name as keyof Fields;
-      return <label key={key}>{label}<input type={key === "date" ? "date" : "text"} value={quote[key]} maxLength={3000} readOnly={key === "author"}
+      return <label key={key}>{label}<input type={key === "date" ? "date" : "text"} value={quote[key]} maxLength={3000} readOnly={key === "author" || (key === "number" && Boolean(quote.revision))}
         onChange={event => change({...quote,[key]:event.target.value})} /></label>;
     })}</div>;
   }
@@ -143,6 +156,15 @@ function EditableQuotation({job, actor, findings, decision}: {job:number; actor:
       .map(item => ({...emptyLine(), description:findingText(item), quantity:String(item.quantity), unit:"ชิ้น"}))]});
   const updateLine = <K extends keyof QuoteLine,>(index:number, key:K, value:QuoteLine[K]) =>
     change({...quote,lines:quote.lines.map((line,i) => i === index ? {...line,[key]:value} : line)});
+  async function downloadOld() {
+    setBusy(true);
+    try {
+      const {downloadQuotation} = await import("./quotation-excel");
+      await downloadQuotation(shown);
+      setMessage("เริ่มดาวน์โหลดไฟล์ Excel แล้ว");
+    } catch { setMessage("ดาวน์โหลด Excel ไม่สำเร็จ กรุณาลองอีกครั้ง"); }
+    finally { setBusy(false); }
+  }
   async function save() {
     const raw = JSON.stringify({quote,version});
     const snapshot = parseQuotation(raw);
@@ -168,7 +190,15 @@ function EditableQuotation({job, actor, findings, decision}: {job:number; actor:
   }
   return <section id="quotation" className="surface quote-panel">
     <div className="surface-head"><h2>ใบเสนอราคา</h2>
-      {showPreview && hasAccess(actor,"printQuote") && <div className="page-actions"><PrintButtons number={quote.number || "ใบเสนอราคา"} document="quotation" /></div>}</div>
+      {showPreview && hasAccess(actor,"printQuote") && <div className="page-actions"><PrintButtons number={quoteLabel(shown) || "ใบเสนอราคา"} document="quotation" /></div>}</div>
+    {pending && <p className="info-note quote-revision">ใบนี้คือ<strong>{revisionName(quote.revision)}</strong> รอลูกค้ายืนยันใหม่ · {pending.reason.split("\n").slice(1).join(" ") || pending.reason}</p>}
+    {mayEdit && locked && !old && <p className="info-note quote-revision">ลูกค้าอนุมัติใบนี้แล้ว จึงแก้ไขโดยตรงไม่ได้ ถ้าต้องเพิ่มอะไหล่หรือค่าใช้จ่าย ให้กด “พบอะไหล่/ค่าใช้จ่ายเพิ่ม” ในใบงาน</p>}
+    {showPreview && past.length > 0 && <div className="quote-revisions" role="group" aria-label="ฉบับของใบเสนอราคา">
+      <button type="button" className="ghost-button" aria-pressed={!old} disabled={busy} onClick={() => { setViewing(null); setMessage(""); }}>{revisionName(quote.revision)} (ปัจจุบัน)</button>
+      {past.map(item => <button key={item.revision} type="button" className="ghost-button" aria-pressed={old === item} disabled={busy}
+        onClick={() => { setViewing(item.revision); setMessage(""); }}>{revisionName(item.revision)} · {revisionState(item)}</button>)}
+    </div>}
+    {old && <p className="info-note quote-revision">กำลังดู{revisionName(old.revision)} ({revisionState(old)}) ดูและพิมพ์ได้อย่างเดียว · เก็บเมื่อ {savedTime.format(new Date(old.savedAt))} โดย {old.savedBy}</p>}
     {findings.length > 0 && <div className="quote-intake">
       <div><strong>อะไหล่ / สิ่งที่ต้องเปลี่ยน (จากช่างเทคนิค)</strong>
         <ul>{findings.map((item,i) => <li key={i}>{findingText(item)} × {item.quantity}</li>)}</ul></div>
@@ -206,17 +236,18 @@ function EditableQuotation({job, actor, findings, decision}: {job:number; actor:
       </details>
     </fieldset> : null}
       {showPreview && <div className="quote-preview">
-        <h3>ตัวอย่างใบเสนอราคา</h3>
+        <h3>{old ? `ใบเสนอราคา ${revisionName(old.revision)}` : "ตัวอย่างใบเสนอราคา"}</h3>
         {editable && !totals && <p role="status">กรอกจำนวนและราคาให้ครบ โดยส่วนลดต้องไม่เกินมูลค่ารายการ</p>}
-        <div className="quote-table-preview"><QuotePaper quote={quote}/></div>
+        <div className="quote-table-preview"><QuotePaper quote={shown}/></div>
       </div>}
     </div>
     <div className="page-actions quote-actions">
-      {(editable || exportable) && <button className="button" type="button" disabled={busy || (!exportable && !dirty && version > 0)} onClick={save}>
+      {old && exportable && <button className="button" type="button" disabled={busy} onClick={downloadOld}>ดาวน์โหลด Excel {revisionName(old.revision)}</button>}
+      {!old && (editable || exportable) && <button className="button" type="button" disabled={busy || (!exportable && !dirty && version > 0)} onClick={save}>
         {editable && (dirty || version === 0 || !exportable) ? (exportable ? "บันทึกใบเสนอราคาและดาวน์โหลด Excel" : "บันทึกใบเสนอราคา") : "ดาวน์โหลดใบเสนอราคา Excel"}
       </button>}
-      {(editable || exportable) && <span role="status">{dirty && (!message || message === "เริ่มดาวน์โหลดไฟล์ Excel แล้ว" || message === "บันทึกใบเสนอราคาแล้ว") ? "มีข้อมูลรอบันทึก" : message}</span>}
+      {(editable || exportable) && <span role="status">{!old && dirty && (!message || message === "เริ่มดาวน์โหลดไฟล์ Excel แล้ว" || message === "บันทึกใบเสนอราคาแล้ว") ? "มีข้อมูลรอบันทึก" : message}</span>}
     </div>
-    {decision}
+    {!old && decision}
   </section>;
 }

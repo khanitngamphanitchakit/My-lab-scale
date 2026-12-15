@@ -89,3 +89,8 @@
   .quote-bottom > dl dd { text-align: right; }
   .quote-words { text-align: right; font-weight: bold; }
 }
+
+/* Earlier versions of a quotation: one button each, the open one filled. */
+.quote-revisions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0; }
+.quote-revisions [aria-pressed=true] { border-color: var(--brand); background: var(--brand-soft); font-weight: 600; }
+.quote-revision { margin: .75rem 0; }

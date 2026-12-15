@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { PrintButtons } from "../purchase/po-controls";
-import type { Quotation } from "../repairs/quotation";
+import { quoteLabel, type Quotation } from "../repairs/quotation";
 import { defaultCreditDays, headOffice, linesFromQuotation, type InvoiceInput } from "./model";
 import { InvoiceForm } from "./invoice-form";
 import { InvoicePaper } from "./invoice-paper";
@@ -20,7 +20,7 @@ export async function InvoiceBilling({ job, latest, customer, quote, inspectionF
   const preset: InvoiceInput = {
     number: await nextInvoiceNumber(today), customer: name, taxId: known?.taxId ?? "", branch: known?.branch || headOffice,
     address: quote.address || known?.address || "", customerCode: known?.customerCode ?? "", creditDays: String(defaultCreditDays),
-    reference: quote.number, salesman: quote.seller, remark: "", discount: inspectionFee !== null ? "" : quote.discount,
+    reference: quoteLabel(quote), salesman: quote.seller, remark: "", discount: inspectionFee !== null ? "" : quote.discount,
     lines: inspectionFee !== null || !quote.lines.length ? [{description: "ค่าตรวจเช็ค", quantity: "1", unit: "งาน", price: inspectionFee ?? "", discount: ""}]
       : linesFromQuotation(quote),
   };

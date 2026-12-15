@@ -90,6 +90,11 @@ export type ContactChannel = { channel: string; detail: string; via: string };
 export const chargedStatus = "รออนุมัติราคา";
 export const noChargeStatus = "ประเมินเสร็จ ไม่มีค่าใช้จ่าย";
 export const partsStage = 2;
+/** Reference kind on the approval recorded when the customer turns down an extra cost and keeps the earlier quotation.
+ * Such an approval does not allow another part request. */
+export const keptQuoteKind = "ใช้ใบเสนอราคาเดิม";
+/** Who closed the open part requests of a job the customer cancelled. */
+export const cancelledByCustomer = "ลูกค้ายกเลิกการซ่อม";
 // Customer service records the delivery appointment (kept as the update's reference), then delivery confirms the hand-over.
 export const appointedStatus = "นัดส่งมอบแล้ว";
 export const deliveredStatus = "ส่งมอบแล้ว";

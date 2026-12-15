@@ -35,6 +35,17 @@ export function canReportExtraCost(actor: Operator, status: string, quotationSta
     hasAccess(actor, "updateJob") && canSet(actor, chargedStatus) && canOpenJob(actor, status);
 }
 
+/** An approved job that turns out to need more parts or cost: the technician, sales or the admin sends it back for a revised
+ * quotation. Same stages as above; the approved version is kept and the customer answers again. */
+export function canReviseApproved(actor: Operator, status: string, quotationStatus: string | null) {
+  const stage = stageOf(status);
+  return quotationLocked(quotationStatus) && (stage === workflow[2] || stage === workflow[3]) && status !== repairDoneStatus &&
+    hasAccess(actor, "updateJob") && (actor.owner || actor.roles.some(role => role === "technician" || role === "sales")) && canOpenJob(actor, status);
+}
+
+/** Once the customer approved it, a quotation only changes through a revision the customer answers again. */
+export const quotationLocked = (quotationStatus: string | null) => quotationStatus === approvedStatus;
+
 export function canRequestParts(actor: Operator, status: string, quotationStatus: string | null) {
   // Parts are requested once the customer approved the quotation, or the job was assessed as free of charge.
   return [approvedStatus, noChargeStatus].includes(quotationStatus ?? status) && status !== "ปิดงานแล้ว" &&

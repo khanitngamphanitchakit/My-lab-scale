@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { currentOperator, isAdmin } from "../session";
 import { contactChannelProblem, depositMethods, maxPhotoBytes, maxPhotos, stageOf, workflow } from "./model";
 import { changeIntake, contactChannelsReady, contactViaReady, depositsReady, jobQuotation, readJob, saveRepair, saveCustomerReview, saveQuotation } from "./store";
-import { calculateQuote, emptyQuoteText, parseQuotation, quotationProblem } from "./quotation";
+import { calculateQuote, emptyQuoteText, parseQuotation, quotationProblem, quoteLabel } from "./quotation";
 import { canDecideQuotation, canOpenJob, canRegenerateTracking } from "./permissions";
 import { addRequestedPart, requestParts, type PartRequestLine } from "./parts-store";
 import { cleanPhoto } from "./photo-server";
@@ -50,7 +50,9 @@ export async function previewQueueDecision(job: number, latest: number) {
     return {error:"สถานะหรือสิทธิ์เปลี่ยนแล้ว กรุณาโหลดรายการใหม่"};
   }
   const {quote,version} = jobQuotation(detail);
-  return {number:quote.number, total:calculateQuote(quote)?.total ?? null, version, empty:!quote.lines.length};
+  const earlier = detail.quoteRevisions.find(item => item.resume)?.quote;
+  return {number:quoteLabel(quote), total:calculateQuote(quote)?.total ?? null, version, empty:!quote.lines.length,
+    earlier:earlier ? {number:quoteLabel(earlier), total:calculateQuote(earlier)?.total ?? null} : null};
 }
 
 export async function recordQuotation(job: number, raw: string) {
@@ -204,7 +206,7 @@ export async function recordRepair(form: FormData) {
       return { error: "อ่านรูปภาพไม่ได้ กรุณาเลือกรูปอีกครั้ง" };
     }
   }
-  const id = await saveRepair({ job, latest, customer, equipment, serial, status, note, key, photos, kind, reference, estimateSatang, quotation, decisionVersion, contact, findings, deposit, contactChannel },actor,field("handoff") === "on",field("correction") === "1");
+  const id = await saveRepair({ job, latest, customer, equipment, serial, status, note, key, photos, kind, reference, estimateSatang, quotation, decisionVersion, contact, findings, deposit, contactChannel, keepEarlier:field("keepEarlier") === "1" },actor,field("handoff") === "on",field("correction") === "1");
   if (id === "forbidden") return {error:"บัญชีนี้ไม่มีสิทธิ์บันทึกสถานะหรือส่งต่อใบงานในขั้นตอนนี้"};
   if (id === "emptyQuote") return {error:emptyQuoteText};
   if (!id) return { error: "ใบงานนี้มีการอัปเดตจากอีกหน้าต่าง กรุณาโหลดข้อมูลล่าสุดก่อนบันทึก" };

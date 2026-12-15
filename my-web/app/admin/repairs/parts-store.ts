@@ -3,8 +3,13 @@ import { refreshOperator } from "../accounts/staff";
 import type { AppTransaction } from "../../../lib/postgres.mjs";
 import { canOpenJob, canRequestParts, hasAccess, operatorName, waitingStatus, type Operator } from "./permissions";
 import { jobSummaryQuery, repairDatabase } from "./store";
-import { approvedStatus, jobNumber, noChargeStatus, partsStage, workflow } from "./model";
+import { approvedStatus, jobNumber, keptQuoteKind, noChargeStatus, partsStage, workflow } from "./model";
 import { nextPartCode } from "../stock/store";
+
+// Approvals and free assessments, each allowing one part request; keeping the earlier quotation allows none.
+const roundsSql = `SELECT COUNT(*) FROM repair_updates u WHERE u.job_id=? AND u.status IN (?,?)
+  AND NOT EXISTS (SELECT 1 FROM repair_references r WHERE r.update_id=u.id AND r.kind=?)`;
+const roundsArgs = (job: number) => [job, approvedStatus, noChargeStatus, keptQuoteKind];
 
 export async function readJobParts(actor: Operator, job: number, status: string) {
   if (!canOpenJob(actor, status) || !(actor.owner || actor.roles.some(r => r === "technician" || r === "purchasing"))) return null;
@@ -15,7 +20,7 @@ export async function readJobParts(actor: Operator, job: number, status: string)
       WHERE job_id=? ORDER BY requested_at DESC,request_key`, args:[job]},
     {sql:`SELECT l.part_code,o.number FROM purchase_order_lines l JOIN purchase_orders o ON o.id=l.po_id
       WHERE l.status='ordered' AND l.part_code IN (SELECT part_code FROM part_requests WHERE job_id=?) ORDER BY o.number`, args:[job]},
-    {sql:"SELECT COUNT(*) AS n FROM repair_updates WHERE job_id=? AND status IN (?,?)", args:[job, approvedStatus, noChargeStatus]},
+    {sql:`SELECT (${roundsSql}) AS n`, args:roundsArgs(job)},
   ], "read");
   const ordered = new Map<string, string>();
   for (const row of orders.rows) if (!ordered.has(String(row.part_code))) ordered.set(String(row.part_code), String(row.number));
@@ -58,8 +63,8 @@ export async function requestParts(actor: Operator, job: number, lines: PartRequ
     const used = await tx.execute({sql:`SELECT
         (SELECT COUNT(DISTINCT requested_at) FROM part_requests WHERE job_id=? AND status<>'rejected'
           AND request_key NOT IN (${lines.map(() => "?").join(",")})) AS sent,
-        (SELECT COUNT(*) FROM repair_updates WHERE job_id=? AND status IN (?,?)) AS rounds`,
-      args:[job, ...lines.map(line => line.key), job, approvedStatus, noChargeStatus]});
+        (${roundsSql}) AS rounds`,
+      args:[job, ...lines.map(line => line.key), ...roundsArgs(job)]});
     if (Number(used.rows[0].sent) >= Number(used.rows[0].rounds)) return "ใบงานนี้ส่งคำขอเบิกอะไหล่ไปแล้ว ส่งซ้ำไม่ได้";
     const now = new Date().toISOString();
     let saved = 0;

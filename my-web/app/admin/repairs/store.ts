@@ -1,8 +1,8 @@
 import "server-only";
 import { postgresUrl, database, usesPostgres } from "../../../lib/admin-db.mjs";
-import { allowedChange, canRecordEstimate, canReportExtraCost, correctionTargets, handoffAfter, waitingStatus, type Operator } from "./permissions";
-import { approvedStatus, type ContactChannel, cancelledStatus, chargedStatus, jobNumber, noChargeStatus, partsStage, returnStage, stageOf, workflow } from "./model";
-import { calculateQuote, emptyLine, newQuotation, type Quotation, type QuoteVersion } from "./quotation";
+import { allowedChange, canRecordEstimate, canReportExtraCost, canReviseApproved, correctionTargets, quotationLocked, handoffAfter, waitingStatus, type Operator } from "./permissions";
+import { approvedStatus, type ContactChannel, cancelledByCustomer, cancelledStatus, chargedStatus, jobNumber, keptQuoteKind, noChargeStatus, partsStage, returnStage, stageOf, workflow } from "./model";
+import { calculateQuote, emptyLine, newQuotation, quoteLabel, type Quotation, type QuoteRevision, type QuoteVersion } from "./quotation";
 import { canDecideQuotation, canEditQuotation, canOpenJob, hasAccess, operatorName } from "./permissions";
 import { refreshOperator } from "../accounts/staff";
 import type { AppDatabase, AppTransaction } from "../../../lib/postgres.mjs";
@@ -103,6 +103,11 @@ export async function repairDatabase() {
       amount_satang INTEGER NOT NULL CHECK (amount_satang >= 0))`,
     `CREATE TABLE IF NOT EXISTS repair_quotations (job_id INTEGER PRIMARY KEY REFERENCES repair_jobs(id),
       version INTEGER NOT NULL, contents TEXT NOT NULL)`,
+    // Earlier quotation versions (supabase/migrations/20261219090000_repair_quotation_revisions.sql).
+    `CREATE TABLE IF NOT EXISTS repair_quotation_revisions (
+      job_id INTEGER NOT NULL REFERENCES repair_jobs(id), revision INTEGER NOT NULL CHECK (revision >= 0),
+      state TEXT NOT NULL CHECK (state IN ('approved','declined')), contents TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '',
+      resume_status TEXT, saved_by TEXT NOT NULL, saved_at TEXT NOT NULL, PRIMARY KEY (job_id, revision))`,
     `CREATE TABLE IF NOT EXISTS repair_actors (
       update_id INTEGER PRIMARY KEY REFERENCES repair_updates(id), username TEXT NOT NULL, roles TEXT NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS repair_overrides (update_id INTEGER PRIMARY KEY REFERENCES repair_updates(id))`,
@@ -257,13 +262,14 @@ export async function readJob(id: number) {
   const findings = await readFindings(db, id);
   const deposit = await readDeposit(db, id);
   const contactChannel = await readContactChannel(db, id);
+  const quoteRevisions = await readQuoteRevisions(db, id);
   const revisions = customerUpdates.rows.map(row => ({
     ...row, photoIds: pictures.rows.filter(picture => picture.revision === row.id).map(picture => Number(picture.photo_id))
   })) as unknown as CustomerUpdate[];
   const saved = quotations.rows[0];
   const quotation: QuoteVersion | null = saved ? {version:Number(saved.version), quote:JSON.parse(String(saved.contents))} : null;
   return { quotation, job: {...jobs.rows[0]} as unknown as RepairJob, entries: entries.rows as unknown as Entry[],
-    photos: photos.rows as unknown as Photo[], revisions, findings, deposit, contactChannel };
+    photos: photos.rows as unknown as Photo[], revisions, findings, deposit, contactChannel, quoteRevisions };
 }
 
 export type Deposit = { amount_satang: number; method: string };
@@ -279,6 +285,23 @@ async function readDeposit(db: AppDatabase, job: number): Promise<Deposit | null
     depositsWarned = true;
     return null;
   }
+}
+
+let revisionsFound = false;
+/** Whether earlier quotation versions can be kept: false until the repair_quotation_revisions migration is applied. */
+export async function quoteRevisionsReady() {
+  if (revisionsFound) return true;
+  try { await (await repairDatabase()).execute("SELECT 1 FROM repair_quotation_revisions WHERE 1=0"); return revisionsFound = true; }
+  catch { return false; }
+}
+
+async function readQuoteRevisions(db: AppDatabase, job: number): Promise<QuoteRevision[]> {
+  if (!await quoteRevisionsReady()) return [];
+  const {rows} = await db.execute({sql:`SELECT revision,state,contents,reason,resume_status,saved_by,saved_at FROM repair_quotation_revisions
+    WHERE job_id=? ORDER BY revision DESC`, args:[job]});
+  return rows.map(row => ({revision:Number(row.revision), state:row.state === "declined" ? "declined" : "approved", reason:String(row.reason),
+    resume:row.resume_status == null ? null : String(row.resume_status), savedBy:String(row.saved_by), savedAt:String(row.saved_at),
+    quote:JSON.parse(String(row.contents)) as Quotation}));
 }
 
 let channelsWarned = false;
@@ -341,13 +364,17 @@ type ReviewInput = Pick<CustomerUpdate, "state" | "status" | "message" | "next_s
 
 export function jobQuotation({job, entries, quotation}: NonNullable<Awaited<ReturnType<typeof readJob>>>): QuoteVersion {
   if (quotation) return quotation;
-  const date = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok"}).format(new Date());
-  const quote = newQuotation(job.customer,"QT-"+jobNumber(job.id),date);
   const estimate = entries.find(entry => entry.amount_satang !== null);
-  if (estimate?.amount_satang != null) {
-    quote.lines.push({...emptyLine(), description:estimate.note, price:(estimate.amount_satang / 100).toFixed(2), vatEnabled:true});
-  }
-  return {version:0, quote};
+  return {version:0, quote:unsavedQuotation(job.id, job.customer, estimate && {note:estimate.note, satang:Number(estimate.amount_satang)})};
+}
+
+const today = () => new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok"}).format(new Date());
+
+/** The quotation of a job that never saved one: its estimate, if any, as the one line. */
+function unsavedQuotation(job: number, customer: string, estimate?: {note: string; satang: number}) {
+  const quote = newQuotation(customer,"QT-"+jobNumber(job),today());
+  if (estimate) quote.lines.push({...emptyLine(), description:estimate.note, price:(estimate.satang / 100).toFixed(2), vatEnabled:true});
+  return quote;
 }
 
 export async function saveCustomerReview(job: number, source: number, version: number, input: ReviewInput) {
@@ -392,10 +419,14 @@ export async function readPhoto(id: number, actor: Operator) {
 type RepairInput = { job: number; latest: number; customer: string; equipment: string; serial: string;
   status: string; note: string; key: string; photos: Buffer[]; kind: string; reference: string; estimateSatang?: number | null;
   quotation?: QuoteVersion | null; decisionVersion?: number; contact?: Pick<Quotation,"recipient"|"department"|"address"|"phone"|"email">;
-  findings?: Finding[]; deposit?: Deposit | null; contactChannel?: ContactChannel | null };
+  findings?: Finding[]; deposit?: Deposit | null; contactChannel?: ContactChannel | null;
+  /** The customer turned down the extra cost: approve the earlier quotation again and go on from where the job was. */
+  keepEarlier?: boolean };
 
 async function writeQuote(tx: AppTransaction, job: number, {version, quote}: QuoteVersion, author: string) {
   if (version === 0) {
+    quote = {...quote};
+    delete quote.revision;
     const result = await tx.execute({sql:`INSERT INTO repair_quotations(contents,job_id,version)
       SELECT ?,id,1 FROM active_repair_jobs WHERE id=? ON CONFLICT(job_id) DO NOTHING`,args:[JSON.stringify({...quote, author}),job]});
     return result.rowsAffected === 1;
@@ -403,19 +434,63 @@ async function writeQuote(tx: AppTransaction, job: number, {version, quote}: Quo
   // The person who first saved the quotation stays its author.
   const saved = await tx.execute({sql:"SELECT contents FROM repair_quotations WHERE job_id=? AND version=?",args:[job,version]});
   if (!saved.rows.length) return false;
-  const previous = (JSON.parse(String(saved.rows[0].contents)) as {author?: unknown}).author;
-  const keep = typeof previous === "string" && previous.trim() ? previous : author;
+  const previous = JSON.parse(String(saved.rows[0].contents)) as Quotation;
+  const keep = typeof previous.author === "string" && previous.author.trim() ? previous.author : author;
+  // Which revision this is belongs to the server, and every revision keeps the original number.
+  quote = {...quote, revision:previous.revision, number:previous.revision ? previous.number : quote.number};
   const result = await tx.execute({sql:`UPDATE repair_quotations SET contents=?, version=version+1
       WHERE job_id=? AND version=? AND job_id IN (SELECT id FROM active_repair_jobs)`,args:[JSON.stringify({...quote, author:keep}),job,version]});
   return result.rowsAffected === 1;
 }
 
+/** Copies the approved quotation to the earlier versions and turns the current one into the next revision, with the same lines. */
+async function startRevision(tx: AppTransaction, job: number, author: string, reason: string, resume: string | null) {
+  const read = async () => (await tx.execute({sql:"SELECT version,contents FROM repair_quotations WHERE job_id=?",args:[job]})).rows[0];
+  let row = await read();
+  if (!row) {
+    const customer = String((await tx.execute({sql:"SELECT customer FROM repair_jobs WHERE id=?",args:[job]})).rows[0].customer);
+    const estimate = (await tx.execute({sql:`SELECT u.note,e.amount_satang FROM repair_estimates e JOIN repair_updates u ON u.id=e.update_id
+      WHERE u.job_id=? ORDER BY u.id DESC LIMIT 1`,args:[job]})).rows[0];
+    const quote = unsavedQuotation(job, customer, estimate && {note:String(estimate.note), satang:Number(estimate.amount_satang)});
+    if (!await writeQuote(tx,job,{version:0,quote},author)) return false;
+    row = await read();
+  }
+  const quote = JSON.parse(String(row.contents)) as Quotation;
+  await keepRevision(tx, job, quote, "approved", reason, resume, author);
+  const last = Number((await tx.execute({sql:"SELECT MAX(revision) AS n FROM repair_quotation_revisions WHERE job_id=?",args:[job]})).rows[0].n);
+  const next: Quotation = {...quote, revision:last + 1, date:today()};
+  const result = await tx.execute({sql:"UPDATE repair_quotations SET contents=?, version=version+1 WHERE job_id=? AND version=?",
+    args:[JSON.stringify(next),job,Number(row.version)]});
+  return result.rowsAffected === 1;
+}
+
+async function keepRevision(tx: AppTransaction, job: number, quote: Quotation, state: QuoteRevision["state"], reason: string, resume: string | null, author: string) {
+  await tx.execute({sql:`INSERT INTO repair_quotation_revisions(job_id,revision,state,contents,reason,resume_status,saved_by,saved_at) VALUES (?,?,?,?,?,?,?,?)
+    ON CONFLICT(job_id,revision) DO UPDATE SET state=excluded.state,contents=excluded.contents,reason=excluded.reason,
+      resume_status=excluded.resume_status,saved_by=excluded.saved_by,saved_at=excluded.saved_at`,
+    args:[job, quote.revision ?? 0, state, JSON.stringify(quote), reason, resume, author, new Date().toISOString()]});
+}
+
+/** Puts the approved quotation back after the customer turned the revision down. Returns where the job goes on, or null when there is none. */
+async function restoreEarlier(tx: AppTransaction, job: number, author: string) {
+  const earlier = (await tx.execute({sql:`SELECT contents,reason,resume_status,saved_at FROM repair_quotation_revisions
+    WHERE job_id=? AND resume_status IS NOT NULL`,args:[job]})).rows[0];
+  const current = (await tx.execute({sql:"SELECT contents FROM repair_quotations WHERE job_id=?",args:[job]})).rows[0];
+  if (!earlier || !current) return null;
+  await keepRevision(tx, job, JSON.parse(String(current.contents)) as Quotation, "declined", String(earlier.reason), null, author);
+  await tx.execute({sql:"UPDATE repair_quotations SET contents=?, version=version+1 WHERE job_id=?",args:[String(earlier.contents),job]});
+  return {status:String(earlier.resume_status), since:String(earlier.saved_at), label:quoteLabel(JSON.parse(String(earlier.contents)) as Quotation)};
+}
+
+const lockedQuoteText = "ลูกค้าอนุมัติใบเสนอราคานี้แล้ว แก้ไขโดยตรงไม่ได้ ให้กด “พบอะไหล่/ค่าใช้จ่ายเพิ่ม” ในใบงานเพื่อออกฉบับแก้ไขให้ลูกค้ายืนยันใหม่";
+
 export async function saveQuotation(actor: Operator, job: number, data: QuoteVersion) {
   const tx = await (await repairDatabase()).transaction("write");
   try {
     const active = await refreshOperator(tx,actor);
-    const current = await tx.execute({sql:"SELECT status FROM repair_updates WHERE job_id=? ORDER BY id DESC LIMIT 1",args:[job]});
-    if (!active || !canEditQuotation(active) || !canOpenJob(active,String(current.rows[0]?.status))) return "บัญชีนี้ไม่มีสิทธิ์แก้ไขใบเสนอราคา";
+    const current = (await tx.execute(jobSummaryQuery(job))).rows[0];
+    if (!active || !canEditQuotation(active) || !canOpenJob(active,String(current?.status))) return "บัญชีนี้ไม่มีสิทธิ์แก้ไขใบเสนอราคา";
+    if (quotationLocked(current?.quotationStatus == null ? null : String(current.quotationStatus))) return lockedQuoteText;
     if (!await writeQuote(tx,job,data,operatorName(active))) return "ใบเสนอราคามีการเปลี่ยนแปลง กรุณาโหลดข้อมูลล่าสุด";
     await tx.commit();
     return null;
@@ -461,6 +536,7 @@ export async function changeIntake(actor: Operator, job: number, latest: number,
 
 export async function saveRepair(input: RepairInput, actor: Operator, handoff: boolean, correction: boolean) {
   const db = await repairDatabase();
+  const keepsRevisions = await quoteRevisionsReady();
   const tx = await db.transaction("write");
   try {
     const active = await refreshOperator(tx,actor);
@@ -478,6 +554,10 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
       current = String(result.rows[0].status);
     }
     if (current && !canOpenJob(actor,current)) return "forbidden";
+    const summary = current ? (await tx.execute(jobSummaryQuery(jobId))).rows[0] : undefined;
+    const quotationStatus = typeof summary?.quotationStatus === "string" ? summary.quotationStatus : null;
+    if (input.keepEarlier && (!keepsRevisions || !current || correction || input.quotation || input.status !== approvedStatus ||
+        !canDecideQuotation(actor,current))) return "forbidden";
     if (input.decisionVersion !== undefined) {
       if (!current || !canDecideQuotation(actor,current) || ![approvedStatus,cancelledStatus].includes(input.status)) return "forbidden";
       const saved = await tx.execute({sql:"SELECT version FROM repair_quotations WHERE job_id=?",args:[jobId]});
@@ -491,14 +571,16 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     const noCharge = !correction && input.status === noChargeStatus;
     const nextStage = cancelled ? returnStage : approved || noCharge ? partsStage : handoffAfter.indexOf(input.status) + 1;
     if (input.estimateSatang != null && (correction || !current || !canRecordEstimate(actor,current,input.status))) return "forbidden";
+    let revising = false;
     if (correction) {
       if (!hasAccess(actor,"rollback") || !current || handoff || !input.note.trim() ||
           !correctionTargets(current).includes(input.status)) return "forbidden";
     } else if (current && input.status === chargedStatus && stageOf(current) !== workflow[1]) {
-      // "พบค่าใช้จ่ายเพิ่ม": a free job sent back to quotation from the parts or repair stage.
-      const summary = (await tx.execute(jobSummaryQuery(jobId))).rows[0];
-      const quotationStatus = typeof summary?.quotationStatus === "string" ? summary.quotationStatus : null;
-      if (handoff || !canReportExtraCost(actor, current, quotationStatus)) return "forbidden";
+      // "พบค่าใช้จ่ายเพิ่ม": a free job sent back to quotation from the parts or repair stage,
+      // or an approved one whose quotation must be revised.
+      revising = canReviseApproved(actor, current, quotationStatus);
+      if (handoff || (!revising && !canReportExtraCost(actor, current, quotationStatus))) return "forbidden";
+      if (revising && (!keepsRevisions || input.quotation || !input.note.trim())) return "forbidden";
     } else if (!allowedChange(actor,current,input.status) || (handoff && !nextStage)) return "forbidden";
     // Parts to replace belong only to the technician's analysis.
     if (input.findings?.length && (correction || !current || input.status !== analysisStatus)) return "forbidden";
@@ -513,9 +595,19 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
       }
     }
     if (input.quotation) {
-      if (!current || correction || !canEditQuotation(actor)) return "forbidden";
+      if (!current || correction || !canEditQuotation(actor) || quotationLocked(quotationStatus)) return "forbidden";
       if (!await writeQuote(tx,jobId,input.quotation,operatorName(actor))) return null;
     }
+    const author = operatorName(actor);
+    const reopened = correction && quotationLocked(quotationStatus) && [waitingStatus(0), waitingStatus(1)].includes(input.status);
+    const earlier = input.keepEarlier ? await restoreEarlier(tx,jobId,author) : null;
+    if (input.keepEarlier && !earlier) return "forbidden";
+    // Any other answer, or a manager's correction, settles the revision the customer was deciding on.
+    if (keepsRevisions && (approved || cancelled || correction)) {
+      await tx.execute({sql:"UPDATE repair_quotation_revisions SET resume_status=NULL WHERE job_id=? AND resume_status IS NOT NULL",args:[jobId]});
+    }
+    // Going back before the approval opens the quotation for editing, so the approved version is kept first.
+    if ((revising || (reopened && keepsRevisions)) && !await startRevision(tx,jobId,author,input.note.trim(),revising ? current : null)) return null;
     // The customer can only confirm a quotation that lists something; otherwise the bill would have no items.
     // Older jobs without a quotation were priced by an estimate, which jobQuotation turns into its one line.
     if (approved) {
@@ -541,7 +633,7 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
         : {sql:"INSERT INTO repair_contact_channels(job_id,channel,detail) VALUES (?,?,?)", args:[jobId, channel, detail]});
     }
     let estimateSatang = input.estimateSatang;
-    if (estimateSatang == null && !noCharge && current && !correction && canRecordEstimate(actor,current,input.status)) {
+    if (estimateSatang == null && !noCharge && !revising && current && !correction && canRecordEstimate(actor,current,input.status)) {
       let quote = input.quotation?.quote;
       if (!quote) {
         const result = await tx.execute({sql:"SELECT contents FROM repair_quotations WHERE job_id=?", args:[jobId]});
@@ -557,9 +649,9 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     const auditSql = "INSERT INTO repair_actors(update_id,username,roles) VALUES (?,?,?)";
     const roles = JSON.stringify(actor.owner ? ["admin"] : actor.roles);
     await tx.execute({sql:auditSql,args:[entryId,actor.username,roles]});
-    if (input.reference) {
+    if (earlier || input.reference) {
       await tx.execute({sql: "INSERT INTO repair_references(update_id,kind,reference) VALUES (?,?,?)",
-        args: [entryId, input.kind, input.reference]});
+        args: [entryId, earlier ? keptQuoteKind : input.kind, earlier ? earlier.label.slice(0,200) : input.reference]});
     }
     for (const image of input.photos) {
       await tx.execute({sql: "INSERT INTO repair_photos(update_id,image) VALUES (?,?)", args: [entryId,image]});
@@ -571,13 +663,22 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
       }
     }
     if (sendNext || cancelled || noCharge || nextStage === 1) {
-      const handoffNote = nextStage === 1 ? "ส่งงานให้ช่างเทคนิคตรวจอาการ"
+      const handoffNote = earlier ? "ลูกค้าไม่รับส่วนที่เพิ่ม ทำงานต่อจากขั้นเดิมตามใบเสนอราคา " + earlier.label
+        : nextStage === 1 ? "ส่งงานให้ช่างเทคนิคตรวจอาการ"
         : cancelled ? "ลูกค้ายกเลิกการซ่อม ส่งให้ " + workflow[nextStage].role + " ส่งคืนเครื่อง แล้วจึงออกบิลค่าตรวจเช็ค"
         : noCharge ? "ไม่มีค่าใช้จ่าย ไม่ต้องออกใบเสนอราคา ส่งให้ " + workflow[nextStage].role
         : "ส่งงานให้ " + workflow[nextStage].role;
       const next = await tx.execute({sql:"INSERT INTO repair_updates(job_id,request_key,status,note) VALUES (?,?,?,?) RETURNING id",
-        args:[jobId,input.key + ":next",waitingStatus(nextStage),handoffNote]});
+        args:[jobId,input.key + ":next",earlier?.status ?? waitingStatus(nextStage),handoffNote]});
       await tx.execute({sql:auditSql,args:[Number(next.rows[0].id),actor.username,roles]});
+    }
+    // Parts still waiting to be issued are not needed any more; purchasing must not go on with them.
+    if (cancelled) await tx.execute({sql:`UPDATE part_requests SET status='rejected', handled_by=?, handled_at=?
+      WHERE job_id=? AND COALESCE(status,'pending')='pending'`, args:[cancelledByCustomer, new Date().toISOString(), jobId]});
+    // Purchasing may have issued the last part while the customer was deciding: then the job is the technician's again.
+    if (earlier) {
+      const issued = await tx.execute({sql:"SELECT 1 FROM part_requests WHERE job_id=? AND status='issued' AND handled_at>=? LIMIT 1", args:[jobId, earlier.since]});
+      if (issued.rows.length) await (await import("./parts-store")).returnJobWhenPartsIssued(tx,actor,jobId);
     }
     await tx.commit();
     return jobId;

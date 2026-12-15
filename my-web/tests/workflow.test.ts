@@ -244,11 +244,11 @@ describe("free of charge", () => {
     expect((await advance(sales, job, approvedStatus)).status).toBe(waitingStatus(2));
   });
 
-  it("refuses the extra-cost step on a job that is already charged", async () => {
-    const job = await approvedJob();
-    await issueParts(job);
-    await advance(people.tech, job, "กำลังซ่อม");
-    await refused(people.sales, job, chargedStatus);
+  it("lets sales, not the technician, send a free job back", async () => {
+    const job = await intake(people.cs);
+    await advance(people.tech, job, analysisStatus);
+    await advance(people.tech, job, noChargeStatus);
+    await refused(people.tech, job, chargedStatus);
   });
 });
 

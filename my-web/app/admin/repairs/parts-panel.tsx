@@ -5,6 +5,7 @@ import { ActionLabel } from "../action-label";
 import { useState, type FormEvent } from "react";
 import { submitPartRequest } from "./actions";
 import type { readJobParts } from "./parts-store";
+import { cancelledByCustomer } from "./model";
 import { PartPicker } from "../stock/pickers";
 import type { Finding } from "./findings";
 import { NewPartForm, type AddedPart } from "./new-part";
@@ -19,13 +20,15 @@ const blankLine = (): Line => ({id: nextId++, code: "", quantity: "1", key: ""})
 
 /** One request line per technician finding not yet requested: stock parts come chosen; typed ones
  * start as a search for the technician to pick the matching stock part. The same part is merged
- * into one line, since a request may not name a part twice. */
+ * into one line, since a request may not name a part twice. A second request is for newly found parts,
+ * so the typed findings, which the first one already dealt with, are not repeated. */
 function suggestedLines(findings: Finding[], data: JobParts): Line[] {
   const requested = new Set(data.requests.filter(r => r.status !== "rejected").map(r => r.part_code));
   const lines: Line[] = [];
   for (const f of findings) {
     const inStock = f.part_code && data.stock.some(item => item.code === f.part_code);
     if (inStock && requested.has(f.part_code!)) continue;
+    if (!inStock && requested.size) continue;
     const same = inStock ? lines.find(line => line.code === f.part_code) : undefined;
     if (same) same.quantity = String(Number(same.quantity) + f.quantity);
     else lines.push({...blankLine(), code: inStock ? f.part_code! : "", search: inStock ? undefined : f.description, quantity: String(f.quantity)});
@@ -125,7 +128,7 @@ export function PartsPanel({ job, data, canRequest: allowed, findings = [] }: { 
     {message && <p role="status">{message}</p>}
     {data.requests.length > 0 && <><h3>คำขอของใบงานนี้</h3>
       <ul>{data.requests.map(r => <li key={r.request_key}><strong>{r.part_code} · {r.part_name}</strong> — {r.quantity} ชิ้น · {r.requested_by} · {timestamp.format(new Date(r.requested_at))}
-        {" · "}<strong>{r.status === "issued" ? `ตัดสต็อกแล้ว${r.handled_by ? " โดย " + r.handled_by : ""}` : r.status === "rejected" ? "ฝ่ายจัดซื้อปฏิเสธ" : r.ordered_po ? `สั่งซื้อแล้ว (${r.ordered_po}) รอของเข้า` : "รอฝ่ายจัดซื้อตัดสต็อก"}</strong></li>)}</ul>
+        {" · "}<strong>{r.status === "issued" ? `ตัดสต็อกแล้ว${r.handled_by ? " โดย " + r.handled_by : ""}` : r.status === "rejected" ? (r.handled_by === cancelledByCustomer ? "ปิดคำขอแล้ว ลูกค้ายกเลิกการซ่อม" : "ฝ่ายจัดซื้อปฏิเสธ") : r.ordered_po ? `สั่งซื้อแล้ว (${r.ordered_po}) รอของเข้า` : "รอฝ่ายจัดซื้อตัดสต็อก"}</strong></li>)}</ul>
     </>}
   </section>;
 }
