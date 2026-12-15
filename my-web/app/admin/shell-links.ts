@@ -1,5 +1,5 @@
 import {
-  canManageIntake, canOpenBillQueue, canRequestParts, inMyQueue, canOpenDeliverQueue, canOpenNotifyQueue, canSet, canViewOverview, canViewReceiving,
+  canOpenBillQueue, canRequestParts, inMyQueue, canOpenDeliverQueue, canOpenNotifyQueue, canSet, canViewOverview, canViewReceiving,
   hasAccess, hasOrderButton, matchesQueue, menuLabels, worksFromRequests, type AccessKey, type Operator, type QueueFilter,
 } from "./repairs/permissions";
 import type { RepairJob } from "./repairs/store";
