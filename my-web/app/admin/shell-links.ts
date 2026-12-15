@@ -57,7 +57,7 @@ export function shellMenu(actor: Operator, jobs: Pick<RepairJob, "status" | "quo
   const view = (key: ShellKey, href: string, label: string, show: boolean): Candidate => ({ show, key, href, label });
   const groups: [string, Candidate[]][] = [
     ["งานซ่อม", [
-      queue("all", canManageIntake(actor) ? "จัดการใบงานทั้งหมด" : menuLabels.all, hasAccess(actor, "all"), true),
+      queue("all", menuLabels.all, hasAccess(actor, "all"), true),
       queue("closed", menuLabels.closed, hasAccess(actor, "closed"), true),
     ]],
     ["อะไหล่", [
