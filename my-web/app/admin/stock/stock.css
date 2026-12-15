@@ -66,7 +66,16 @@
 .stock-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; padding: .55rem 0; border-top: 1px solid var(--rule); }
 .stock-list li > a:first-child { flex: 1 1 12rem; color: var(--navy); }
 .stock-list small { color: var(--muted); }
-.stock-page .queue-table table { min-width: 44rem; }
+@media (min-width: 1061px) { .stock-page .queue-table table { min-width: 44rem; } }
+/* Narrow screens: the photo sits beside the part's details in its card. */
+@media (max-width: 1060px) {
+  .stock-page .queue-table .num { text-align: left; }
+  .stock-page .queue-table.stock-table tbody tr { grid-template-columns: 64px minmax(0, 1fr); }
+  .stock-page .queue-table.stock-table tbody td { grid-column: 2; }
+  .stock-page .queue-table.stock-table tbody .stock-photo-cell { grid-column: 1; grid-row: 1 / span 3; width: auto; }
+  .stock-page .queue-table td:not(.stock-photo-cell) > a { min-height: 0; padding-block: .2rem; }
+  .request-decision { min-width: 0; }
+}
 .stock-page .queue-table .nowrap { white-space: nowrap; overflow-wrap: normal; }
 
 /* Part photos in the stock list. */

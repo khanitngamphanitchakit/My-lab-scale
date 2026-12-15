@@ -49,9 +49,9 @@ export async function PartRequests({ actor }: { actor: Operator }) {
           <td className="nowrap"><Link href={`/admin?job=${r.job_id}`}><strong>{jobNumber(r.job_id)}</strong><small>{r.customer}</small></Link></td>
           <td><div className="part-cell">{photos.has(r.part_code) && <PartPhoto code={r.part_code} />}
             <Link href={`/admin?view=stock&part=${encodeURIComponent(r.part_code)}`}><strong>{r.part_name}</strong><small>{r.part_code}</small></Link></div></td>
-          <td className="num">{r.quantity}</td>
-          <td className="num">{r.on_hand ?? "—"}</td>
-          <td>{r.requested_by}<small>{stamp.format(new Date(r.requested_at))}</small></td>
+          <td className="num" data-label="จำนวน">{r.quantity}</td>
+          <td className="num" data-label="คงเหลือ">{r.on_hand ?? "—"}</td>
+          <td data-label="ผู้ขอ">{r.requested_by}<small>{stamp.format(new Date(r.requested_at))}</small></td>
           <td>
             <span className={`stock-pill ${r.status === "pending" ? "low" : r.status === "issued" ? "ok" : "out"}`}>{requestLabels[r.status]}</span>
             {r.handled_by && <small>{r.handled_by} · {r.handled_at && stamp.format(new Date(r.handled_at))}</small>}
@@ -102,9 +102,9 @@ async function StockContent({ actor, tab, code, orderFor, po, add }: ViewProps) 
             : <><strong>{o.part_name}</strong><small>อะไหล่ใหม่ · {[o.brand, o.model].filter(Boolean).join(" · ")}</small></>}
             {o.job_id && <small>สำหรับ Job <Link href={`/admin?job=${o.job_id}`}>{jobNumber(o.job_id)}</Link></small>}
             {o.note && <small>{o.note}</small>}</td>
-          <td className="num">{o.quantity}</td>
-          <td>{o.supplier || "—"}<small>{o.po_number}</small></td>
-          <td>{o.ordered_by}<small>{stamp.format(new Date(o.ordered_at))}</small></td>
+          <td className="num" data-label="จำนวน">{o.quantity}</td>
+          <td data-label="ผู้ขาย / PO">{o.supplier || "—"}<small>{o.po_number}</small></td>
+          <td data-label="ผู้สั่ง">{o.ordered_by}<small>{stamp.format(new Date(o.ordered_at))}</small></td>
           <td><span className={`stock-pill ${o.status === "ordered" ? "low" : o.status === "received" ? "ok" : "out"}`}>{orderLabels[o.status]}</span>
             {o.closed_by && <small>{o.closed_by} · {o.closed_at && stamp.format(new Date(o.closed_at))}</small>}
             {o.status === "ordered" && (manage || o.ordered_by === mine) &&
@@ -169,13 +169,13 @@ async function PartDetail({ actor, code, nav }: { actor: Operator; code: string;
       <div className="queue-table"><table>
         <thead><tr><th>วันที่</th><th>รายการ</th><th className="num">จำนวน</th><th>S/N</th><th>ผู้รับ/ผู้จ่าย</th><th>บริษัท / ลูกค้า</th><th>อ้างอิง</th></tr></thead>
         <tbody>{movements.map(m => <tr key={m.id}>
-          <td className="nowrap">{showDay(m.moved_on)}</td>
-          <td><span className={`stock-kind ${m.kind}`}>{kindLabels[m.kind]}</span></td>
-          <td className="num">{m.quantity > 0 ? "+" : ""}{m.quantity}</td>
-          <td className="nowrap">{m.serial || "—"}</td>
-          <td>{m.handled_by || "—"}{m.sales && <small>ฝ่ายขาย {m.sales}</small>}</td>
-          <td>{m.party || "—"}</td>
-          <td>{m.po_number && <small>PO {m.po_number}</small>}
+          <td className="nowrap" data-label="วันที่">{showDay(m.moved_on)}</td>
+          <td data-label="รายการ"><span className={`stock-kind ${m.kind}`}>{kindLabels[m.kind]}</span></td>
+          <td className="num" data-label="จำนวน">{m.quantity > 0 ? "+" : ""}{m.quantity}</td>
+          <td className="nowrap" data-label="S/N">{m.serial || "—"}</td>
+          <td data-label="ผู้รับ/ผู้จ่าย">{m.handled_by || "—"}{m.sales && <small>ฝ่ายขาย {m.sales}</small>}</td>
+          <td data-label="บริษัท / ลูกค้า">{m.party || "—"}</td>
+          <td data-label="อ้างอิง">{m.po_number && <small>PO {m.po_number}</small>}
             {m.job_id && <small>Job <Link href={`/admin?job=${m.job_id}`}>{jobNumber(m.job_id)}</Link></small>}
             {m.order_id && <small>ใบสั่งซื้อ #{m.order_id}</small>}
             {m.note && <small>{m.note}</small>}

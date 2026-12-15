@@ -69,10 +69,10 @@ export async function PurchaseView({ actor, po, preset, nav, legacy }: { actor: 
       <thead><tr><th>เลขที่</th><th>ผู้ขาย</th><th>วันที่</th><th className="num">ยอดสุทธิ</th><th>สถานะ</th></tr></thead>
       <tbody>{orders.map(o => <tr key={o.id}>
         <td><Link href={`/admin?view=stock&tab=orders&po=${o.id}`}><strong>{o.number}</strong></Link></td>
-        <td>{o.supplier}<small>{o.ordered_by}</small></td>
-        <td className="nowrap">{thaiDate(o.issued_on)}</td>
-        <td className="num">{o.total == null ? "—" : money(o.total)}</td>
-        <td><span className={`stock-pill ${o.open ? "low" : "ok"}`}>{o.open ? `รอรับ ${o.open}/${o.lineCount}` : "ปิดแล้ว"}</span></td>
+        <td data-label="ผู้ขาย">{o.supplier}<small>{o.ordered_by}</small></td>
+        <td className="nowrap" data-label="วันที่">{thaiDate(o.issued_on)}</td>
+        <td className="num" data-label="ยอดสุทธิ">{o.total == null ? "—" : money(o.total)}</td>
+        <td data-label="สถานะ"><span className={`stock-pill ${o.open ? "low" : "ok"}`}>{o.open ? `รอรับ ${o.open}/${o.lineCount}` : "ปิดแล้ว"}</span></td>
       </tr>)}</tbody>
     </table>{!orders.length && <p className="queue-empty">ยังไม่มีใบสั่งซื้อ</p>}</div></section>
     {legacy}
@@ -95,9 +95,9 @@ export function PoReceiveTable({ order, manage }: { order: PurchaseOrder; manage
   return <section className="surface"><h2>รับของทีละรายการ</h2><div className="queue-table po-line-table"><table>
     <thead><tr><th>#</th><th>อะไหล่</th><th className="num">จำนวน</th><th>สถานะ</th></tr></thead>
     <tbody>{order.lines.map(line => <tr key={line.position}>
-      <td>{line.position + 1}</td>
+      <td data-label="ลำดับ">{line.position + 1}</td>
       <td><Link href={`/admin?view=stock&part=${encodeURIComponent(line.part_code)}`}><strong>{line.description}</strong><small>{line.part_code}</small></Link></td>
-      <td className="num">{line.quantity} {line.unit}</td>
+      <td className="num" data-label="จำนวน">{line.quantity} {line.unit}</td>
       <td><span className={`stock-pill ${lineTone[line.status]}`}>{lineLabels[line.status]}</span>
         {line.closed_by && <small>{line.closed_by} · {line.closed_at && stamp.format(new Date(line.closed_at))}</small>}
         {line.status === "ordered" && manage && <PoLineDecision po={order.id} position={line.position} quantity={line.quantity} unit={line.unit} today={today()} />}
@@ -112,10 +112,10 @@ export function OpenPoLines({ lines, manage }: { lines: OpenPoLine[]; manage: bo
     <thead><tr><th>ใบสั่งซื้อ</th><th>ผู้ขาย</th><th>อะไหล่</th><th className="num">จำนวน</th><th>วันที่สั่ง</th>{manage && <th>รับเข้าสต็อก</th>}</tr></thead>
     <tbody>{lines.map(line => <tr key={`${line.po_id}-${line.position}`}>
       <td className="nowrap"><Link className="repair-link" href={`/admin?view=receiving&po=${line.po_id}`}>{line.number}</Link></td>
-      <td>{line.supplier || "—"}</td>
+      <td data-label="ผู้ขาย">{line.supplier || "—"}</td>
       <td><Link href={`/admin?view=stock&part=${encodeURIComponent(line.part_code)}`}><strong>{line.description}</strong><small>{line.part_code}</small></Link></td>
-      <td className="num">{line.quantity} {line.unit}</td>
-      <td>{thaiDate(line.issued_on)}</td>
+      <td className="num" data-label="จำนวน">{line.quantity} {line.unit}</td>
+      <td data-label="วันที่สั่ง">{thaiDate(line.issued_on)}</td>
       {manage && <td><PoLineDecision po={line.po_id} position={line.position} quantity={line.quantity} unit={line.unit} today={today()} /></td>}
     </tr>)}</tbody>
   </table></div>;

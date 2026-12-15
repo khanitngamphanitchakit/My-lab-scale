@@ -36,4 +36,5 @@
   .scale-title { font-size: .68rem; }
   .scale-summary li { grid-template-columns: minmax(0, 1fr) auto; }
   .scale-summary-bar { grid-column: 1 / -1; grid-row: 2; }
+  .scale-summary-count { text-align: right; }
 }

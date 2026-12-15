@@ -398,6 +398,18 @@ div.handover-form { display: grid; gap: .8rem; }
 .queue-table .q-time.late { color: var(--late); font-weight: 700; }
 .queue-table .q-time.near { color: var(--warning); font-weight: 700; }
 .queue-table tr.my-turn > td:first-child { box-shadow: inset 3px 0 0 var(--amber); }
+@media (max-width: 1060px) {
+  /* Cards: the amber edge runs down the whole card instead of through the job number. */
+  .queue-table tr.my-turn { box-shadow: inset 3px 0 0 var(--amber); }
+  .queue-table tr.my-turn > td:first-child { box-shadow: none; }
+  /* Other lists (parts, orders, receiving, overview): one line per column, with the column's name in front. */
+  .queue-table tbody tr:not(:has(> .q-job)) { padding-inline: .25rem; }
+  .queue-table tbody tr:not(:has(> .q-job)) > td { grid-column: 1 / -1; }
+  .queue-table tbody td[data-label] { position: relative; padding-left: 7.5rem; }
+  .queue-table tbody td[data-label]::before { content: attr(data-label); position: absolute; left: 0; color: var(--muted); font-size: .88rem; }
+}
+/* Section titles keep a gap from the table, chart or form right under them. */
+.repair-work .surface > h2:has(+ :is(.queue-table, .scale-summary, .iv-billing)) { margin-bottom: .8rem; }
 
 /* The stage filter is one wrapping row of chips above the table, at every width. */
 .workflow-dashboard { grid-template-columns: minmax(0, 1fr); }

@@ -130,7 +130,7 @@ function EditableQuotation({job, actor, findings, decision}: {job:number; actor:
   const showNotes = showsQuoteField(quote, "notes");
   const totals = calculateQuote(quote);
   function fields(group: Fields) {
-    return <div className="quote-fields">{Object.entries(group).map(([name,label]) => {
+    return <div className="quote-fields quote-info">{Object.entries(group).map(([name,label]) => {
       const key = name as keyof Fields;
       return <label key={key}>{label}<input type={key === "date" ? "date" : "text"} value={quote[key]} maxLength={3000} readOnly={key === "author"}
         onChange={event => change({...quote,[key]:event.target.value})} /></label>;

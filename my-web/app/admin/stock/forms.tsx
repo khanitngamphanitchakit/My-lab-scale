@@ -251,10 +251,10 @@ export function StockTable({ parts, photos = [] }: { parts: Row[]; photos?: stri
           <td className="nowrap"><Link href={`/admin?view=stock&part=${encodeURIComponent(p.code)}`}>{p.code}</Link></td>
           <td><Link href={`/admin?view=stock&part=${encodeURIComponent(p.code)}`}><strong>{p.name}</strong>
             <small>{[p.brand, p.model].filter(Boolean).join(" · ") || "—"}</small></Link></td>
-          <td>{p.shelf || "—"}</td>
-          <td className="num"><span className={`stock-pill ${tone}`}>{p.on_hand} {p.unit}</span></td>
-          <td className="num">{p.min_stock || "—"}</td>
-          <td className="num">{p.ordered || "—"}</td>
+          <td data-label="ชั้นวาง">{p.shelf || "—"}</td>
+          <td className="num" data-label="คงเหลือ"><span className={`stock-pill ${tone}`}>{p.on_hand} {p.unit}</span></td>
+          <td className="num" data-label="ขั้นต่ำ">{p.min_stock || "—"}</td>
+          <td className="num" data-label="กำลังสั่ง">{p.ordered || "—"}</td>
         </tr>;
       })}</tbody>
     </table>{!rows.length && <p className="queue-empty">ไม่พบอะไหล่ตามเงื่อนไข</p>}</div>

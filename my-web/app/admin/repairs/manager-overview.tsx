@@ -22,7 +22,7 @@ export function ManagerOverview({ jobs, data, showAll }: { jobs: RepairJob[]; da
         <thead><tr><th>ใบงาน / เครื่องมือ</th><th>สถานะ</th><th>อัปเดตล่าสุด</th></tr></thead>
         <tbody>{open.slice(0, 10).map(job => <tr key={job.id}>
           <td><Link href={`/admin?job=${job.id}`}>{jobNumber(job.id)} · {job.equipment}</Link></td>
-          <td>{statusLabel(job.status)}</td><td>{date.format(new Date(job.updated))}</td>
+          <td data-label="สถานะ">{statusLabel(job.status)}</td><td data-label="อัปเดตล่าสุด">{date.format(new Date(job.updated))}</td>
         </tr>)}</tbody>
       </table></div> : <p>ไม่มีใบงานที่เปิดอยู่</p>}
     </section>

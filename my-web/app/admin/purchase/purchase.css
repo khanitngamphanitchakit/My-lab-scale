@@ -56,6 +56,9 @@
 .po-preview { min-width: 0; overflow: auto; padding: 1rem; background: var(--bench); border-radius: .5rem; }
 .po-preview .po-paper { min-width: 44rem; max-width: 210mm; margin-inline: auto; padding: 1.4em; box-shadow: 0 1px 4px #15294126; font-size: .8rem; }
 .po-layout { display: grid; gap: 1rem; align-items: start; }
+/* Beside the form the whole paper scales down to its column, so the amounts on the right are never cut off. */
+.po-layout .po-preview { container-type: inline-size; }
+.po-layout .po-preview .po-paper { width: 100%; min-width: 0; font-size: min(.8rem, calc(100cqi / 55)); }
 @media (min-width: 1200px) { .po-layout { grid-template-columns: minmax(20rem, 2fr) minmax(0, 3fr); } .po-layout .po-preview { position: sticky; top: 1rem; } }
 
 /* Form */
