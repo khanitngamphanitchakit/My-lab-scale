@@ -60,6 +60,7 @@ describe("full repair flow", () => {
     await onlyBy(buyer, job, "ตรวจสต็อก");
     await onlyBy(buyer, job, "เบิกอะไหล่แล้ว", { handoff: true });
     await onlyBy(tech, job, "กำลังซ่อม");
+    await onlyBy(tech, job, inspectingStatus);
     await onlyBy(tech, job, "ผ่าน QC", { handoff: true });
     await onlyBy(cs, job, "พร้อมส่งคืน");
     await onlyBy(cs, job, "นัดส่งมอบแล้ว", { handoff: true });
@@ -78,7 +79,7 @@ describe("full repair flow", () => {
     expect((await billAndClose(job)).status).toBe("ปิดงานแล้ว");
     expect(await history(job)).toEqual([
       "รับเครื่องแล้ว", waitingStatus(1), analysisStatus, chargedStatus, approvedStatus, waitingStatus(2),
-      "ตรวจสต็อก", "เบิกอะไหล่แล้ว", waitingStatus(3), "กำลังซ่อม", "ผ่าน QC", waitingStatus(4),
+      "ตรวจสต็อก", "เบิกอะไหล่แล้ว", waitingStatus(3), "กำลังซ่อม", inspectingStatus, "ผ่าน QC", waitingStatus(4),
       "พร้อมส่งคืน", "นัดส่งมอบแล้ว", waitingStatus(5), "ส่งมอบแล้ว", waitingStatus(6),
       "ออกใบแจ้งหนี้แล้ว", "รอชำระเงิน", "รับชำระแล้ว", waitingStatus(7), "ปิดงานแล้ว",
     ]);
@@ -193,7 +194,9 @@ describe("going back", () => {
     await advance(tech, job, "กำลังซ่อม");
     await advance(tech, job, "ทดสอบหลังซ่อม");
     await advance(tech, job, "ส่งกลับแก้ไข");
-    await advance(tech, job, "กำลังซ่อม");
+    // The repair and the check are recorded one after the other, each time.
+    await refused(tech, job, "ผ่าน QC", { handoff: true });
+    await advance(tech, job, inspectingStatus);
     expect((await advance(tech, job, "ผ่าน QC", { handoff: true })).status).toBe(waitingStatus(4));
   });
 
