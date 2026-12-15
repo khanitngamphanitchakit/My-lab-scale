@@ -50,8 +50,8 @@ function PageHead({ title, lead, back = true, children }: { title: string; lead:
   </header>;
 }
 
-export async function RepairWorkspace({ actor, jobs, filter, selected, customerReview, editIntake, requests, timings }: {
-  actor: Operator; jobs: RepairJob[]; filter: QueueFilter; selected?: string; customerReview: boolean; editIntake: boolean; requests?: RequestsMenu;
+export async function RepairWorkspace({ actor, jobs, filter, selected, customerReview, editIntake, requests, waitingRequests, timings }: {
+  actor: Operator; jobs: RepairJob[]; filter: QueueFilter; selected?: string; customerReview: boolean; editIntake: boolean; requests?: RequestsMenu; waitingRequests?: number;
   timings: Record<number, JobTiming>;
 }) {
   const canOpen = canSet(actor, "รับเครื่องแล้ว");
