@@ -51,20 +51,16 @@
 .staff-login { display: grid; grid-template-columns: 4fr 5fr; min-height: 100dvh; }
 .login-intro, .login-pane { display: grid; align-items: center; }
 .login-intro { padding: clamp(1.5rem, 4.5vw, 5rem); background: var(--side); color: white; }
-.login-intro > div { width: 100%; }
+.login-intro > div { width: 100%; text-align: center; }
 .login-intro-logo {
   display: block; width: min(100%, 18rem); height: auto;
   margin: 0 auto 1.5rem;
   filter: drop-shadow(0 0 1px #fff);
 }
-.login-intro h2 { max-width: 24rem; margin: 0 0 1rem; font-size: clamp(1.25rem, 1.9vw, 1.65rem); font-weight: 750; }
+/* Too narrow for one line: the heading breaks between its two phrases, not inside one. */
+.login-intro h2 span { display: inline-block; }
+.login-intro h2 { margin: 0 0 1rem; font-size: clamp(1.25rem, 1.9vw, 1.65rem); font-weight: 750; }
 .login-intro p { color: #D5DDE4; font-size: .94rem; line-height: 1.65; }
-.login-intro .scale { margin-top: 1.6rem; }
-.login-intro .scale-title { color: #D5DDE4; }
-.login-intro .scale-cell.current .scale-title { color: white; }
-.login-intro .scale-ticks { border-bottom-color: #3A5A78; }
-.login-intro .scale-cell.done .scale-ticks { border-bottom-color: var(--teal); }
-.login-intro .scale-cell.current .scale-ticks { border-bottom-color: var(--amber); }
 .login-pane { justify-items: center; padding: 2rem 1.5rem; }
 .login-content { width: min(100%, 22rem); }
 .login-content img, .shell-brand img { height: auto; object-fit: contain; }

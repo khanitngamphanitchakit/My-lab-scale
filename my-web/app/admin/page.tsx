@@ -14,7 +14,6 @@ import { jobTimings } from "./repairs/dashboard-model";
 import { Dashboard } from "./repairs/dashboard";
 import { parseRange } from "./repairs/dashboard-model";
 import { ManagerOverview } from "./repairs/manager-overview";
-import { Scale } from "./scale";
 import { PartRequests, StockView, type StockTab } from "./stock/view";
 import { ReceivingView } from "./stock/receiving";
 import { countPendingRequests, requestsInMine } from "./stock/store";
@@ -34,9 +33,8 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
         <section className="login-intro" aria-labelledby="login-intro-title">
           <div>
             <LoginIntroLogo />
-            <h2 id="login-intro-title">ติดตามงานซ่อมและสอบเทียบ ทุกขั้นในที่เดียว</h2>
+            <h2 id="login-intro-title">ติดตามงานซ่อมและสอบเทียบ <span>ทุกขั้นในที่เดียว</span></h2>
             <p>ทุกแผนกเห็นงานที่รอตัวเอง และส่งต่องานถึงกันได้ในระบบเดียว</p>
-            <Scale stage={3} animate label="ตัวอย่างสเกลขั้นตอนงานซ่อม 8 ขั้น" />
           </div>
         </section>
         <section className="login-pane">
