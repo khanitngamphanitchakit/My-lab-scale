@@ -36,7 +36,6 @@ function toPart(row: Record<string, unknown>): Part {
   };
 }
 
-export const canViewStock = (actor: Operator) => hasAccess(actor, "stock");
 export const canManageStock = (actor: Operator) => hasAccess(actor, "stock") && hasAccess(actor, "manageStock");
 export const canOrderParts = (actor: Operator) => hasAccess(actor, "stock") && hasAccess(actor, "orderParts");
 /** Purchasing sees technicians' part requests inside "หน้าที่ของฉัน". */
@@ -290,27 +289,6 @@ export function handleRequest(actor: Operator, key: string, decision: "issue" | 
     await tx.execute({sql:"UPDATE part_requests SET status=?, handled_by=?, handled_at=? WHERE request_key=?",
       args:[decision === "issue" ? "issued" : "rejected", name, new Date().toISOString(), key]});
     await returnJobWhenPartsIssued(tx, active, Number(request.job_id));
-    return null;
-  });
-}
-
-export type OrderInput = {
-  code: string | null; name: string; brand: string; model: string; quantity: number;
-  supplier: string; poNumber: string; jobId: number | null; note: string;
-};
-
-export function createOrder(actor: Operator, input: OrderInput) {
-  return write<null>(actor, canOrderParts, async (tx, _active, name) => {
-    let {name: partName, brand, model} = input;
-    if (input.code) {
-      const part = (await tx.execute({sql:"SELECT name,brand,model FROM part_stock WHERE code=?", args:[input.code]})).rows[0];
-      if (!part) return "ไม่พบอะไหล่รายการนี้";
-      partName = str(part.name); brand = str(part.brand); model = str(part.model);
-    }
-    if (!await jobExists(tx, input.jobId)) return "ไม่พบเลข Job ที่ระบุ";
-    await tx.execute({sql:`INSERT INTO part_orders(part_code,part_name,brand,model,quantity,supplier,po_number,job_id,note,status,ordered_by,ordered_at)
-      VALUES (?,?,?,?,?,?,?,?,?,'ordered',?,?)`, args:[input.code, partName, brand, model, input.quantity, input.supplier, input.poNumber,
-      input.jobId, input.note, name, new Date().toISOString()]});
     return null;
   });
 }

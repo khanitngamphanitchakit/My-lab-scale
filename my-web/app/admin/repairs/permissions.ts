@@ -266,13 +266,6 @@ export function canOpenJob(actor: Operator, status: string) {
     (hasAccess(actor,"invoice") && status === waitingStatus(6));
 }
 
-export function visibleStage(actor: Operator, stage: (typeof workflow)[number]) {
-  return actor.owner || stage.options.some(status => canSet(actor, status));
-}
-
-export function queueStatuses(actor: Operator) {
-  return workflow.flatMap((stage,index) => [...stage.options,waitingStatus(index)]).filter(status => canWork(actor,status));
-}
 export function allowedChange(actor: Operator, current: string | null, status: string) {
   if (!canSet(actor,status)) return false;
   if (!current) return stageOf(status) === workflow[0];

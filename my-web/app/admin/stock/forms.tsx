@@ -5,11 +5,11 @@ import { ActionLabel } from "../action-label";
 import Link from "next/link";
 import { useActionState, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  adjustAction, createOrderAction, createPartAction, issueAction, orderDecisionAction, receiveAction,
+  adjustAction, createPartAction, issueAction, orderDecisionAction, receiveAction,
   requestDecisionAction, updatePartAction, type FormState,
 } from "./actions";
 import type { Part } from "./store";
-import { matchParts, PartPicker } from "./pickers";
+import { matchParts } from "./pickers";
 import { PartPhotoField } from "./part-photo-field";
 
 type Action = (state: FormState, form: FormData) => Promise<FormState>;
@@ -162,31 +162,6 @@ export function RequestDecision({ requestKey, partCode, shownStock, quantity, se
     <Hidden values={{key: requestKey, shownStock}} />
     <SerialPicker serials={serials} quantity={quantity} />
     <label>หมายเหตุ<input name="note" maxLength={1000} /></label>
-  </ActionForm>;
-}
-
-export function OrderForm({ parts, preset }: { parts: Pick<Part, "code" | "name" | "brand" | "model" | "on_hand" | "min_stock">[]; preset?: string }) {
-  const [code, setCode] = useState(preset && parts.some(p => p.code === preset) ? preset : "");
-  const chosen = parts.find(p => p.code === code);
-  return <ActionForm action={createOrderAction} submit="บันทึกใบสั่งซื้อ">
-    <div className="part-search-field"><span>อะไหล่</span>
-      <PartPicker parts={parts} value={code} name="code" onChange={p => setCode(p?.code ?? "")}
-        newOption="+ สั่งอะไหล่ใหม่ที่ยังไม่มีในระบบ" placeholder="พิมพ์ค้นหา รหัส ชื่อ ยี่ห้อ หรือรุ่น (เว้นว่าง = อะไหล่ใหม่)" /></div>
-    {chosen ? <p className="info-note">คงเหลือ {chosen.on_hand} · สต็อกขั้นต่ำ {chosen.min_stock}</p> : <>
-      <p className="info-note">ยังไม่ได้เลือกอะไหล่จากระบบ จะบันทึกเป็นอะไหล่ใหม่ ระบบจะสร้างรายการให้ตอนรับของ</p>
-      <div className="stock-grid">
-        <label>ชื่อสินค้าใหม่<input name="name" maxLength={200} required list="dl-names" autoComplete="off" /></label>
-        <label>ยี่ห้อ<input name="brand" maxLength={200} list="dl-brands" autoComplete="off" /></label>
-        <label>รุ่น<input name="model" maxLength={200} list="dl-models" autoComplete="off" /></label>
-      </div></>}
-    <div className="stock-grid">
-      <label>จำนวนที่สั่ง<input name="quantity" type="number" min="1" required
-        defaultValue={chosen ? Math.max(1, chosen.min_stock - chosen.on_hand) : 1} key={code} /></label>
-      <label>บริษัทผู้ขาย<input name="supplier" maxLength={200} list="dl-vendors" autoComplete="off" /></label>
-      <label>เลขที่ PO MLS<input name="poNumber" maxLength={200} /></label>
-      <label>สำหรับเลข Job (ถ้ามี)<input name="job" inputMode="numeric" /></label>
-    </div>
-    <label>หมายเหตุ<textarea name="note" rows={2} maxLength={1000} /></label>
   </ActionForm>;
 }
 

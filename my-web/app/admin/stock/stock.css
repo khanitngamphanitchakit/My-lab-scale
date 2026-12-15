@@ -39,7 +39,6 @@
 .stock-actions details[open] > summary { margin-bottom: 1rem; }
 .stock-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .75rem; }
 .stock-buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
-.stock-ok { color: var(--success); font-weight: 600; }
 .stock-toast { position: fixed; z-index: 50; left: 50%; bottom: 1.5rem; transform: translateX(-50%); max-width: calc(100vw - 2rem);
   margin: 0; padding: .8rem 1.2rem; border-radius: 10px; background: var(--success); color: #fff; font-weight: 600;
   box-shadow: 0 6px 24px rgb(0 0 0 / .18); cursor: pointer; animation: stock-toast-in .2s ease-out; }
@@ -61,11 +60,6 @@
 .request-decision fieldset { gap: .6rem; }
 :is(.stock-page, .queue-requests) .queue-table .ghost-button { margin-top: .5rem; }
 
-.stock-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; align-items: start; }
-.stock-list { margin: 0; padding: 0; list-style: none; display: grid; gap: .5rem; }
-.stock-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; padding: .55rem 0; border-top: 1px solid var(--rule); }
-.stock-list li > a:first-child { flex: 1 1 12rem; color: var(--navy); }
-.stock-list small { color: var(--muted); }
 @media (min-width: 1061px) { .stock-page .queue-table table { min-width: 44rem; } }
 /* Narrow screens: the photo sits beside the part's details in its card. */
 @media (max-width: 1060px) {

@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { currentOperator } from "../session";
 import { cleanPhoto } from "../repairs/photo-server";
 import {
-  adjustStock, canOrderParts, cancelOrder, createOrder, createPart, handleRequest, issueStock, receiveOrder, receiveStock, updatePart,
+  adjustStock, canOrderParts, cancelOrder, createPart, handleRequest, issueStock, receiveOrder, receiveStock, updatePart,
   type MoveInput, type PartFields,
 } from "./store";
 
@@ -123,21 +123,6 @@ export async function requestDecisionAction(_: FormState, form: FormData): Promi
   const serials = form.getAll("serial").map(v => String(v).trim()).filter(Boolean);
   const error = await handleRequest(actor, field(form, "key"), decision, serials, whole(field(form, "shownStock")), field(form, "note", 1000));
   return done(error, decision === "issue" ? "ตัดสต็อกตามคำขอแล้ว" : "ปฏิเสธคำขอแล้ว");
-}
-
-export async function createOrderAction(_: FormState, form: FormData): Promise<FormState> {
-  const actor = await operator();
-  const quantity = whole(field(form, "quantity"));
-  const job = jobOf(form);
-  const code = field(form, "code") || null;
-  const input = {
-    code, name: field(form, "name"), brand: field(form, "brand"), model: field(form, "model"), quantity,
-    supplier: field(form, "supplier"), poNumber: field(form, "poNumber"), jobId: job, note: field(form, "note", 1000),
-  };
-  if (!code && !input.name) return {ok:false, message:"เลือกอะไหล่ที่มีในระบบ หรือกรอกชื่ออะไหล่ใหม่"};
-  if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100000) return {ok:false, message:"กรุณาระบุจำนวนที่สั่งซื้อ"};
-  if (Number.isNaN(job)) return {ok:false, message:"เลข Job ไม่ถูกต้อง"};
-  return done(await createOrder(actor, input), "บันทึกใบสั่งซื้ออะไหล่แล้ว");
 }
 
 export async function orderDecisionAction(_: FormState, form: FormData): Promise<FormState> {

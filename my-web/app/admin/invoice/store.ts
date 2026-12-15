@@ -11,9 +11,11 @@ export type TaxCustomer = { taxId: string; branch: string; address: string; cust
 const str = (v: unknown) => v == null ? "" : String(v);
 export const bangkokToday = () => new Intl.DateTimeFormat("en-CA", {timeZone: "Asia/Bangkok"}).format(new Date());
 
+let invoicesFound = false;
 /** False until the repair_invoices migration is applied; the old "record the invoice number" form is used until then. */
 export async function invoicesReady() {
-  try { await (await repairDatabase()).execute("SELECT 1 FROM repair_invoices WHERE 1=0"); return true; }
+  if (invoicesFound) return true;
+  try { await (await repairDatabase()).execute("SELECT 1 FROM repair_invoices WHERE 1=0"); return invoicesFound = true; }
   catch { return false; }
 }
 

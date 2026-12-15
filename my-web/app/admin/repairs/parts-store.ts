@@ -14,17 +14,16 @@ const roundsArgs = (job: number) => [job, approvedStatus, noChargeStatus, keptQu
 export async function readJobParts(actor: Operator, job: number, status: string) {
   if (!canOpenJob(actor, status) || !(actor.owner || actor.roles.some(r => r === "technician" || r === "purchasing"))) return null;
   const db = await repairDatabase();
-  const [stock, requests, orders, decisions] = await db.batch([
+  const [[stock, requests, orders, decisions], photos] = await Promise.all([db.batch([
     {sql:"SELECT code,name,brand,model,on_hand,updated_at FROM part_stock ORDER BY name,brand,model,code", args:[]},
     {sql:`SELECT request_key,part_code,part_name,quantity,requested_by,requested_at,status,handled_by FROM part_requests
       WHERE job_id=? ORDER BY requested_at DESC,request_key`, args:[job]},
     {sql:`SELECT l.part_code,o.number FROM purchase_order_lines l JOIN purchase_orders o ON o.id=l.po_id
       WHERE l.status='ordered' AND l.part_code IN (SELECT part_code FROM part_requests WHERE job_id=?) ORDER BY o.number`, args:[job]},
     {sql:`SELECT (${roundsSql}) AS n`, args:roundsArgs(job)},
-  ], "read");
+  ], "read"), photographedParts()]);
   const ordered = new Map<string, string>();
   for (const row of orders.rows) if (!ordered.has(String(row.part_code))) ordered.set(String(row.part_code), String(row.number));
-  const photos = await photographedParts();
   return {
     photos,
     /** Requests staff may send: one per approval (or free assessment), so a later approved extra cost allows one more. */

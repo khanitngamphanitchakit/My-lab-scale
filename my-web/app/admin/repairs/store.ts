@@ -244,7 +244,8 @@ export async function readStageHistory(): Promise<{ now: number; history: Histor
 
 export async function readJob(id: number) {
   const db = await repairDatabase();
-  const [jobs, entries, photos, customerUpdates, quotations, pictures] = await db.batch([
+  // Each database call is several round trips, so the reads run side by side: three at a time, to leave connections for others.
+  const [[jobs, entries, photos, customerUpdates, quotations, pictures], [findings, deposit], [contactChannel, quoteRevisions]] = await Promise.all([db.batch([
     jobSummaryQuery(id),
     {sql: `SELECT u.id,u.status,u.note,u.created_at,r.kind,r.reference,a.username,e.amount_satang,
            EXISTS (SELECT 1 FROM repair_overrides o WHERE o.update_id=u.id) AS is_override FROM repair_updates u
@@ -257,12 +258,11 @@ export async function readJob(id: number) {
     {sql:"SELECT version,contents FROM repair_quotations WHERE job_id=?", args:[id]},
     {sql: `SELECT p.revision,p.photo_id FROM repair_customer_pictures p
            JOIN repair_customer_updates c ON c.id=p.revision WHERE c.job_id=? ORDER BY p.photo_id`, args: [id]},
-  ], "read");
+  ], "read"),
+    (async () => [await readFindings(db, id), await readDeposit(db, id)] as const)(),
+    (async () => [await readContactChannel(db, id), await readQuoteRevisions(db, id)] as const)(),
+  ]);
   if (!jobs.rows.length) return null;
-  const findings = await readFindings(db, id);
-  const deposit = await readDeposit(db, id);
-  const contactChannel = await readContactChannel(db, id);
-  const quoteRevisions = await readQuoteRevisions(db, id);
   const revisions = customerUpdates.rows.map(row => ({
     ...row, photoIds: pictures.rows.filter(picture => picture.revision === row.id).map(picture => Number(picture.photo_id))
   })) as unknown as CustomerUpdate[];

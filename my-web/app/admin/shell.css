@@ -35,7 +35,6 @@
   font-family: var(--sans);
 }
 .admin-page :is(button, input, select, textarea) { font-family: inherit; }
-.admin-loading { padding: 1rem; }
 .admin-page :where(button, summary, [role=option], .file-button, nav a) { min-width: 44px; min-height: 44px; border-radius: 8px; }
 .admin-page summary { padding-block: .6rem; cursor: pointer; }
 .admin-page label:has(> :is([type=checkbox], [type=radio])) { min-height: 44px; min-width: 44px; }

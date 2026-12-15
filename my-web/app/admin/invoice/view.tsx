@@ -16,9 +16,9 @@ export async function InvoiceBilling({ job, latest, customer, quote, inspectionF
   if (!await invoicesReady()) return fallback;
   const today = bangkokToday();
   const name = (quote.company || customer).trim();
-  const known = await readTaxCustomer(name);
+  const [known, number] = await Promise.all([readTaxCustomer(name), nextInvoiceNumber(today)]);
   const preset: InvoiceInput = {
-    number: await nextInvoiceNumber(today), customer: name, taxId: known?.taxId ?? "", branch: known?.branch || headOffice,
+    number, customer: name, taxId: known?.taxId ?? "", branch: known?.branch || headOffice,
     address: quote.address || known?.address || "", customerCode: known?.customerCode ?? "", creditDays: String(defaultCreditDays),
     reference: quoteLabel(quote), salesman: quote.seller, remark: "", discount: inspectionFee !== null ? "" : quote.discount,
     lines: inspectionFee !== null || !quote.lines.length ? [{description: "ค่าตรวจเช็ค", quantity: "1", unit: "งาน", price: inspectionFee ?? "", discount: "", vat: true}]
