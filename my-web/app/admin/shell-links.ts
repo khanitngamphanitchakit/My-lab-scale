@@ -1,6 +1,6 @@
 import {
   canManageIntake, canOpenBillQueue, canRequestParts, inMyQueue, canOpenDeliverQueue, canOpenNotifyQueue, canSet, canViewOverview, canViewReceiving,
-  hasAccess, hasOrderButton, matchesQueue, menuLabels, type AccessKey, type Operator, type QueueFilter,
+  hasAccess, hasOrderButton, matchesQueue, menuLabels, worksFromRequests, type AccessKey, type Operator, type QueueFilter,
 } from "./repairs/permissions";
 import type { RepairJob } from "./repairs/store";
 
@@ -24,8 +24,9 @@ const mergedAccess: Partial<Record<QueueFilter, AccessKey>> = {
   analysis: "analysis", quotation: "quotation", parts: "parts", notify: "handover", deliver: "handover", bill: "invoice", billing: "billing", handover: "handover",
 };
 
-/** One tab per work queue the person may open, with the same condition and wording the sidebar link had, and its job count. */
-export function queueTabs(actor: Operator, jobs: Pick<RepairJob, "status" | "quotationStatus">[]): ShellLink[] {
+/** One tab per work queue the person may open, with the same condition and wording the sidebar link had, and its job count.
+ *  waitingRequests: part requests still pending; it is the "my work" count of purchasing-only accounts, whose page lists those. */
+export function queueTabs(actor: Operator, jobs: Pick<RepairJob, "status" | "quotationStatus">[], waitingRequests?: number): ShellLink[] {
   // Owner's call 2026-12-14: each department works from หน้าที่ของฉัน, so a queue it already lists there is not a tab too.
   // Kept as tabs: the owner's, a page switched on for one person by hand, purchasing's job list, and anyone without หน้าที่ของฉัน.
   const inMine = (key: QueueFilter) => !actor.owner && hasAccess(actor, "mine") && actor.access?.[mergedAccess[key] ?? "mine"] !== true &&
@@ -42,14 +43,15 @@ export function queueTabs(actor: Operator, jobs: Pick<RepairJob, "status" | "quo
     ["billing", menuLabels.billing, hasAccess(actor, "billing") && !inMine("billing")],
     ["handover", menuLabels.handover, hasAccess(actor, "handover") && !inMine("handover")],
   ];
-  return tabs.filter(([, , show]) => show).map(([key, label]) => ({ key, href: `/admin?queue=${key}`, label, count: countIn(actor, jobs, key) }));
+  return tabs.filter(([, , show]) => show).map(([key, label]) => ({ key, href: `/admin?queue=${key}`, label,
+    count: key === "mine" && waitingRequests !== undefined && worksFromRequests(actor) ? waitingRequests : countIn(actor, jobs, key) }));
 }
 
 /**
  * The sidebar, grouped (redesign spec 6.1). Every link keeps the condition, address and wording it had
  * as a separate button or link before; only the grouping is new. Empty groups are left out.
  */
-export function shellMenu(actor: Operator, jobs: Pick<RepairJob, "status" | "quotationStatus">[]): { create: boolean; groups: ShellGroup[] } {
+export function shellMenu(actor: Operator, jobs: Pick<RepairJob, "status" | "quotationStatus">[], waitingRequests?: number): { create: boolean; groups: ShellGroup[] } {
   const queue = (key: QueueFilter, label: string, show: boolean, counted = false): Candidate =>
     ({ show, key, href: `/admin?queue=${key}`, label, counted });
   const view = (key: ShellKey, href: string, label: string, show: boolean): Candidate => ({ show, key, href, label });
@@ -73,7 +75,7 @@ export function shellMenu(actor: Operator, jobs: Pick<RepairJob, "status" | "quo
     ]],
   ];
   // The work queues live in tabs now; the sidebar keeps one entry that opens the first one this person may use.
-  const [firstTab] = queueTabs(actor, jobs);
+  const [firstTab] = queueTabs(actor, jobs, waitingRequests);
   return {
     create: canSet(actor, "รับเครื่องแล้ว"),
     groups: groups

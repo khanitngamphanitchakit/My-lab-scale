@@ -230,6 +230,9 @@ export function matchesQueue(actor: Operator, status: string, filter: QueueFilte
   }
 }
 
+/** Purchasing with no other role: หน้าที่ของฉัน shows the technicians' part requests instead of jobs. */
+export const worksFromRequests = (actor: Operator) => !actor.owner && actor.roles.length > 0 && actor.roles.every(role => role === "purchasing") && hasAccess(actor, "stock");
+
 /** Technicians work from หน้าที่ของฉัน only: their analyses are already there, and part requests join them (owner's call, 2026-12-14). */
 export function technicianQueueInMine(actor: Operator) {
   return !actor.owner && actor.roles.includes("technician") && hasAccess(actor, "mine");

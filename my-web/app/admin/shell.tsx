@@ -17,10 +17,10 @@ export function Icon({ d, size = 18 }: { d: string; size?: number }) {
     strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 }
 
-export function AdminShell({ actor, jobs, section, children }: {
-  actor: Operator; jobs: RepairJob[]; section: ShellKey | "job"; children: ReactNode;
+export function AdminShell({ actor, jobs, waitingRequests, section, children }: {
+  actor: Operator; jobs: RepairJob[]; waitingRequests?: number; section: ShellKey | "job"; children: ReactNode;
 }) {
-  const menu = shellMenu(actor, jobs);
+  const menu = shellMenu(actor, jobs, waitingRequests);
   const roleLabel = actor.owner ? "ผู้ดูแลระบบ" : actor.roles.map(role => roleNames[role]).join(" / ") || "พนักงาน";
 
   return <div className="admin-shell">

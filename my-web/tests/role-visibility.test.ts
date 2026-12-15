@@ -34,6 +34,15 @@ describe("pages per department follow the stage table", () => {
     expect(queueTabs(people.buyer, []).map(tab => tab.key)).toContain("parts");
     expect(inMyQueue(people.sales, ready.status, ready.quotationStatus)).toBe(false);
   });
+  it("purchasing's own count is the requests waiting, the same list the page shows, not every job in the parts stage", () => {
+    const jobs = [{ status: "รอเริ่มขั้นตอน จัดการอะไหล่", quotationStatus: approvedStatus }];
+    const counts = (actor: Operator, waiting: number) => [queueTabs(actor, jobs, waiting).find(tab => tab.key === "mine")?.count,
+      shellMenu(actor, jobs, waiting).groups[0].links.find(link => link.key === "mine")?.count];
+    expect(counts(people.buyer, 0)).toEqual([0, 0]);
+    expect(counts(people.buyer, 3)).toEqual([3, 3]);
+    // Someone who also has another role sees a job list there, so jobs are counted.
+    expect(counts({ ...people.buyer, roles: ["purchasing", "technician"] }, 3)).toEqual([1, 1]);
+  });
   it("sales: quotation and its answers only", () => {
     expect(sees(people.sales)).toEqual(["หน้าที่ของฉัน", "จัดการใบงานทั้งหมด", "ปิดแล้ว", "บัญชีของฉัน"]);
   });

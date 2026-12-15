@@ -273,7 +273,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
   }
 
   const manage = filter === "all" && canManageIntake(actor);
-  const tabs = queueTabs(actor, jobs);
+  const tabs = queueTabs(actor, jobs, waitingRequests);
   const headings = {
     analysis: ["วิเคราะห์อาการ", "ใบงานที่รอช่างตรวจ เลือกใบงานเพื่อบันทึกอาการที่พบและอะไหล่ที่ต้องเปลี่ยน แล้วส่งให้ฝ่ายขาย"],
     quotation: ["ออกใบเสนอราคา", "ใบงานที่ช่างวิเคราะห์อาการแล้วอยู่ด้านบน เลือกใบงานเพื่อจัดทำใบเสนอราคาจากรายการอะไหล่ของช่าง"],

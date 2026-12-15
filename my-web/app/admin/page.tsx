@@ -18,7 +18,7 @@ import { Scale } from "./scale";
 import { PartRequests, StockView, type StockTab } from "./stock/view";
 import { ReceivingView } from "./stock/receiving";
 import { countPendingRequests, requestsInMine } from "./stock/store";
-import { canOpenBillQueue, canOpenDeliverQueue, canOpenNotifyQueue, canViewOverview, canViewReceiving, hasAccess, roleNames, type QueueFilter } from "./repairs/permissions";
+import { canOpenBillQueue, canOpenDeliverQueue, canOpenNotifyQueue, canViewOverview, canViewReceiving, hasAccess, roleNames, worksFromRequests, type QueueFilter } from "./repairs/permissions";
 
 export const metadata: Metadata = {
   title: "ระบบติดตามงานซ่อม | My Lab Scale",
@@ -61,6 +61,9 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   }
   const { job, view, result, edit, queue, tab, part, order: orderFor, po, add, range } = await searchParams;
   if ((view === "accounts" || view === "review") && !hasAccess(actor,view)) redirect("/admin");
+  // Purchasing-only accounts: their menu counts the part requests waiting, on every page.
+  const requestsOnly = worksFromRequests(actor);
+  const waiting = () => requestsOnly ? countPendingRequests() : undefined;
   const home = !view && !queue && !job;
   const order: Exclude<QueueFilter, "notify" | "deliver" | "bill">[] = actor.owner ? ["all","mine"] : ["mine","all","quotation","billing","closed"];
   const firstQueue = order.find(key => hasAccess(actor,key));
@@ -69,7 +72,8 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   if (view === "profile" && !hasAccess(actor,"profile")) redirect("/admin");
   if (view === "receiving") {
     if (!canViewReceiving(actor)) redirect("/admin");
-    return <AdminShell actor={actor} jobs={await listJobs()} section="receiving">
+    const [jobs, waitingRequests] = await Promise.all([listJobs(), waiting()]);
+    return <AdminShell actor={actor} jobs={jobs} waitingRequests={waitingRequests} section="receiving">
       <ReceivingView actor={actor} orderId={orderFor === undefined ? undefined : Number(orderFor)}
         po={typeof po === "string" && /^\d+$/.test(po) ? Number(po) : undefined} />
     </AdminShell>;
@@ -77,7 +81,8 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   if (view === "stock") {
     if (!hasAccess(actor,"stock")) redirect("/admin");
     const stockTab: StockTab = tab === "requests" || tab === "orders" || tab === "new" ? tab : "list";
-    return <AdminShell actor={actor} jobs={await listJobs()} section={stockTab === "orders" ? "orders" : "stock"}>
+    const [jobs, waitingRequests] = await Promise.all([listJobs(), waiting()]);
+    return <AdminShell actor={actor} jobs={jobs} waitingRequests={waitingRequests} section={stockTab === "orders" ? "orders" : "stock"}>
       <StockView actor={actor} tab={stockTab} code={typeof part === "string" ? part : undefined} orderFor={typeof orderFor === "string" ? orderFor : undefined} po={typeof po === "string" ? po : undefined} add={typeof add === "string" ? add.slice(0, 200) : undefined} />
     </AdminShell>;
   }
@@ -94,7 +99,6 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   const filter = queue === "mine" || queue === "closed" || queue === "billing" || queue === "handover" || queue === "quotation" || queue === "analysis" || queue === "parts" || queue === "all" || queue === "notify" || queue === "deliver" || queue === "bill"
     ? queue : selected ? "all" : firstQueue ?? "mine";
   const section = selected && filter !== "billing" && filter !== "quotation" && filter !== "analysis" && filter !== "parts" ? "job" : filter;
-  const requestsOnly = actor.roles.every(role => role === "purchasing");
   const showRequests = !selected && filter === "mine" && requestsInMine(actor);
   // Independent reads: run them together instead of waiting on each in turn.
   // The queue and job pages show how long each job has been in its stage.
@@ -102,7 +106,7 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
   const [jobs, dashboardData, pendingCount, stageHistory] = await Promise.all([
     listJobs(),
     dashboard || overview ? readDashboard() : null,
-    showRequests ? countPendingRequests() : 0,
+    showRequests || requestsOnly ? countPendingRequests() : 0,
     workPage ? readStageHistory() : null,
   ]);
   const timings = stageHistory ? jobTimings(jobs, stageHistory.history, stageHistory.now) : {};
@@ -110,7 +114,8 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
     count: pendingCount, only: requestsOnly,
     content: tab === "requests" || requestsOnly ? <PartRequests actor={actor} /> : undefined,
   } : undefined;
-  return <AdminShell actor={actor} jobs={jobs} section={overview ? "overview" : dashboardData ? "dashboard" : view === "accounts" || view === "profile" ? view : section}>
+  const waitingRequests = requestsOnly ? pendingCount : undefined;
+  return <AdminShell actor={actor} jobs={jobs} waitingRequests={waitingRequests} section={overview ? "overview" : dashboardData ? "dashboard" : view === "accounts" || view === "profile" ? view : section}>
     {overview && dashboardData ? <ManagerOverview jobs={jobs} data={dashboardData} showAll={hasAccess(actor,"all")} /> : dashboardData ? <Dashboard actor={actor} jobs={jobs} data={dashboardData} range={parseRange(range)} /> : view === "accounts" ? <AccountsPanel editable={actor.owner} result={typeof result === "string" ? result : undefined} edit={typeof edit === "string" ? edit : undefined} />
       : view === "profile" ? <section className="accounts-page">
         <header className="accounts-head"><h1>บัญชีของฉัน</h1></header>
@@ -120,7 +125,7 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
           <div><dt>สิทธิ์</dt><dd>{actor.owner ? "ผู้ดูแลระบบ" : actor.roles.map(role => roleNames[role]).join(" / ") || "ยังไม่ระบุแผนก"}</dd></div>
         </dl>
       </section> : !firstQueue && !selected ? <p className="surface">บัญชีนี้ยังไม่มีเมนูงานที่ได้รับอนุญาต</p>
-      : <RepairWorkspace actor={actor} jobs={jobs} filter={filter} selected={selected} editIntake={view === "editJob"} customerReview={view === "review"} requests={requests} timings={timings} />}
+      : <RepairWorkspace actor={actor} jobs={jobs} filter={filter} selected={selected} editIntake={view === "editJob"} customerReview={view === "review"} requests={requests} waitingRequests={waitingRequests} timings={timings} />}
   </AdminShell>;
 }
 
