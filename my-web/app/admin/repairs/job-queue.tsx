@@ -171,7 +171,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { j
       </table></div> : <div className="queue-empty">
         <h3>{term ? "ไม่พบใบงานที่ค้นหา" : statusOnly ? "ยังไม่มีใบเสนอราคาที่รอตอบรับหรือได้รับการยืนยัน" : filter === "notify" ? "ยังไม่มีงานที่รอแจ้งลูกค้า" : filter === "deliver" ? "ยังไม่มีงานที่รอส่งมอบ" : billQueue ? "ยังไม่มีงานที่รอวางบิล" : handoverQueue ? "ยังไม่มีงานที่ผ่าน QC รอส่งมอบ" : awaitingResponse ? "ไม่มีใบเสนอราคารอตอบรับ" : partsQueue ? "ยังไม่มีใบงานที่รอขอเบิกอะไหล่" : stage ? "ยังไม่มีใบงานในขั้นตอนนี้" : personal ? "ไม่มีงานที่รอคุณ" : closedQueue ? "ยังไม่มีงานที่ปิดแล้ว" : "ยังไม่มีใบงานซ่อม"}</h3>
         {term ? <button className="repair-link" onClick={() => setQuery("")}>ล้างคำค้นหา</button>
-          : !documentQueue && !closedQueue && canOpen && (!stage || stage === workflow[0]) && <Link className="repair-link" href="/admin?job=new">เปิดใบงานซ่อมใหม่</Link>}
+          : !documentQueue && !closedQueue && canOpen && (!stage || stage === workflow[0]) && <Link className="repair-link" href="/admin?job=new">รับเครื่องใหม่</Link>}
       </div>}
     </section></>}
   </div>;
