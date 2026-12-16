@@ -15,7 +15,7 @@ async function readImage(path: string) {
 export async function downloadQuotation(quote: Quotation) {
   const totals = calculateQuote(quote);
   if (!totals) throw new Error("Invalid quotation amounts");
-  const [logo, signature] = await Promise.all([readImage("/logo.png"), readImage("/mls-signature.png")]);
+  const [logo, signature] = await Promise.all([readImage("/logo.png"), readImage("/admin/signature")]);
   const book = new Workbook();
   const sheet = book.addWorksheet("ใบเสนอราคา", {
     views: [{showGridLines: false}],

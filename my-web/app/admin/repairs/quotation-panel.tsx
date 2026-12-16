@@ -98,7 +98,7 @@ function QuotePaper({quote}: {quote: Quotation}) {
       <div>
         <b>MLS</b>
         <div className="quote-signature-line">
-          <Image src="/mls-signature.png" alt="ลายเซ็นกรรมการบริษัท MLS" width={192} height={79} unoptimized loading="eager" />
+          <Image src="/admin/signature" alt="ลายเซ็นกรรมการบริษัท MLS" width={192} height={79} unoptimized loading="eager" />
         </div>
         <strong>กรรมการบริษัท</strong>
         <div>T: 0878718915</div>
