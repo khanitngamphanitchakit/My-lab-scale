@@ -47,7 +47,21 @@ function repairStep(status: string): number {
 /** times: when each passed step was finished and when the current one began; null for steps skipped or still to come.
  * priceChanged: the job went back to the quotation after its price was settled, and the customer has not answered yet. */
 export type Progress = { steps: string[]; current: number; done: boolean; times: (string | null)[]; priceChanged: boolean };
-export type HistoryEntry = { status: string; at: string };
+/** free: this decision on the price leaves nothing to pay (billsNothing). */
+export type HistoryEntry = { status: string; at: string; free?: boolean };
+
+/** Nothing to pay: the newest entry about the price is a free one. A new price, a return to the assessment or an invoice ends that. */
+function paysNothing(history: HistoryEntry[]): boolean {
+  const about = [approvedStatus, cancelledStatus, noChargeStatus, chargedStatus, waitingStatus(1), ...workflow[billingStage].options];
+  return history.findLast(({ status }) => about.includes(status))?.free === true;
+}
+
+/** Takes the payment step out of a job with nothing to pay; what follows delivery is then the last step. */
+function withoutPayment(progress: Progress): Progress {
+  const { steps, current, times } = progress, payment = steps.length - 2;
+  return { ...progress, steps: steps.filter((_, i) => i !== payment), current: current > payment ? current - 1 : current,
+    times: times.filter((_, i) => i !== (current === payment ? payment + 1 : payment)) };
+}
 
 /** Walks the history step by step. Going back to an earlier step forgets the times after it, so they are counted again;
  * a job back at the assessment starts that step afresh, because the customer has a new price to answer. */
@@ -69,6 +83,11 @@ function stepTimes(entries: { step: number; at: string }[], length: number, curr
 
 /** Where the job stands for the customer, from its status history (oldest first). */
 export function customerProgress(history: HistoryEntry[]): Progress {
+  const progress = allSteps(history);
+  return paysNothing(history) ? withoutPayment(progress) : progress;
+}
+
+function allSteps(history: HistoryEntry[]): Progress {
   const statuses = history.map(entry => entry.status);
   const latest = statuses.at(-1) ?? "";
   const stage = Math.max(0, workflow.indexOf(stageOf(latest)!));
@@ -85,12 +104,12 @@ export function customerProgress(history: HistoryEntry[]): Progress {
     const priceChanged = latest === chargedStatus && before !== undefined && repairStep(before) > assessmentStep;
     return { steps: repairSteps, current, done, times: stepTimes(entries, repairSteps.length, current, done), priceChanged };
   }
-  const current = done ? 5 : stage >= billingStage ? 4 : stage > 1 ? 3 : 2;
+  const current = stage > billingStage ? 5 : stage === billingStage ? 4 : stage > 1 ? 3 : 2;
   const from = statuses.lastIndexOf(cancelledStatus);
   const entries = history.map(({ status, at }, i) => {
     const s = stageAt(status);
     // Before the cancellation the job only went through intake and assessment, whatever it did after an earlier approval.
-    return { at, step: i < from ? Math.min(s, 1) : status === closedStatus ? 5 : s >= billingStage ? 4 : s > 1 ? 3 : 2 };
+    return { at, step: i < from ? Math.min(s, 1) : s > billingStage ? 5 : s === billingStage ? 4 : s > 1 ? 3 : 2 };
   });
   return { steps: cancelledSteps, current, done, times: stepTimes(entries, cancelledSteps.length, current, done), priceChanged: false };
 }

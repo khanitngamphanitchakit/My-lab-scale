@@ -1,7 +1,8 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { repairDatabase } from "../admin/repairs/store";
-import { billingStage, deliveredStatus, jobNumber, returnStage, senderFrom, stageOf, workflow } from "../admin/repairs/model";
+import { billingStage, cancelledStatus, deliveredStatus, jobNumber, noChargeStatus, returnStage, senderFrom, stageOf, workflow } from "../admin/repairs/model";
+import { billsNothing } from "../admin/repairs/quotation";
 import type { AppTransaction } from "../../lib/postgres.mjs";
 import { customerProgress, generateCode, normalizeCode, parseJobNumber, type Progress } from "./tracking";
 
@@ -115,10 +116,11 @@ export async function trackJob(jobInput: string, codeInput: string, ipHash: stri
   const found = await verify(jobInput, codeInput, ipHash);
   if (found.kind !== "ok") return found;
   const db = await repairDatabase();
-  // Notes are internal: only a hand-over's note is read, and only the sender's name is taken from it.
+  // Notes are internal: only a hand-over's note is read, and only the sender's name is taken from it;
+  // from a decision on the price, only whether there is anything to pay.
   const history = (await db.execute({
-    sql: "SELECT status,created_at,CASE WHEN status=? THEN note END AS handover FROM repair_updates WHERE job_id=? ORDER BY id", args: [deliveredStatus, found.id],
-  })).rows.map(r => ({ status: String(r.status), at: new Date(String(r.created_at)).toISOString(), handover: r.handover == null ? null : String(r.handover) }));
+    sql: "SELECT status,created_at,CASE WHEN status=? THEN note END AS handover, CASE WHEN status IN (?,?) THEN note END AS decision FROM repair_updates WHERE job_id=? ORDER BY id", args: [deliveredStatus, cancelledStatus, noChargeStatus, found.id],
+  })).rows.map(r => ({ status: String(r.status), free: r.decision != null && billsNothing({ status: String(r.status), note: String(r.decision) }), at: new Date(String(r.created_at)).toISOString(), handover: r.handover == null ? null : String(r.handover) }));
   const stage = workflow.indexOf(stageOf(history.at(-1)?.status ?? "")!);
   const handover = history.findLast(entry => entry.handover !== null)?.handover;
   // Sent back to an earlier stage: the old hand-over no longer counts.
