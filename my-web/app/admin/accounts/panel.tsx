@@ -15,7 +15,7 @@ const feedback: Record<string, string> = {
   missing: "ไม่พบบัญชีพนักงานนี้ในระบบ",
   invalidDelete: "ไม่สามารถลบบัญชีนี้ได้",
   conflict: "อีเมลหรือชื่อผู้ใช้ซ้ำ หรือบัญชีนี้ต้องตั้งรหัสผ่านใหม่",
-  invalid: "ตรวจสอบชื่อ อีเมลหรือชื่อผู้ใช้ แผนก และรหัสผ่านอย่างน้อย 8 ตัวอักษร",
+  invalid: "ตรวจสอบชื่อ อีเมลหรือชื่อผู้ใช้ แผนก และรหัสผ่าน (อย่างน้อย 8 ตัว และมีตัวอักษรอย่างน้อย 1 ตัว)",
 };
 
 function Fields({ account }: {account?: Account}) {
@@ -26,8 +26,8 @@ function Fields({ account }: {account?: Account}) {
     <label>ชื่อพนักงาน<input name="displayName" required maxLength={100} defaultValue={account?.displayName} /></label>
     <label>อีเมลหรือชื่อผู้ใช้<input name="username" required placeholder="เช่น nid@mylabscale.co.th" maxLength={254}
       autoCapitalize="none" readOnly={keepId} defaultValue={keepId ? account.username : ""} /></label>
-    <label>{account?.active && !shared ? "รหัสผ่านใหม่ (เว้นว่างเพื่อใช้รหัสเดิม)" : "ตั้งรหัสผ่านส่วนตัว (อย่างน้อย 8 ตัวอักษร)"}
-      <input type="password" name="password" minLength={8} maxLength={256} autoComplete="new-password" required={!account?.active || shared} /></label>
+    <label>{account?.active && !shared ? "รหัสผ่านใหม่ (อย่างน้อย 8 ตัว และมีตัวอักษร เว้นว่างเพื่อใช้รหัสเดิม)" : "ตั้งรหัสผ่านส่วนตัว (อย่างน้อย 8 ตัว และมีตัวอักษร)"}
+      <input type="password" name="password" minLength={8} maxLength={256} pattern=".*\p{L}.*" title="ต้องมีตัวอักษรอย่างน้อย 1 ตัว ใช้ตัวเลขล้วนไม่ได้" autoComplete="new-password" required={!account?.active || shared} /></label>
     <AccessFields initialRoles={account?.roles ?? []} access={account?.access ?? {}} />
     <div className="job-actions"><PendingSubmit name="intent" value={account ? "save" : "create"} className="button" pendingText="กำลังบันทึก…">
       {shared ? "เปลี่ยนเป็นบัญชีพนักงาน" : account ? "บันทึกบัญชี" : "สร้างบัญชี"}</PendingSubmit>

@@ -41,7 +41,7 @@ export async function manageStaff(form: FormData) {
     } else if (!legacyStaffId(username) && name && name.length <= 100 &&
       ((action === "create" && !previous) || (action === "save" && previous)) &&
       validAccess && roles.length && roles.every(role => Object.hasOwn(roleNames,role)) &&
-      password.length <= 256 && (!password || password.length >= 8)) {
+      password.length <= 256 && (!password || (password.length >= 8 && /\p{L}/u.test(password)))) {
       result = await writeStaff(username,name,roles,password,previous,hasAccessFields ? access : undefined) ? "saved" : "conflict";
     }
   }
