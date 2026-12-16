@@ -93,6 +93,8 @@ export const partsStage = 2;
 /** Reference kind on the approval recorded when the customer turns down an extra cost and keeps the earlier quotation.
  * Such an approval does not allow another part request. */
 export const keptQuoteKind = "ใช้ใบเสนอราคาเดิม";
+/** Reference kind on a step back to the parts step that allows one more part request. */
+export const partsAgainKind = "ขอเบิกอะไหล่ใหม่";
 /** Who closed the open part requests of a job the customer cancelled. */
 export const cancelledByCustomer = "ลูกค้ายกเลิกการซ่อม";
 // Customer service records the delivery appointment (kept as the update's reference), then delivery confirms the hand-over.

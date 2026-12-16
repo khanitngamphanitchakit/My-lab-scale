@@ -113,7 +113,7 @@ export async function markJobsWaitingForOrder(tx: AppTransaction, actor: Operato
 }
 
 /**
- * Once purchasing has dealt with every request of a job and issued at least one part,
+ * Once purchasing has dealt with every request of a job and issued at least one part of the latest one,
  * the job goes back to the technician, who presses "เริ่มซ่อม".
  */
 export async function returnJobWhenPartsIssued(tx: AppTransaction, actor: Operator, job: number) {
@@ -122,8 +122,9 @@ export async function returnJobWhenPartsIssued(tx: AppTransaction, actor: Operat
   if (!(await tx.execute({sql:"SELECT id FROM active_repair_jobs WHERE id=?", args:[job]})).rows[0]) return;
   const count = (await tx.execute({sql:`SELECT
       SUM(CASE WHEN COALESCE(status,'pending')='pending' THEN 1 ELSE 0 END) AS pending,
-      SUM(CASE WHEN status='issued' THEN 1 ELSE 0 END) AS issued
-    FROM part_requests WHERE job_id=?`, args:[job]})).rows[0];
+      SUM(CASE WHEN status='issued' AND requested_at=(SELECT MAX(requested_at) FROM part_requests WHERE job_id=?) THEN 1 ELSE 0 END) AS issued
+    FROM part_requests WHERE job_id=?`, args:[job, job]})).rows[0];
+  // Only the latest request counts: parts issued for an earlier one do not mean this one was answered with parts.
   const pending = Number(count?.pending ?? 0), issued = Number(count?.issued ?? 0);
   if (pending > 0 || issued < 1) return;
   await addStatus(tx, actor, job, `parts-issued:${current.id}`, "เบิกอะไหล่แล้ว", `ฝ่ายจัดซื้อเบิกอะไหล่ครบตามคำขอแล้ว (${issued} รายการ)`);

@@ -2,8 +2,9 @@
 
 import { ActionLabel } from "../action-label";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { newRequestKey } from "../request-key";
 import { withoutCommas } from "../repairs/quotation";
 import { PartPicker } from "../stock/pickers";
 import { savePurchaseOrder } from "./actions";
@@ -33,6 +34,8 @@ export function PoForm({ short, stock, contacts, preset, orderedBy, today, nextN
   const [adding, setAdding] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // Sending the same order again after a lost answer reuses its key, so it is saved once. Any edit makes it a new order.
+  const sent = useRef({order: "", key: ""});
 
   const set = (field: keyof typeof head, value: string) => { setHead(h => ({...h, [field]: value})); setError(""); };
   function chooseSupplier(value: string) {
@@ -62,8 +65,10 @@ export function PoForm({ short, stock, contacts, preset, orderedBy, today, nextN
     const problem = poProblem(input);
     if (problem) { setError(problem); return; }
     setBusy(true);
+    const order = JSON.stringify(input);
+    if (sent.current.order !== order) sent.current = {order, key: newRequestKey()};
     try {
-      const result = await savePurchaseOrder(input);
+      const result = await savePurchaseOrder(input, sent.current.key);
       if ("error" in result) { setError(result.error); return; }
       router.push(`/admin?view=stock&tab=orders&po=${result.id}`);
     } catch { setError("บันทึกไม่ได้ กรุณาตรวจการเชื่อมต่อแล้วลองอีกครั้ง"); }

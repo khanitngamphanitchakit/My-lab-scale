@@ -1,7 +1,7 @@
 import "server-only";
 import { postgresUrl, database, usesPostgres } from "../../../lib/admin-db.mjs";
 import { allowedChange, canRecordEstimate, canReportExtraCost, canReviseApproved, correctionTargets, quotationLocked, handoffAfter, waitingStatus, type Operator } from "./permissions";
-import { approvedStatus, type ContactChannel, cancelledByCustomer, cancelledStatus, chargedStatus, jobNumber, keptQuoteKind, noChargeStatus, partsStage, returnStage, stageOf, workflow } from "./model";
+import { approvedStatus, type ContactChannel, cancelledByCustomer, cancelledStatus, chargedStatus, jobNumber, keptQuoteKind, noChargeStatus, partsAgainKind, partsStage, returnStage, stageOf, workflow } from "./model";
 import { calculateQuote, emptyLine, newQuotation, quoteLabel, type Quotation, type QuoteRevision, type QuoteVersion } from "./quotation";
 import { canDecideQuotation, canEditQuotation, canOpenJob, hasAccess, operatorName } from "./permissions";
 import { refreshOperator } from "../accounts/staff";
@@ -64,6 +64,9 @@ async function upgradeSqliteParts(db: AppDatabase) {
       delivery_days INTEGER NOT NULL CHECK (delivery_days BETWEEN 0 AND 365), credit_days INTEGER NOT NULL CHECK (credit_days BETWEEN 0 AND 365),
       discount_satang INTEGER NOT NULL DEFAULT 0 CHECK (discount_satang >= 0), note TEXT NOT NULL DEFAULT '',
       ordered_by TEXT NOT NULL, created_at TEXT NOT NULL)`);
+    const orders = await tx.execute("PRAGMA table_info(purchase_orders)");
+    if (!orders.rows.some(row => row.name === "request_key")) await tx.execute("ALTER TABLE purchase_orders ADD COLUMN request_key TEXT");
+    await tx.execute("CREATE UNIQUE INDEX IF NOT EXISTS purchase_orders_key ON purchase_orders(request_key)");
     await tx.execute(`CREATE TABLE IF NOT EXISTS purchase_order_lines (
       po_id INTEGER NOT NULL REFERENCES purchase_orders(id), position INTEGER NOT NULL CHECK (position >= 0),
       part_code TEXT NOT NULL REFERENCES part_stock(code), description TEXT NOT NULL, unit TEXT NOT NULL,
@@ -193,12 +196,20 @@ export function jobSummaryQuery(id?: number) {
 }
 
 // Approvals and free assessments of one job, each allowing one part request; keeping the earlier quotation allows none.
-// A manager sending the job back to the parts step allows one more once parts were issued: the wrong part is asked for again.
+// A manager sending the job back to the parts step may allow one more (allowsPartsAgain), recorded at that moment.
 export const partRoundsSql = (job: string) => `SELECT COUNT(*) FROM repair_updates u WHERE u.job_id=${job} AND ((u.status IN (?,?)
   AND NOT EXISTS (SELECT 1 FROM repair_references r WHERE r.update_id=u.id AND r.kind=?))
-  OR (u.status=? AND EXISTS (SELECT 1 FROM repair_overrides o WHERE o.update_id=u.id)
-    AND EXISTS (SELECT 1 FROM part_requests p WHERE p.job_id=u.job_id AND p.status='issued')))`;
-export const partRoundsArgs = [approvedStatus, noChargeStatus, keptQuoteKind, waitingStatus(partsStage)];
+  OR EXISTS (SELECT 1 FROM repair_references r WHERE r.update_id=u.id AND r.kind=?))`;
+export const partRoundsArgs = [approvedStatus, noChargeStatus, keptQuoteKind, partsAgainKind];
+
+/** On a step back to the parts step: parts were issued, every request is answered and none is left to send. */
+async function allowsPartsAgain(tx: AppTransaction, job: number) {
+  const row = (await tx.execute({sql: `SELECT (${partRoundsSql("?")}) AS rounds,
+      COUNT(DISTINCT CASE WHEN status<>'rejected' THEN requested_at END) AS sent,
+      COUNT(CASE WHEN status='issued' THEN 1 END) AS issued, COUNT(CASE WHEN status='pending' THEN 1 END) AS pending
+    FROM part_requests WHERE job_id=?`, args: [job, ...partRoundsArgs, job]})).rows[0];
+  return Number(row.issued) > 0 && Number(row.pending) === 0 && Number(row.sent) >= Number(row.rounds);
+}
 
 export async function listJobs() {
   const db = await repairDatabase();
@@ -662,9 +673,11 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     const auditSql = "INSERT INTO repair_actors(update_id,username,roles) VALUES (?,?,?)";
     const roles = JSON.stringify(actor.owner ? ["admin"] : actor.roles);
     await tx.execute({sql:auditSql,args:[entryId,actor.username,roles]});
-    if (earlier || input.reference) {
+    const partsAgain = correction && input.status === waitingStatus(partsStage) && await allowsPartsAgain(tx,jobId);
+    if (earlier || partsAgain || input.reference) {
       await tx.execute({sql: "INSERT INTO repair_references(update_id,kind,reference) VALUES (?,?,?)",
-        args: [entryId, earlier ? keptQuoteKind : input.kind, earlier ? earlier.label.slice(0,200) : input.reference]});
+        args: [entryId, ...(earlier ? [keptQuoteKind, earlier.label.slice(0,200)] : partsAgain ? [partsAgainKind, "ช่างส่งคำขอเบิกได้อีก 1 ครั้ง"]
+          : [input.kind, input.reference])]});
     }
     for (const image of input.photos) {
       await tx.execute({sql: "INSERT INTO repair_photos(update_id,image) VALUES (?,?)", args: [entryId,image]});

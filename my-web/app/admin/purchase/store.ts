@@ -114,10 +114,24 @@ async function write<T>(actor: Operator, allowed: (actor: Operator) => boolean, 
   } finally { await tx.close(); }
 }
 
-export function createPurchaseOrder(actor: Operator, input: PoInput): Promise<{id: number} | string> {
+let keysFound = false;
+/** False until migration 20261220090000_purchase_order_keys.sql has been applied; orders are then saved without a key. */
+async function orderKeysReady() {
+  if (keysFound) return true;
+  try { await (await repairDatabase()).execute("SELECT request_key FROM purchase_orders WHERE 1=0"); return keysFound = true; }
+  catch { return false; }
+}
+
+/** key: random, made by the form. Sending the same order again with the same key returns the order already saved. */
+export async function createPurchaseOrder(actor: Operator, input: PoInput, key = ""): Promise<{id: number} | string> {
+  const keyed = key !== "" && await orderKeysReady();
   return write(actor, canOrderParts, "บัญชีนี้ไม่มีสิทธิ์ออกใบสั่งซื้อ", async (tx, name, active) => {
     const problem = poProblem(input);
     if (problem) return problem;
+    if (keyed) {
+      const saved = (await tx.execute({sql: "SELECT id FROM purchase_orders WHERE request_key=?", args: [key]})).rows[0];
+      if (saved) return {id: Number(saved.id)};
+    }
     const parts = [];
     for (const line of input.lines) {
       const part = (await tx.execute({sql: "SELECT code,name,brand,model,unit FROM part_stock WHERE code=?", args: [line.code]})).rows[0];
@@ -134,6 +148,7 @@ export function createPurchaseOrder(actor: Operator, input: PoInput): Promise<{i
       args: [number, issuedOn, input.supplier.trim(), input.attn.trim(), input.phone.trim(), input.fax.trim(), input.reference.trim(),
         Number(input.deliveryDays), Number(input.creditDays), satang(input.discount), input.note.trim(), name, new Date().toISOString()]});
     const id = Number(head.rows[0].id);
+    if (keyed) await tx.execute({sql: "UPDATE purchase_orders SET request_key=? WHERE id=?", args: [key, id]});
     for (const [i, line] of input.lines.entries()) {
       const part = parts[i];
       const description = [str(part.name), str(part.brand), str(part.model)].filter(Boolean).join(" · ");

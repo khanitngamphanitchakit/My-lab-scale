@@ -182,11 +182,19 @@ async function jobExists(tx: AppTransaction, job: number | null) {
   return !!(await tx.execute({sql:"SELECT id FROM active_repair_jobs WHERE id=?", args:[job]})).rows[0];
 }
 
+/** The first serial number typed more than once in one form, as the error to show. */
+function repeatedSerial(serials: string[]) {
+  const twice = serials.find((serial, i) => serials.indexOf(serial) !== i);
+  return twice === undefined ? null : `S/N ${twice} ซ้ำกันในรายการ กรุณาตรวจอีกครั้ง`;
+}
+
 export function receiveStock(actor: Operator, input: MoveInput) {
   return write<null>(actor, canManageStock, async (tx, _active, name) => {
     const part = await lockPart(tx, input.code);
     if (!part) return "ไม่พบอะไหล่รายการนี้";
     if (input.serials.length && input.serials.length !== input.quantity) return `ใส่ S/N ให้ครบ ${input.quantity} หมายเลข หรือเว้นว่างไว้`;
+    const repeated = repeatedSerial(input.serials);
+    if (repeated) return repeated;
     for (const serial of input.serials) {
       if (await serialBalance(tx, part.code, serial) > 0) return `S/N ${serial} มีอยู่ในสต็อกแล้ว`;
     }
@@ -307,6 +315,8 @@ export function receiveOrder(actor: Operator, id: number, serials: string[], mov
     }
     const quantity = Number(order.quantity);
     if (serials.length && serials.length !== quantity) return `ใส่ S/N ให้ครบ ${quantity} หมายเลข หรือเว้นว่างไว้`;
+    const repeated = repeatedSerial(serials);
+    if (repeated) return repeated;
     for (const serial of serials) if (await serialBalance(tx, code, serial) > 0) return `S/N ${serial} มีอยู่ในสต็อกแล้ว`;
     const input = {movedOn, handledBy: handledBy || name, party: str(order.supplier), poNumber: poNumber || str(order.po_number),
       jobId: order.job_id == null ? null : Number(order.job_id), note: str(order.note)};
