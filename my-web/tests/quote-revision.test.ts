@@ -5,7 +5,7 @@ import { analysisStatus } from "@/app/admin/repairs/findings";
 import { waitingStatus } from "@/app/admin/repairs/permissions";
 import { readJobParts, requestParts } from "@/app/admin/repairs/parts-store";
 import { calculateQuote, emptyLine, parseQuotation, quoteLabel, type Quotation } from "@/app/admin/repairs/quotation";
-import { readJob, repairDatabase, saveQuotation, saveRepair } from "@/app/admin/repairs/store";
+import { listJobs, readJob, repairDatabase, saveQuotation, saveRepair } from "@/app/admin/repairs/store";
 import { handleRequest } from "@/app/admin/stock/store";
 import { advance, history, intake, jobState, owner, priceQuotation, record, refused, team } from "./helpers";
 
@@ -283,4 +283,27 @@ it("records the whole round trip in the history", async () => {
   await advance(people.tech, job, chargedStatus, reason);
   expect(await record(people.sales, job, approvedStatus)).toBe(job);
   expect(await history(job)).toEqual([...before, chargedStatus, approvedStatus, waitingStatus(2)]);
+});
+
+describe("a job sent back to the parts step because the wrong part was issued", () => {
+  const back = { correction: true, note: "เบิกผิดตัว" };
+  it("lets the technician send one more request, and only one", async () => {
+    const { tech, manager } = people;
+    const job = await repairing();
+    await advance(manager, job, waitingStatus(2), back);
+    expect((await listJobs()).find(item => item.id === job)!.partRounds).toBe(1);
+    expect(await request(job, "P-2")).toBe(null);
+    expect(await request(job, "P-1")).toContain("ส่งซ้ำไม่ได้");
+    await issueAll(job);
+    expect((await jobState(job)).status).toBe(waitingStatus(3));
+    expect((await readJobParts(tech, job, waitingStatus(3)))!.rounds).toBe(2);
+  });
+  it("allows no extra request when nothing was issued yet", async () => {
+    const { buyer, manager } = people;
+    const job = await approvedJob();
+    await advance(buyer, job, "เบิกอะไหล่แล้ว", { handoff: true });
+    await advance(manager, job, waitingStatus(2), back);
+    expect(await request(job, "P-1")).toBe(null);
+    expect(await request(job, "P-2")).toContain("ส่งซ้ำไม่ได้");
+  });
 });
