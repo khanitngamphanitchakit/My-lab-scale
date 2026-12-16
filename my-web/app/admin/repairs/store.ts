@@ -170,7 +170,7 @@ export async function repairDatabase() {
 }
 
 export type RepairJob = { id: number; customer: string; equipment: string; serial: string; status: string; updated: string; latest: number; version: number; quotationStatus: string | null;
-  /** Part requests the job may still send (one per approval); read by listJobs only. */ partRounds?: number };
+  /** Part requests the job may still send (one per approval, see partRoundsSql); read by listJobs only. */ partRounds?: number };
 type Entry = { id: number; is_override: number; status: string; note: string; created_at: string; kind: string | null; reference: string | null; username: string | null; amount_satang: number | null };
 type Photo = { id: number; update_id: number };
 export type CustomerUpdate = {
@@ -193,9 +193,12 @@ export function jobSummaryQuery(id?: number) {
 }
 
 // Approvals and free assessments of one job, each allowing one part request; keeping the earlier quotation allows none.
-export const partRoundsSql = (job: string) => `SELECT COUNT(*) FROM repair_updates u WHERE u.job_id=${job} AND u.status IN (?,?)
-  AND NOT EXISTS (SELECT 1 FROM repair_references r WHERE r.update_id=u.id AND r.kind=?)`;
-export const partRoundsArgs = [approvedStatus, noChargeStatus, keptQuoteKind];
+// A manager sending the job back to the parts step allows one more once parts were issued: the wrong part is asked for again.
+export const partRoundsSql = (job: string) => `SELECT COUNT(*) FROM repair_updates u WHERE u.job_id=${job} AND ((u.status IN (?,?)
+  AND NOT EXISTS (SELECT 1 FROM repair_references r WHERE r.update_id=u.id AND r.kind=?))
+  OR (u.status=? AND EXISTS (SELECT 1 FROM repair_overrides o WHERE o.update_id=u.id)
+    AND EXISTS (SELECT 1 FROM part_requests p WHERE p.job_id=u.job_id AND p.status='issued')))`;
+export const partRoundsArgs = [approvedStatus, noChargeStatus, keptQuoteKind, waitingStatus(partsStage)];
 
 export async function listJobs() {
   const db = await repairDatabase();

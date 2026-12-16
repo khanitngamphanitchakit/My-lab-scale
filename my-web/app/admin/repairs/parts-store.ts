@@ -24,7 +24,7 @@ export async function readJobParts(actor: Operator, job: number, status: string)
   for (const row of orders.rows) if (!ordered.has(String(row.part_code))) ordered.set(String(row.part_code), String(row.number));
   return {
     photos,
-    /** Requests staff may send: one per approval (or free assessment), so a later approved extra cost allows one more. */
+    /** Requests staff may send: one per approval (or free assessment), so a later approved extra cost allows one more, as does a step back to the parts step. */
     rounds: Number(decisions.rows[0]?.n ?? 0),
     stock: stock.rows.map(row => ({code:String(row.code), name:[row.name,row.brand,row.model].filter(Boolean).join(" · "), on_hand:Number(row.on_hand), updated_at:row.updated_at == null ? null : String(row.updated_at)})),
     requests: requests.rows.map(row => ({
@@ -54,7 +54,7 @@ export async function requestParts(actor: Operator, job: number, lines: PartRequ
     if (!active || !current || !canRequestParts(active, String(current.status), typeof current.quotationStatus === "string" ? current.quotationStatus : null)) {
       return "ขอเบิกได้เฉพาะใบงานที่ลูกค้ายืนยันใบเสนอราคาแล้วหรือไม่มีค่าใช้จ่าย และบัญชีมีสิทธิ์เบิก";
     }
-    // One request per approval of the job (the first approval or free assessment, then each approved extra cost), for everyone.
+    // One request per approval of the job (the first approval or free assessment, then each approved extra cost or step back after an issue), for everyone.
     // A request purchasing rejected in full does not count.
     // A resend of this same form (same keys) is still accepted. One form shares one requested_at.
     const used = await tx.execute({sql:`SELECT

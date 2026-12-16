@@ -118,7 +118,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
     <fieldset disabled={Boolean(busy)}>
       <input type="hidden" name="correction" value="1" />
       <p className="info-note">ใช้เมื่อกดผิดขั้น งานจะกลับไปเริ่มขั้นที่เลือก และต้องทำขั้นหลังจากนั้นใหม่ ประวัติเดิมยังอยู่ครบ
-        อะไหล่ที่ตัดสต็อกไปแล้วจะไม่คืนเอง ถ้าไม่ได้ใช้ให้ฝ่ายจัดซื้อรับกลับเข้าสต็อก</p>
+        อะไหล่ที่ตัดสต็อกไปแล้วจะไม่คืนเอง ถ้าไม่ได้ใช้ให้ฝ่ายจัดซื้อรับกลับเข้าสต็อก ถ้าเบิกผิดให้ย้อนไปขั้นจัดการอะไหล่ ช่างจะส่งคำขอเบิกใหม่ได้ 1 ครั้ง</p>
       <label>ส่งใบงานกลับไปขั้นตอน<select name="status" required defaultValue="">
         <option value="" disabled>เลือกขั้นตอน</option>
         {correctionTargets(status, quotationStatus).map(target => <option key={target} value={target}>{stageOf(target)?.title}</option>)}
@@ -184,7 +184,7 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
       </div>)}</div>}
       {selectedStatus === noChargeStatus && <p className="info-note">ระบบจะส่งใบงานไปขั้น {workflow[partsStage].title} อัตโนมัติ</p>}
       {selectedStatus === cancelledStatus && <p className="info-note">ระบบจะส่งใบงานไปขั้น {workflow[returnStage].title} เพื่อส่งคืนเครื่อง แล้วจึงไปขั้น {workflow[billingStage].title} เพื่อออกบิลค่าตรวจเช็ค</p>}
-      {next > 1 && hasAccess(actor,"handoff") && <label className="handoff-option" key={selectedStatus}><input type="checkbox" name="handoff" /> ส่งต่อไปขั้น {workflow[next].title} · {workflow[next].role}</label>}
+      {next > 1 && hasAccess(actor,"handoff") && <label className="handoff-option" key={selectedStatus}><input type="checkbox" name="handoff" defaultChecked /> ส่งต่อไปขั้น {workflow[next].title} · {workflow[next].role}</label>}
       {error && <p className="repair-error" role="alert">{error}</p>}
       <button className="button" type="submit"><ActionLabel busy={Boolean(busy)} pendingText={busy || undefined}>
         {analysis ? "บันทึกผลวิเคราะห์และส่งให้ฝ่ายขาย" : job ? "บันทึกภายใน" : "รับเครื่องและออกเลข Job"}</ActionLabel></button>

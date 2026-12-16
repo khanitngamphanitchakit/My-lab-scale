@@ -43,7 +43,7 @@ export function PartsPanel({ job, data, canRequest: allowed, findings = [] }: { 
   const [busy, setBusy] = useState(false);
   const [justSent, setJustSent] = useState(false);
   // One request per approval of the job (one form shares one requested_at); rejected requests do not count.
-  // After an approved extra cost one more may be sent. Once sent, the form is hidden (the admin too).
+  // After an approved extra cost, or a step back to the parts step, one more may be sent. Once sent, the form is hidden (the admin too).
   const sentRounds = new Set(data.requests.filter(r => r.status !== "rejected").map(r => r.requested_at)).size;
   const sent = justSent || sentRounds >= data.rounds;
   const allRejected = !sent && data.requests.length > 0 && data.requests.every(r => r.status === "rejected");
@@ -84,7 +84,7 @@ export function PartsPanel({ job, data, canRequest: allowed, findings = [] }: { 
     <h2>{canRequest ? "ขอเบิกอะไหล่" : "คำขอเบิกอะไหล่"}</h2>
     {allowed && sent && <p className="info-note" role="status"><strong>✓ ส่งคำขอเบิกอะไหล่แล้ว</strong> · รอฝ่ายจัดซื้อดำเนินการ</p>}
     {allowed && allRejected && <p className="info-note" role="status">ฝ่ายจัดซื้อปฏิเสธคำขอทั้งหมดของใบงานนี้ ส่งคำขอใหม่ได้</p>}
-    {allowed && extraRound && <p className="info-note" role="status">ลูกค้ายืนยันค่าใช้จ่ายเพิ่มแล้ว ส่งคำขอเบิกอะไหล่เพิ่มได้อีก 1 ครั้ง</p>}
+    {allowed && extraRound && <p className="info-note" role="status">ส่งคำขอเบิกอะไหล่เพิ่มได้อีก 1 ครั้ง (ลูกค้ายืนยันค่าใช้จ่ายเพิ่ม หรือผู้จัดการย้อนงานกลับมาขั้นนี้)</p>}
     {allowed && findings.length > 0 && <div className="info-note">
       <strong>อะไหล่ / สิ่งที่ต้องเปลี่ยน (จากช่างเทคนิค)</strong>
       <ul>{findings.map((f, i) => <li key={i}>{f.part_code ? `${f.part_code} · ` : ""}{f.description} — {f.quantity} ชิ้น</li>)}</ul>
