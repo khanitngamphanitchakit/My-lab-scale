@@ -5,7 +5,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   // Let phones and other computers on the office network load the dev server by IP.
   allowedDevOrigins: ["192.168.1.124"],
-  experimental: { serverActions: { bodySizeLimit: "4mb" } },
+  // No build cache kept between builds: Vercel once reused old colours and fonts next to new pages.
+  experimental: { serverActions: { bodySizeLimit: "4mb" }, turbopackFileSystemCacheForBuild: false },
   partialPrefetching: true,
   // The site's front page is the customer repair tracking page.
   async redirects() {
