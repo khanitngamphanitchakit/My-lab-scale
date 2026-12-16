@@ -105,6 +105,9 @@ export function quotationProblem(raw: string): string {
   return general;
 }
 
+/** An amount as typed or pasted into a text box: "1,200" means 1200. */
+export const withoutCommas = (value: string) => value.replace(/,/g, "");
+
 function hundredths(value: string) {
   if (!/^\d{1,12}(?:\.\d{1,2})?$/.test(value)) return NaN;
   const [whole, fraction = ""] = value.split(".");

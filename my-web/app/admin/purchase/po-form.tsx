@@ -4,6 +4,7 @@ import { ActionLabel } from "../action-label";
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { withoutCommas } from "../repairs/quotation";
 import { PartPicker } from "../stock/pickers";
 import { savePurchaseOrder } from "./actions";
 import { defaultCreditDays, defaultDeliveryDays, maxPoLines, poProblem, type PoInput, type PoLineInput } from "./model";
@@ -109,9 +110,9 @@ export function PoForm({ short, stock, contacts, preset, orderedBy, today, nextN
               <label>จำนวน ({part?.unit || "ชิ้น"})<input type="number" min="1" step="1" required value={line.quantity}
                 onChange={event => update(i, {quantity: event.target.value})} /></label>
               <label>ราคาต่อหน่วย<input inputMode="decimal" required value={line.price} placeholder="0.00"
-                onChange={event => update(i, {price: event.target.value})} /></label>
+                onChange={event => update(i, {price: withoutCommas(event.target.value)})} /></label>
               <label>ส่วนลด (บาท)<input inputMode="decimal" value={line.discount} placeholder="0.00"
-                onChange={event => update(i, {discount: event.target.value})} /></label>
+                onChange={event => update(i, {discount: withoutCommas(event.target.value)})} /></label>
             </div>
           </div>;
         })}
@@ -121,7 +122,7 @@ export function PoForm({ short, stock, contacts, preset, orderedBy, today, nextN
             onChange={part => { if (part) { setLines(all => [...all, lineFor(part.code)]); setAdding(n => n + 1); } }} /></div>}
         <div className="po-grid">
           <label>ส่วนลดท้ายใบ (บาท)<input inputMode="decimal" value={head.discount} placeholder="0.00"
-            onChange={event => set("discount", event.target.value)} /></label>
+            onChange={event => set("discount", withoutCommas(event.target.value))} /></label>
         </div>
         <label>หมายเหตุ<textarea rows={3} maxLength={1000} value={head.note} onChange={event => set("note", event.target.value)} /></label>
       </fieldset>

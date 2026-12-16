@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ActionLabel } from "../action-label";
 import { showToast } from "../toast";
 import { saveInvoice } from "./actions";
+import { withoutCommas } from "../repairs/quotation";
 import { invoiceProblem, maxInvoiceLines, type InvoiceInput, type InvoiceLine } from "./model";
 import { InvoicePaper } from "./invoice-paper";
 
@@ -101,17 +102,17 @@ export function InvoiceForm({ job, latest, today, preset, deposit }: {
             onChange={event => update(i, {description: event.target.value})} /></label>
           {lines.length > 1 && <button type="button" className="text-link" onClick={() => setLines(all => all.filter((_, j) => j !== i))}>ลบ</button>}
           <div className="po-line-fields iv-line-fields">
-            <label>จำนวน<input inputMode="decimal" required value={line.quantity} onChange={event => update(i, {quantity: event.target.value})} /></label>
+            <label>จำนวน<input inputMode="decimal" required value={line.quantity} onChange={event => update(i, {quantity: withoutCommas(event.target.value)})} /></label>
             <label>หน่วย<input required maxLength={30} value={line.unit} onChange={event => update(i, {unit: event.target.value})} /></label>
-            <label>ราคาต่อหน่วย<input inputMode="decimal" required value={line.price} placeholder="0.00" onChange={event => update(i, {price: event.target.value})} /></label>
-            <label>ส่วนลด (บาท)<input inputMode="decimal" value={line.discount} placeholder="0.00" onChange={event => update(i, {discount: event.target.value})} /></label>
+            <label>ราคาต่อหน่วย<input inputMode="decimal" required value={line.price} placeholder="0.00" onChange={event => update(i, {price: withoutCommas(event.target.value)})} /></label>
+            <label>ส่วนลด (บาท)<input inputMode="decimal" value={line.discount} placeholder="0.00" onChange={event => update(i, {discount: withoutCommas(event.target.value)})} /></label>
           </div>
           <label className="iv-line-vat"><input type="checkbox" checked={line.vat !== false} onChange={event => update(i, {vat: event.target.checked})} />คิด VAT 7%</label>
         </div>)}
         {tooLong && <p className="repair-error" role="alert">{onePage}</p>}
         {lines.length < maxInvoiceLines && !tooLong && <button type="button" className="ghost-button" onClick={() => setLines(all => [...all, blankLine()])}>เพิ่มรายการ</button>}
         <div className="po-grid">
-          {field("ส่วนลดท้ายใบ (บาท)", "discount", {inputMode: "decimal", placeholder: "0.00"})}
+          {field("ส่วนลดท้ายใบ (บาท)", "discount", {inputMode: "decimal", placeholder: "0.00", onChange: event => set("discount", withoutCommas(event.target.value))})}
         </div>
         <label>หมายเหตุ<textarea rows={2} maxLength={1000} value={head.remark} onChange={event => set("remark", event.target.value)} /></label>
         {deposit ? <p className="info-note">ลูกค้าจ่ายมัดจำแล้ว ระบบจะพิมพ์ยอดที่หักมัดจำและยอดคงเหลือไว้ในช่องหมายเหตุให้เอง</p> : null}
