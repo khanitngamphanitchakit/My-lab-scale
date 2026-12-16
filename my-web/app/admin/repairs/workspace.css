@@ -314,6 +314,8 @@ div.handover-form { display: grid; gap: .8rem; }
 .quote-fold > summary { cursor: pointer; padding: 1rem clamp(1.1rem, 2.4vw, 1.4rem); font-size: 1.05rem; font-weight: 700; }
 .quote-fold > summary small { margin-left: .5rem; color: var(--muted, #64748b); font-size: .82rem; font-weight: 500; }
 .quote-fold[open] > summary small { display: none; }
+.step-back > .repair-form { padding: 0 clamp(1.1rem, 2.4vw, 1.4rem) 1.2rem; }
+#billing > .job-reference { margin-top: 1.2rem; }
 .quote-fold > .surface { border: 0; box-shadow: none; margin: 0; }
 /* The fold's summary already names the paper, so only the heading hides; the print / PDF buttons stay. */
 .quote-fold > .quote-panel > .surface-head > :is(h2, div:not(.page-actions)) { display: none; }

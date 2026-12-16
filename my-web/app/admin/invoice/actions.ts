@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { currentOperator } from "../session";
 import type { InvoiceInput } from "./model";
-import { issueInvoice } from "./store";
+import { issueInvoice, skipInvoice } from "./store";
 
 const text = (value: unknown, max: number) => typeof value === "string" ? value.slice(0, max) : "";
 
@@ -21,6 +21,16 @@ export async function saveInvoice(job: number, latest: number, key: string, raw:
       unit: text(line?.unit, 60), price: text(line?.price, 20), discount: text(line?.discount, 20), vat: line?.vat !== false})),
   };
   const error = await issueInvoice(actor, job, latest, key, input);
+  if (error) return {error};
+  revalidatePath("/admin");
+  return {ok: true};
+}
+
+export async function sendToClosing(job: number, latest: number, key: string): Promise<{error: string} | {ok: true}> {
+  const actor = await currentOperator();
+  if (!actor) redirect("/admin");
+  if (!Number.isSafeInteger(job) || !Number.isSafeInteger(latest) || typeof key !== "string" || !/^[0-9a-f-]{16,64}$/.test(key)) return {error: "ข้อมูลใบงานไม่ถูกต้อง"};
+  const error = await skipInvoice(actor, job, latest, key);
   if (error) return {error};
   revalidatePath("/admin");
   return {ok: true};

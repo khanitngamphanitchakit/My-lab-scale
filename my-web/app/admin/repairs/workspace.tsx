@@ -7,14 +7,14 @@ import { QuotationPanel, QuotationProvider } from "./quotation-panel";
 import { canEditQuotation, canOpenJob, canPreviewQuotation, canRequestParts, hasAccess, operatorName, quotationResponseLabel, tracksQuotationResponses } from "./permissions";
 import { readJobParts } from "./parts-store";
 import { PartsPanel } from "./parts-panel";
-import { appointedStatus, appointmentPrefix, approvedStatus, billingStage, cancelledStatus, deliveredStatus, jobNumber, partsStage, stageOf, statusLabel, workflow } from "./model";
+import { appointedStatus, appointmentPrefix, approvedStatus, billingStage, cancelledStatus, deliveredStatus, jobNumber, noChargeStatus, partsStage, stageOf, statusLabel, workflow } from "./model";
 import { DeliverStep, HandoverHead, NotifyStep } from "./handover";
 import { ExtraCost } from "./extra-cost";
 import { QuoteDecision } from "./quote-decision";
 import { StartRepair } from "./start-repair";
 import { WorkStep } from "./work-step";
 import { inMyQueue } from "./permissions";
-import { availableStatuses, canAssessCharge, canDecideQuotation, canFinishWork, canStartInspection, canStartRepair, canSet, canManageIntake, canWork, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
+import { availableStatuses, canAssessCharge, canDecideQuotation, canFinishWork, canStartInspection, canStartRepair, canSet, canManageIntake, canWork, correctionTargets, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
 import { IntakeEditor } from "./intake-editor";
 import { JobQueue, type RequestsMenu } from "./job-queue";
 import { CustomerReview } from "./customer-review";
@@ -24,9 +24,11 @@ import { canAnalyse, canBeginWork, canReportExtraCost, canReviseApproved, needsA
 import { Icon } from "../shell";
 import { isTabKey, queueTabs } from "../shell-links";
 import { InvoiceBilling, InvoiceDocument } from "../invoice/view";
+import { SkipInvoice } from "../invoice/skip-invoice";
+import { invoicesReady, noBillNote } from "../invoice/store";
 import { TrackingCard } from "./tracking-card";
 import { JobHeader } from "./job-header";
-import { inspectionFeeFrom } from "./quotation";
+import { billsNothing, inspectionFeeFrom } from "./quotation";
 import { jobViewMode, partsNow, waitingTitle } from "./job-panel";
 import type { JobTiming } from "./dashboard-model";
 import "./workspace.css";
@@ -76,8 +78,9 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const responseLabel = tracksQuotationResponses(actor) && quotationResponseLabel(job.status, job.quotationStatus);
     const findings = latestFindings(detail.findings);
     if (!canOpenJob(actor,job.status)) return <section className="repair-work"><PageHead title="ไม่มีสิทธิ์เปิดใบงานนี้" lead="เลือกใบงานจากเมนูที่ได้รับอนุญาต" /></section>;
-    const decided = entries.find(entry => entry.status === approvedStatus || entry.status === cancelledStatus);
+    const decided = entries.find(entry => [approvedStatus, cancelledStatus, noChargeStatus].includes(entry.status));
     const inspectionOnly = decided?.status === cancelledStatus ? decided : undefined;
+    const nothingToBill = billsNothing(decided) && await invoicesReady();
     const history = <section className="surface" id="history">
         <div className="surface-head"><div><h2>ประวัติงานซ่อม</h2><p>บันทึกทั้งหมด {entries.length} รายการ เรียงจากล่าสุด</p></div></div>
         <ol className="repair-timeline">{entries.map(entry => <li key={entry.id}>
@@ -209,6 +212,10 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
 
     // The default view (spec 6.4): what this person must do now, then folded references, with the timeline beside them.
     const requestNow = requestAllowed && partsNow(actor, job.status);
+    const billing = job.status === waitingStatus(billingStage) && canSet(actor, invoicedStatus) &&
+      <InvoiceBilling job={id} latest={latest.id} customer={job.customer} quote={quotation.quote} inspectionFee={inspectionOnly ? inspectionFeeFrom(inspectionOnly.note) : null}
+        deposit={deposit?.amount_satang ?? null}
+        fallback={<RepairForm key={latest.id} billing inspectionFee={Boolean(inspectionOnly)} actor={actor} job={id} latest={latest.id} status={job.status} />} />;
     const now = [
       startNow,
       finishNow,
@@ -217,12 +224,15 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
       requestNow && partsPanel,
       job.status === waitingStatus(billingStage) && canSet(actor, invoicedStatus) &&
         <section key="billing" className="surface form-card" id="billing">
-          <h2>{inspectionOnly ? "ออกบิลค่าตรวจเช็ค" : "ออกบิล"}</h2>
+          <h2>{nothingToBill ? "งานนี้ไม่มีค่าใช้จ่าย" : inspectionOnly ? "ออกบิลค่าตรวจเช็ค" : "ออกบิล"}</h2>
           {inspectionOnly && <p className="info-note">{inspectionOnly.note}</p>}
-          {depositText && <p className="info-note">ลูกค้าชำระมัดจำค่าตรวจเช็คตอนรับเครื่องแล้ว {depositText} หักออกจากยอดบิล</p>}
-          <InvoiceBilling job={id} latest={latest.id} customer={job.customer} quote={quotation.quote} inspectionFee={inspectionOnly ? inspectionFeeFrom(inspectionOnly.note) : null}
-            deposit={deposit?.amount_satang ?? null}
-            fallback={<RepairForm key={latest.id} billing inspectionFee={Boolean(inspectionOnly)} actor={actor} job={id} latest={latest.id} status={job.status} />} />
+          {depositText && <p className="info-note">{nothingToBill ? <>ลูกค้าชำระมัดจำค่าตรวจเช็คไว้ {depositText} ตรวจเรื่องคืนเงินให้ลูกค้าก่อนส่งปิดงาน</>
+            : <>ลูกค้าชำระมัดจำค่าตรวจเช็คตอนรับเครื่องแล้ว {depositText} หักออกจากยอดบิล</>}</p>}
+          {nothingToBill ? <>
+            <p className="surface-lead">ไม่ต้องออกใบกำกับภาษี กดปุ่มด้านล่างเพื่อส่งไปขั้นปิดงาน</p>
+            <SkipInvoice job={id} latest={latest.id} />
+            <details className="job-reference"><summary>ต้องการออกใบกำกับภาษี</summary>{billing}</details>
+          </> : billing}
         </section>,
       current === workflow[partsStage] && canWork(actor, job.status) &&
         <section key="parts-form" className="surface form-card">
@@ -243,7 +253,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
           <h2>{current === workflow[billingStage] ? "รับชำระเงิน" : "ปิดงาน"}</h2>
           <p className="surface-lead">{current === workflow[billingStage]
             ? "ตรวจยอดที่ลูกค้าชำระให้ครบตามใบแจ้งหนี้ แล้วบันทึกรับชำระ ระบบจะส่งใบงานไปขั้นปิดงาน"
-            : "ตรวจว่ารับชำระครบถ้วนแล้ว จึงบันทึกปิดงาน"}</p>
+            : latest.note === noBillNote ? "งานนี้ไม่มีค่าใช้จ่าย บันทึกปิดงานได้เลย" : "ตรวจว่ารับชำระครบถ้วนแล้ว จึงบันทึกปิดงาน"}</p>
           <RepairForm key={latest.id} lockStage actor={actor} job={id} latest={latest.id} status={job.status} />
         </section>,
     ].filter(Boolean);
@@ -277,6 +287,10 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
               <ExtraCost key={`revise-${latest.id}`} approved job={id} latest={latest.id} />
             </details>}
             <InvoiceDocument job={id} deposit={deposit?.amount_satang ?? null} />
+            {hasAccess(actor,"rollback") && correctionTargets(job.status, job.quotationStatus).length > 0 && <details className="surface quote-fold step-back" id="step-back">
+              <summary>ย้อนสถานะกรณีพิเศษ <small>กดเมื่อบันทึกผิดขั้น</small></summary>
+              <RepairForm key={`back-${latest.id}`} correction quotationStatus={job.quotationStatus} actor={actor} job={id} latest={latest.id} status={job.status} />
+            </details>}
             <TrackingCard job={id} actor={actor} />
             {(hasAccess(actor,"editIntake") || hasAccess(actor,"deleteJob")) && <IntakeEditor key={`intake-${job.id}`} job={job}
               open={editIntake} editable={hasAccess(actor,"editIntake")} deletable={hasAccess(actor,"deleteJob")} note={first.note} reference={first.reference ?? ""} />}

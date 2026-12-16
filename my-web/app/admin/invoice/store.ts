@@ -1,6 +1,7 @@
 import "server-only";
 import { refreshOperator } from "../accounts/staff";
-import { billingStage } from "../repairs/model";
+import { approvedStatus, billingStage, cancelledStatus, noChargeStatus } from "../repairs/model";
+import { billsNothing } from "../repairs/quotation";
 import { canSet, invoicedStatus, operatorName, waitingStatus, type Operator } from "../repairs/permissions";
 import { repairDatabase } from "../repairs/store";
 import { invoiceNumber, invoicePrefix, invoiceProblem, invoiceTotals, type InvoiceInput } from "./model";
@@ -79,6 +80,31 @@ export async function issueInvoice(actor: Operator, job: number, latest: number,
       ON CONFLICT(customer) DO UPDATE SET tax_id=excluded.tax_id, branch=excluded.branch, address=excluded.address,
         customer_code=excluded.customer_code, updated_at=excluded.updated_at`,
       args: [input.customer, input.taxId, input.branch, input.address, input.customerCode, new Date().toISOString()]});
+    await tx.commit();
+    return null;
+  } finally { await tx.close(); }
+}
+
+export const noBillNote = "ไม่มีค่าใช้จ่าย ไม่ต้องออกใบกำกับภาษี ส่งไปขั้นปิดงาน";
+
+/** Sends a job with nothing to charge from billing straight to closing, without using up a tax-invoice number. */
+export async function skipInvoice(actor: Operator, job: number, latest: number, key: string): Promise<string | null> {
+  const tx = await (await repairDatabase()).transaction("write");
+  try {
+    const active = await refreshOperator(tx, actor);
+    if (!active || !canSet(active, invoicedStatus)) return "บัญชีนี้ไม่มีสิทธิ์บันทึกขั้นวางบิล";
+    if ((await tx.execute({sql: "SELECT 1 FROM repair_updates WHERE request_key=?", args: [key]})).rows.length) return null;
+    const head = (await tx.execute({sql: `SELECT u.id,u.status FROM repair_updates u JOIN active_repair_jobs j ON j.id=u.job_id
+      WHERE j.id=? ORDER BY u.id DESC LIMIT 1`, args: [job]})).rows[0];
+    if (!head || Number(head.id) !== latest) return "ใบงานมีการเปลี่ยนแปลง กรุณาโหลดหน้าใหม่ก่อนลองอีกครั้ง";
+    if (str(head.status) !== waitingStatus(billingStage)) return "ใบงานนี้ไม่ได้อยู่ในขั้นออกบิล";
+    const decision = (await tx.execute({sql: "SELECT status,note FROM repair_updates WHERE job_id=? AND status IN (?,?,?) ORDER BY id DESC LIMIT 1",
+      args: [job, approvedStatus, cancelledStatus, noChargeStatus]})).rows[0];
+    if (!billsNothing(decision && {status: str(decision.status), note: str(decision.note)})) return "ใบงานนี้มีค่าใช้จ่าย ต้องออกใบกำกับภาษีก่อน";
+    const entry = await tx.execute({sql: "INSERT INTO repair_updates(job_id,request_key,status,note) VALUES (?,?,?,?) RETURNING id",
+      args: [job, key, waitingStatus(billingStage + 1), noBillNote]});
+    await tx.execute({sql: "INSERT INTO repair_actors(update_id,username,roles) VALUES (?,?,?)",
+      args: [Number(entry.rows[0].id), active.username, JSON.stringify(active.owner ? ["admin"] : active.roles)]});
     await tx.commit();
     return null;
   } finally { await tx.close(); }

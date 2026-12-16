@@ -1,3 +1,5 @@
+import { cancelledStatus, noChargeStatus } from "./model";
+
 export const quotationCompany = {
   name: "บริษัท มาย แล็บ สเกล จำกัด",
   details: [
@@ -162,6 +164,13 @@ export function inspectionFeeFrom(note: string): string {
   const line = note.split("\n")[0].trim();
   if (line.endsWith(" · ไม่มีค่าใช้จ่าย")) return "0.00";
   return / · คิดค่าตรวจเช็ค ([\d,]+\.\d{2}) บาท$/.exec(line)?.[1].replaceAll(",", "") ?? "";
+}
+
+/** Whether a job ends without a bill, from the latest cost decision: free, under warranty, or cancelled without an inspection fee. */
+export function billsNothing(decision: { status: string; note: string } | undefined): boolean {
+  if (!decision) return false;
+  const fee = decision.status === cancelledStatus ? inspectionFeeFrom(decision.note) : "";
+  return decision.status === noChargeStatus || (fee !== "" && Number(fee) === 0);
 }
 
 export function bahtWords(satang: number) {

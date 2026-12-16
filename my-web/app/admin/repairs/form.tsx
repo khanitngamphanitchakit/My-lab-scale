@@ -15,7 +15,7 @@ import { FindingsEditor, rowsToFindings } from "./findings-editor";
 
 
 // analysis: the technician's "วิเคราะห์อาการ" form, which also lists the parts to replace for sales.
-export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].options[0], correction = false, billing = false, inspectionFee = false, lockStage = false, analysis = false, stock = [] }: { correction?: boolean; billing?: boolean; inspectionFee?: boolean; lockStage?: boolean; analysis?: boolean; stock?: StockChoice[]; actor: Operator; job?: number; latest?: number; status?: string }) {
+export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].options[0], correction = false, quotationStatus = null, billing = false, inspectionFee = false, lockStage = false, analysis = false, stock = [] }: { correction?: boolean; quotationStatus?: string | null; billing?: boolean; inspectionFee?: boolean; lockStage?: boolean; analysis?: boolean; stock?: StockChoice[]; actor: Operator; job?: number; latest?: number; status?: string }) {
   const [findingRows, setFindingRows] = useState([{ text: "", quantity: "1" }]);
   const router = useRouter();
   const draft = useQuoteDraft();
@@ -117,9 +117,11 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
   if (correction) return <form onSubmit={submit} className="repair-form">
     <fieldset disabled={Boolean(busy)}>
       <input type="hidden" name="correction" value="1" />
+      <p className="info-note">ใช้เมื่อกดผิดขั้น งานจะกลับไปเริ่มขั้นที่เลือก และต้องทำขั้นหลังจากนั้นใหม่ ประวัติเดิมยังอยู่ครบ
+        อะไหล่ที่ตัดสต็อกไปแล้วจะไม่คืนเอง ถ้าไม่ได้ใช้ให้ฝ่ายจัดซื้อรับกลับเข้าสต็อก</p>
       <label>ส่งใบงานกลับไปขั้นตอน<select name="status" required defaultValue="">
         <option value="" disabled>เลือกขั้นตอน</option>
-        {correctionTargets(status).map(target => <option key={target}>{target}</option>)}
+        {correctionTargets(status, quotationStatus).map(target => <option key={target} value={target}>{stageOf(target)?.title}</option>)}
       </select></label>
       <label>เหตุผลที่ย้อนสถานะ<textarea name="note" required maxLength={3000} rows={3} /></label>
       {error && <p className="repair-error" role="alert">{error}</p>}

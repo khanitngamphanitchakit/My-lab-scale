@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { approvedStatus, billingStage, cancelledStatus, chargedStatus, inspectingStatus, jobNumber, stageOf, workflow } from "../admin/repairs/model";
+import { approvedStatus, billingStage, cancelledStatus, chargedStatus, inspectingStatus, jobNumber, stageOf, workflow, noChargeStatus } from "../admin/repairs/model";
 import { waitingStatus } from "../admin/repairs/permissions";
 
 /** Letters and digits customers cannot confuse (no 0/O, 1/I). */
@@ -73,7 +73,9 @@ export function customerProgress(history: HistoryEntry[]): Progress {
   const latest = statuses.at(-1) ?? "";
   const stage = Math.max(0, workflow.indexOf(stageOf(latest)!));
   const done = latest === closedStatus;
-  const cancelled = statuses.lastIndexOf(cancelledStatus) > statuses.lastIndexOf(approvedStatus);
+  // A later approval, free assessment or return to the assessment (a cancel pressed by mistake) undoes the cancellation.
+  const cancelled = statuses.lastIndexOf(cancelledStatus) >
+    Math.max(...[approvedStatus, noChargeStatus, waitingStatus(1)].map(status => statuses.lastIndexOf(status)));
   const stageAt = (status: string) => Math.max(0, workflow.indexOf(stageOf(status)!));
   if (!cancelled) {
     const entries = history.map(({ status, at }) => ({ step: repairStep(status), at }));

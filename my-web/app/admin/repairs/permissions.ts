@@ -1,5 +1,5 @@
 import { analysisStatus } from "./findings";
-import { approvedStatus, cancelledStatus, chargedStatus, inspectingStatus, noChargeStatus, stageOf, workflow } from "./model";
+import { approvedStatus, cancelledStatus, chargedStatus, inspectingStatus, noChargeStatus, stageOf, workflow, billingStage, returnStage } from "./model";
 
 export const roleNames = {
   cs: "บริการลูกค้า", technician: "ช่างเทคนิค", sales: "ฝ่ายขาย", purchasing: "จัดซื้อ",
@@ -108,10 +108,17 @@ export function canViewReceiving(actor: Operator) {
   return (actor.owner || actor.roles.includes("purchasing")) && hasAccess(actor, "stock");
 }
 
-export function correctionTargets(current: string) {
-  const stage = stageOf(current);
-  if (!stage || current === "รับชำระแล้ว" || stage === workflow.at(-1)) return [];
-  return workflow.slice(0, workflow.indexOf(stage)).map((_, index) => waitingStatus(index));
+/** The earlier steps a manager may send a job back to after a wrong press.
+ * Not intake (its details are edited directly), and nothing once the tax invoice is issued: a job has only one.
+ * A quotation sent by mistake may go back to the start of its own step.
+ * A cancelled job skipped the parts and the repair, so it returns to the assessment or to the hand-over only. */
+export function correctionTargets(current: string, quotationStatus: string | null = null) {
+  const at = workflow.findIndex(stage => stage === stageOf(current));
+  if (at < 1 || at === workflow.length - 1 || (at === billingStage && current !== waitingStatus(billingStage))) return [];
+  return workflow.map((_, index) => index)
+    .filter(index => index >= 1 && (index < at || (index === 1 && current === chargedStatus)))
+    .filter(index => quotationStatus !== cancelledStatus || index === 1 || index >= returnStage)
+    .map(waitingStatus);
 }
 
 const rights: Record<string, Role[]> = {

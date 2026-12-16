@@ -584,7 +584,7 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     let revising = false;
     if (correction) {
       if (!hasAccess(actor,"rollback") || !current || handoff || !input.note.trim() ||
-          !correctionTargets(current).includes(input.status)) return "forbidden";
+          !correctionTargets(current, quotationStatus).includes(input.status)) return "forbidden";
     } else if (current && input.status === chargedStatus && stageOf(current) !== workflow[1]) {
       // "พบค่าใช้จ่ายเพิ่ม": a free job sent back to quotation from the parts or repair stage,
       // or an approved one whose quotation must be revised.
