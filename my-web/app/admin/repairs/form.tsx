@@ -22,7 +22,8 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
   const [stageTitle, setStageTitle] = useState((stageOf(status) ?? workflow[0]).title);
   const stage = workflow.find(item => item.title === stageTitle)!;
   const options = actor.owner ? stage.options : availableStatuses(actor,status);
-  const [chosen, setChosen] = useState(status);
+  // After the invoice the next thing finance records is the payment, so that is what the form starts on.
+  const [chosen, setChosen] = useState(status === invoicedStatus || status === "รอชำระเงิน" ? "รับชำระแล้ว" : status);
   const selectedStatus = analysis ? analysisStatus : options.includes(chosen) ? chosen : options[0];
   const technicianEntry = job > 0 && canRecordEstimate(actor, status, selectedStatus);
   const next = handoffAfter.indexOf(selectedStatus) + 1;

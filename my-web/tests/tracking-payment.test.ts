@@ -34,7 +34,7 @@ describe("the payment step on the customer's page", () => {
     const job = await cancelledAtBilling(null);
     expect((await seen(job)).steps).not.toContain("ชำระค่าตรวจเช็ค");
     expect(await skipInvoice(people.finance, job, (await jobState(job)).latest, randomUUID())).toBeNull();
-    expect(await seen(job)).toMatchObject({ now: "เสร็จสิ้น", done: false });
+    expect(await seen(job)).toMatchObject({ now: "รอปิดงาน", done: false });
     await advance(people.finance, job, "ปิดงานแล้ว");
     expect(await seen(job)).toEqual({ steps: ["รับเครื่อง", "ตรวจและประเมินราคา", "ยกเลิกการซ่อม", "ส่งคืนเครื่อง", "เสร็จสิ้น"], now: "เสร็จสิ้น", done: true });
   });
@@ -44,14 +44,17 @@ describe("the payment step on the customer's page", () => {
     await advance(people.finance, job, "ออกใบแจ้งหนี้แล้ว");
     expect((await seen(job)).now).toBe("ชำระค่าตรวจเช็ค");
     await advance(people.finance, job, "รับชำระแล้ว", { handoff: true });
-    expect((await seen(job)).now).toBe("เสร็จสิ้น");
+    expect((await seen(job)).now).toBe("รอปิดงาน");
+    await advance(people.finance, job, "ปิดงานแล้ว");
+    expect(await seen(job)).toMatchObject({ now: "เสร็จสิ้น", done: true });
   });
   it("is not shown for a free job, until the price changes or finance bills it anyway", () => {
     const walk = (...statuses: string[]) => customerProgress(statuses.map((status, i) => ({ status, at: `2026-12-${10 + i}T00:00:00Z`, free: status === noChargeStatus })));
     const free = ["รับเครื่องแล้ว", waitingStatus(1), noChargeStatus, waitingStatus(2)];
     expect(walk(...free).steps).not.toContain("ชำระเงิน");
     const billing = walk(...free, "กำลังซ่อม", waitingStatus(6));
-    expect(billing.steps[billing.current]).toBe("เสร็จสิ้น");
+    expect(billing.steps[billing.current]).toBe("รอปิดงาน");
+    expect(walk(...free).steps.at(-1)).toBe("เสร็จสิ้น");
     expect(billing.times).toHaveLength(billing.steps.length);
     expect(billing.times[billing.current]).toBe("2026-12-15T00:00:00Z");
     expect(walk(...free, chargedStatus).steps).toContain("ชำระเงิน");

@@ -30,6 +30,9 @@ export function parseJobNumber(input: string): number | null {
 export const repairSteps = ["รับเครื่อง", "ตรวจและประเมินราคา", "จัดเตรียมอะไหล่", "ซ่อม", "ตรวจสอบคุณภาพ", "พร้อมส่งคืน", "ส่งมอบ", "ชำระเงิน", "เสร็จสิ้น"];
 export const cancelledSteps = ["รับเครื่อง", "ตรวจและประเมินราคา", "ยกเลิกการซ่อม", "ส่งคืนเครื่อง", "ชำระค่าตรวจเช็ค", "เสร็จสิ้น"];
 
+/** The last step, on either path, while the job waits to be closed. */
+const closingStep = "รอปิดงาน";
+
 /** "ตรวจและประเมินราคา" on both paths. */
 const assessmentStep = 1;
 
@@ -83,8 +86,10 @@ function stepTimes(entries: { step: number; at: string }[], length: number, curr
 
 /** Where the job stands for the customer, from its status history (oldest first). */
 export function customerProgress(history: HistoryEntry[]): Progress {
-  const progress = allSteps(history);
-  return paysNothing(history) ? withoutPayment(progress) : progress;
+  const all = allSteps(history), progress = paysNothing(history) ? withoutPayment(all) : all;
+  const { steps, current, done } = progress;
+  // The last step says "finished" only once the job is closed.
+  return done || current < steps.length - 1 ? progress : { ...progress, steps: [...steps.slice(0, -1), closingStep] };
 }
 
 function allSteps(history: HistoryEntry[]): Progress {

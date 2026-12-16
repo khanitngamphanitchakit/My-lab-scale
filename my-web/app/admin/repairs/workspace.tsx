@@ -139,7 +139,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const preAnalysis = needsAnalysis(job.status);
     const analysing = !customerReview && canAnalyse(actor, job.status);
 
-    const analysisForm = analysing && <section className="surface form-card" id="analysis">
+    const analysisForm = analysing && <section key="analysis" className="surface form-card" id="analysis">
       <h2>วิเคราะห์อาการ</h2>
       <RepairForm key={latest.id} analysis stock={await readStockChoices()} actor={actor} job={id} latest={latest.id} status={job.status} />
     </section>;
@@ -171,12 +171,12 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
       </dl>} />;
 
     // Every action keeps the exact condition it had; only where it shows changed.
-    const startNow = !customerReview && (canStartRepair(actor, job.status) || canBeginWork(actor, job.status)) && <StartRepair job={id} latest={latest.id} />;
-    const finishNow = !customerReview && (canStartInspection(actor, job.status) ? <section className="surface form-card finish-work">
+    const startNow = !customerReview && (canStartRepair(actor, job.status) || canBeginWork(actor, job.status)) && <StartRepair key="start" job={id} latest={latest.id} />;
+    const finishNow = !customerReview && (canStartInspection(actor, job.status) ? <section key="repair" className="surface form-card finish-work">
       <h2>ซ่อม</h2>
       <p className="surface-lead">ซ่อมและสอบเทียบเสร็จแล้ว กดปุ่มด้านล่างเพื่อเริ่มตรวจ QC ระบบจะบันทึกเวลาซ่อมเสร็จให้</p>
       <div className="request-actions"><WorkStep key="inspect" job={id} latest={latest.id} step="inspect" /></div>
-    </section> : canFinishWork(actor, job.status) && <section className="surface form-card finish-work">
+    </section> : canFinishWork(actor, job.status) && <section key="qc" className="surface form-card finish-work">
       <h2>ตรวจ QC</h2>
       <p className="surface-lead">ตรวจผ่านแล้วกด “ผ่าน QC” ใบงานจะส่งให้ฝ่ายบริการลูกค้าแจ้งลูกค้า ถ้ายังไม่ผ่าน ให้ส่งกลับไปซ่อมต่อ</p>
       <div className="request-actions"><WorkStep key="rework" job={id} latest={latest.id} step="rework" /><WorkStep key="finish" job={id} latest={latest.id} step="finish" /></div>
