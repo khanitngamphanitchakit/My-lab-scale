@@ -55,14 +55,18 @@ function SerialPicker({ serials, quantity }: { serials: string[]; quantity: numb
   const [chosen, setChosen] = useState<string[]>([]);
   const [filter, setFilter] = useState("");
   if (!serials.length) return null;
+  // Never more serials than pieces: for one piece another choice replaces the first, otherwise the rest lock once enough are chosen.
+  const full = chosen.length >= quantity, over = chosen.length > quantity;
+  const locked = (serial: string) => full && quantity !== 1 && !chosen.includes(serial);
   const shown = serials.filter(s => s.toLowerCase().includes(filter.toLowerCase())).slice(0, 200);
   return <div className="serial-picker">
     <div className="serial-head"><strong>เลือก S/N ที่จ่ายออก</strong>
-      <span>เลือกแล้ว {chosen.length}/{quantity} · ไม่เลือกก็ได้ถ้าไม่ต้องติดตาม S/N</span></div>
+      {over ? <span className="serial-over" role="status">เลือกแล้ว {chosen.length}/{quantity} · เกินจำนวน เอาออก {chosen.length - quantity} หมายเลข</span>
+        : <span>เลือกแล้ว {chosen.length}/{quantity} · ไม่เลือกก็ได้ถ้าไม่ต้องติดตาม S/N</span>}</div>
     {serials.length > 12 && <input type="search" placeholder="ค้นหา S/N" value={filter} onChange={e => setFilter(e.target.value)} />}
-    <div className="serial-options">{shown.map(serial => <label key={serial} className={chosen.includes(serial) ? "picked" : undefined}>
-      <input type="checkbox" name="serial" value={serial} checked={chosen.includes(serial)}
-        onChange={e => setChosen(e.target.checked ? [...chosen, serial] : chosen.filter(s => s !== serial))} /> {serial}
+    <div className="serial-options">{shown.map(serial => <label key={serial} className={chosen.includes(serial) ? "picked" : locked(serial) ? "locked" : undefined}>
+      <input type="checkbox" name="serial" value={serial} checked={chosen.includes(serial)} disabled={locked(serial)}
+        onChange={e => setChosen(e.target.checked ? (quantity === 1 ? [serial] : [...chosen, serial]) : chosen.filter(s => s !== serial))} /> {serial}
     </label>)}</div>
   </div>;
 }

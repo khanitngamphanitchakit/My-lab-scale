@@ -51,7 +51,7 @@ export async function PartRequests({ actor }: { actor: Operator }) {
             <Link href={`/admin?view=stock&part=${encodeURIComponent(r.part_code)}`}><strong>{r.part_name}</strong><small>{r.part_code}</small></Link></div></td>
           <td className="num" data-label="จำนวน">{r.quantity}</td>
           <td className="num" data-label="คงเหลือ">{r.on_hand ?? "—"}</td>
-          <td data-label="ผู้ขอ">{r.requested_by}<small>{stamp.format(new Date(r.requested_at))}</small></td>
+          <td className="requester" data-label="ผู้ขอ">{r.requested_by}<small>{stamp.format(new Date(r.requested_at))}</small></td>
           <td>
             <span className={`stock-pill ${r.status === "pending" ? "low" : r.status === "issued" ? "ok" : "out"}`}>{requestLabels[r.status]}</span>
             {r.handled_by && <small>{r.handled_by} · {r.handled_at && stamp.format(new Date(r.handled_at))}</small>}

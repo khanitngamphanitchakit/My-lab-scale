@@ -51,7 +51,9 @@
 .serial-options { display: flex; flex-wrap: wrap; gap: .35rem; max-height: 12rem; overflow: auto; }
 .repair-form .serial-options label { display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .6rem; border: 1px solid var(--rule); border-radius: 999px; background: white; font-weight: 400; font-size: .85rem; cursor: pointer; }
 .repair-form .serial-options label.picked { border-color: var(--brand); background: var(--brand-soft); }
+.repair-form .serial-options label.locked { opacity: .5; cursor: not-allowed; }
 .repair-form .serial-options input { width: auto; min-height: 0; }
+.serial-head .serial-over { color: var(--late); font-weight: 600; }
 .serial-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
 .serial-chips li { padding: .25rem .65rem; border-radius: 999px; background: var(--paper); border: 1px solid var(--rule); font-size: .85rem; font-variant-numeric: tabular-nums; }
 
@@ -60,7 +62,7 @@
 .request-decision fieldset { gap: .6rem; }
 :is(.stock-page, .queue-requests) .queue-table .ghost-button { margin-top: .5rem; }
 
-@media (min-width: 1061px) { .stock-page .queue-table table { min-width: 44rem; } }
+@media (min-width: 1061px) { .stock-page .queue-table table { min-width: 44rem; } :is(.stock-page, .queue-requests) .queue-table .requester { min-width: 8.5rem; } }
 /* Narrow screens: the photo sits beside the part's details in its card. */
 @media (max-width: 1060px) {
   :is(.stock-page, .queue-requests) .queue-table .num { text-align: left; }
