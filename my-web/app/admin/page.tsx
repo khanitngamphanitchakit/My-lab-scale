@@ -41,9 +41,9 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
           <div className="login-content">
             <Image src="/logo.png" alt="My Lab Scale" width={104} height={40} />
             <h1>เข้าสู่ระบบสำหรับพนักงาน</h1>
-            <p>ใช้อีเมลหรือชื่อผู้ใช้และรหัสผ่านที่ผู้ดูแลระบบสร้างให้</p>
+            <p>ใช้ชื่อผู้ใช้และรหัสผ่านที่ผู้ดูแลระบบสร้างให้</p>
             <form action={login} className="login-form">
-              <label htmlFor="username">อีเมลหรือชื่อผู้ใช้</label>
+              <label htmlFor="username">ชื่อผู้ใช้</label>
               <input id="username" name="username" placeholder="Account" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
               <label htmlFor="password">รหัสผ่าน</label>
               <input id="password" name="password" type="password" placeholder="••••••••" autoComplete="current-password" required />
@@ -119,7 +119,7 @@ async function AdminPanel({ searchParams }: PageProps<"/admin">) {
         <header className="accounts-head"><h1>บัญชีของฉัน</h1></header>
         <dl className="account-editor profile-details">
           <div><dt>ชื่อแสดง</dt><dd>{actor.displayName || actor.username}</dd></div>
-          <div><dt>อีเมลหรือชื่อผู้ใช้</dt><dd>{actor.username}</dd></div>
+          <div><dt>ชื่อผู้ใช้</dt><dd>{actor.username}</dd></div>
           <div><dt>สิทธิ์</dt><dd>{actor.owner ? "ผู้ดูแลระบบ" : actor.roles.map(role => roleNames[role]).join(" / ") || "ยังไม่ระบุแผนก"}</dd></div>
         </dl>
       </section> : !firstQueue && !selected ? <p className="surface">บัญชีนี้ยังไม่มีเมนูงานที่ได้รับอนุญาต</p>

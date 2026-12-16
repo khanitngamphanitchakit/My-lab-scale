@@ -14,8 +14,8 @@ const feedback: Record<string, string> = {
   deleted: "ลบบัญชีพนักงานแล้ว",
   missing: "ไม่พบบัญชีพนักงานนี้ในระบบ",
   invalidDelete: "ไม่สามารถลบบัญชีนี้ได้",
-  conflict: "อีเมลหรือชื่อผู้ใช้ซ้ำ หรือบัญชีนี้ต้องตั้งรหัสผ่านใหม่",
-  invalid: "ตรวจสอบชื่อ อีเมลหรือชื่อผู้ใช้ แผนก และรหัสผ่าน (อย่างน้อย 8 ตัว และมีตัวอักษรอย่างน้อย 1 ตัว)",
+  conflict: "ชื่อผู้ใช้ซ้ำ หรือบัญชีนี้ต้องตั้งรหัสผ่านใหม่",
+  invalid: "ตรวจสอบชื่อพนักงาน ชื่อผู้ใช้ (อังกฤษหรือตัวเลข) แผนก และรหัสผ่าน (อย่างน้อย 8 ตัว และมีตัวอักษรอย่างน้อย 1 ตัว)",
 };
 
 function Fields({ account }: {account?: Account}) {
@@ -24,7 +24,8 @@ function Fields({ account }: {account?: Account}) {
   return <form action={manageStaff} className="repair-form staff-fields"><fieldset>
     {account && <input type="hidden" name="previous" value={account.username} />}
     <label>ชื่อพนักงาน<input name="displayName" required maxLength={100} defaultValue={account?.displayName} /></label>
-    <label>อีเมลหรือชื่อผู้ใช้<input name="username" required placeholder="เช่น nid@mylabscale.co.th" maxLength={254}
+    <label>ชื่อผู้ใช้ (ตัวอักษรอังกฤษหรือตัวเลข)<input name="username" required placeholder="เช่น cs.02" maxLength={40}
+      pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{1,39}" title="ใช้ตัวอักษรอังกฤษ ตัวเลข จุด ขีด หรือขีดล่าง 2–40 ตัว ขึ้นต้นด้วยตัวอักษรหรือตัวเลข"
       autoCapitalize="none" readOnly={keepId} defaultValue={keepId ? account.username : ""} /></label>
     <label>{account?.active && !shared ? "รหัสผ่านใหม่ (อย่างน้อย 8 ตัว และมีตัวอักษร เว้นว่างเพื่อใช้รหัสเดิม)" : "ตั้งรหัสผ่านส่วนตัว (อย่างน้อย 8 ตัว และมีตัวอักษร)"}
       <input type="password" name="password" minLength={8} maxLength={256} pattern=".*\p{L}.*" title="ต้องมีตัวอักษรอย่างน้อย 1 ตัว ใช้ตัวเลขล้วนไม่ได้" autoComplete="new-password" required={!account?.active || shared} /></label>
@@ -46,7 +47,7 @@ export async function AccountsPanel({ result, edit, editable }: { result?: strin
     </header>
     {result && Object.hasOwn(feedback,result) && <p className="account-feedback" role="status">{feedback[result]}</p>}
     <div className="staff-table"><table>
-      <thead><tr><th scope="col">ชื่อแสดง</th><th scope="col">อีเมล / ชื่อผู้ใช้</th><th scope="col">แผนก</th>
+      <thead><tr><th scope="col">ชื่อแสดง</th><th scope="col">ชื่อผู้ใช้</th><th scope="col">แผนก</th>
         <th scope="col">สิทธิ์</th><th scope="col">สถานะ</th><th scope="col"><span className="sr-only">จัดการบัญชี</span></th></tr></thead>
       <tbody>
         <tr><th scope="row">ผู้ดูแลระบบ</th><td>admin</td><td>—</td><td>Admin</td>

@@ -34,8 +34,7 @@ export async function manageStaff(form: FormData) {
   }
   let result = "invalid";
   const validUsername = /^[a-z0-9][a-z0-9_.-]{1,39}$/.test(username);
-  const validEmail = username.length <= 254 && /^[a-z0-9][a-z0-9._%+-]*@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(username);
-  if ((validUsername || validEmail) && username !== "admin") {
+  if (validUsername && username !== "admin") {
     if (action === "disable" && previous && previous !== "admin") {
       await disableStaff(previous); result = "saved";
     } else if (!legacyStaffId(username) && name && name.length <= 100 &&
