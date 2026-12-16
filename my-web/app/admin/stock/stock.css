@@ -63,6 +63,8 @@
 :is(.stock-page, .queue-requests) .queue-table .ghost-button { margin-top: .5rem; }
 
 @media (min-width: 1061px) { .stock-page .queue-table table { min-width: 44rem; } :is(.stock-page, .queue-requests) .queue-table .requester { min-width: 8.5rem; } }
+@media (min-width: 1340px) { :is(.stock-page, .queue-requests) .queue-table .part-cell { min-width: 15rem; } }
+@media (min-width: 1500px) { :is(.stock-page, .queue-requests) .queue-table .part-cell { min-width: 19rem; } }
 /* As columns, a cell is never narrower than its longest word, so names and dates are not cut in pieces. */
 @media (min-width: 1061px) { :is(.stock-page, .queue-requests) .queue-table td { overflow-wrap: break-word; } }
 /* Narrow screens: the photo sits beside the part's details in its card. */

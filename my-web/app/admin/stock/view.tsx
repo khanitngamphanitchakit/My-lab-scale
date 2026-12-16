@@ -38,6 +38,12 @@ function Tabs({ tab, pending, orders, actor }: { tab: StockTab | "part"; pending
 }
 
 /** Technicians' part requests. Shown in the stock menu, and in purchasing's "หน้าที่ของฉัน". */
+/** A request keeps "name · brand · model" as one text: the name stands alone, the rest goes beside the code like in the other part tables. */
+function RequestedPart({ name, code }: { name: string; code: string }) {
+  const [title, ...details] = name.split(" · ");
+  return <><strong>{title}</strong><small>{[code, ...details].join(" · ")}</small></>;
+}
+
 export async function PartRequests({ actor }: { actor: Operator }) {
   const requests = await readRequests();
   const serials = await readSerials([...new Set(requests.filter(r => r.status === "pending").map(r => r.part_code))]);
@@ -48,7 +54,7 @@ export async function PartRequests({ actor }: { actor: Operator }) {
         <tbody>{requests.map(r => <tr key={r.request_key}>
           <td className="nowrap"><Link href={`/admin?job=${r.job_id}`}><strong>{jobNumber(r.job_id)}</strong><small>{r.customer}</small></Link></td>
           <td><div className="part-cell">{photos.has(r.part_code) && <PartPhoto code={r.part_code} />}
-            <Link href={`/admin?view=stock&part=${encodeURIComponent(r.part_code)}`}><strong>{r.part_name}</strong><small>{r.part_code}</small></Link></div></td>
+            <Link href={`/admin?view=stock&part=${encodeURIComponent(r.part_code)}`}><RequestedPart name={r.part_name} code={r.part_code} /></Link></div></td>
           <td className="num" data-label="จำนวน">{r.quantity}</td>
           <td className="num" data-label="คงเหลือ">{r.on_hand ?? "—"}</td>
           <td className="requester" data-label="ผู้ขอ">{r.requested_by}<small>{stamp.format(new Date(r.requested_at))}</small></td>
