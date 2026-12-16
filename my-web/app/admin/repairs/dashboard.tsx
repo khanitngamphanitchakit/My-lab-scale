@@ -103,71 +103,74 @@ export function Dashboard({ actor, jobs, data, range }: { actor: Operator; jobs:
         note={<>ยอด <b>{baht(view.awaitingPayment.satang)}</b> บาท</>} />
     </div>
 
+    {/* Two columns that fill on their own, so a short card leaves no gap beside a tall one. */}
     <div className="dash-pair">
-      <section className="surface dash-card dash-attention" id="attention" aria-labelledby="dash-attention-title">
-        <div className="dash-card-head"><h2 id="dash-attention-title">ต้องจัดการ</h2>{hasAccess(actor, "all") && <Link href="/admin?queue=all">ดูใบงานทั้งหมด</Link>}</div>
-        {view.attention.length ? <>
-          <div className="dash-filter" role="radiogroup" aria-label="กรองรายการ">
-            <input type="radio" name="dash-filter" id="dash-f-all" defaultChecked /><label htmlFor="dash-f-all">ทั้งหมด {view.attention.length}</label>
-            <input type="radio" name="dash-filter" id="dash-f-late" /><label htmlFor="dash-f-late">เกินกำหนด {late}</label>
-            <input type="radio" name="dash-filter" id="dash-f-near" /><label htmlFor="dash-f-near">ใกล้กำหนด {view.attention.length - late}</label>
-          </div>
-          <ul className="dash-list">{shown.map(item => {
-            const href = jobLink(item.id);
-            const body = <>
-              <span className="dash-job">{jobNumber(item.id)}</span>
-              <span className="dash-what"><strong>{item.equipment}</strong><small>{item.customer} · {item.stage}</small></span>
-              <span className="dash-side">
-                {item.state === "late"
-                  ? <span className="dash-chip is-late"><Late />เกิน {item.overdueDays} วัน</span>
-                  : <span className="dash-chip is-near"><Near />{item.hoursLeft <= 24 ? `เหลือ ${item.hoursLeft} ชม.` : "เหลือ 1 วัน"}</span>}
-                <small>{item.idleDays ? `ค้าง ${item.idleDays} วัน` : "อัปเดตวันนี้"}</small>
-              </span>
-            </>;
-            return <li key={item.id} data-state={item.state}>{href ? <Link href={href}>{body}</Link> : <div>{body}</div>}</li>;
-          })}</ul>
-          {shown.length < view.attention.length && <p className="dash-footnote">แสดง {shown.length} จาก {view.attention.length} งาน เรียงจากเกินกำหนดนานที่สุด</p>}
-        </> : <p className="dash-empty">ไม่มีงานเกินหรือใกล้กำหนด</p>}
-      </section>
-
-      <section className="surface dash-card dash-money" aria-labelledby="dash-money-title">
-        <div className="dash-card-head"><h2 id="dash-money-title">เงิน · {period}</h2></div>
-        <div>
-          <span className="dash-label">ลูกค้ายืนยันใบเสนอราคา</span>
-          <p className="dash-big">{baht(cash.accepted.satang)} <small>บาท · {cash.accepted.count} ใบ</small></p>
-        </div>
-        <dl>
-          <div><dt>รับชำระแล้ว</dt><dd>{baht(cash.paid.satang)} <small>บาท · {cash.paid.count} งาน</small></dd></div>
-          <div><dt>รอรับชำระ</dt><dd>{baht(view.awaitingPayment.satang)} <small>บาท · {view.awaitingPayment.count} งาน</small></dd></div>
-          <div><dt>รอลูกค้าตอบ</dt><dd>{baht(view.quotesWaiting.satang)} <small>บาท · {view.quotesWaiting.count} ใบ</small></dd></div>
-          <div><dt>เวลาซ่อมเฉลี่ย</dt><dd>{cash.averageDays ?? "–"} <small>{cash.averageDays === null ? `ยังไม่มีงานปิด${period}` : "วัน (รับเข้าถึงปิดงาน)"}</small></dd></div>
-        </dl>
-        <div className="dash-rate">
-          <span className="dash-label">อัตราลูกค้ายืนยันใบเสนอราคา {cash.acceptance === null ? "" : <b>{cash.acceptance}%</b>}</span>
-          {decided ? <>
-            <div className="dash-rate-bar" role="img" aria-label={`ยืนยัน ${cash.accepted.count} ใบ ยกเลิก ${cash.declined} ใบ`}>
-              {cash.accepted.count > 0 && <i style={{ flexGrow: cash.accepted.count, background: "#257de0" }} title={`ยืนยัน ${cash.accepted.count} ใบ`} />}
-              {cash.declined > 0 && <i style={{ flexGrow: cash.declined, background: "#f47230" }} title={`ยกเลิก ${cash.declined} ใบ`} />}
+      <div className="dash-column">
+        <section className="surface dash-card dash-attention" id="attention" aria-labelledby="dash-attention-title">
+          <div className="dash-card-head"><h2 id="dash-attention-title">ต้องจัดการ</h2>{hasAccess(actor, "all") && <Link href="/admin?queue=all">ดูใบงานทั้งหมด</Link>}</div>
+          {view.attention.length ? <>
+            <div className="dash-filter" role="radiogroup" aria-label="กรองรายการ">
+              <input type="radio" name="dash-filter" id="dash-f-all" defaultChecked /><label htmlFor="dash-f-all">ทั้งหมด {view.attention.length}</label>
+              <input type="radio" name="dash-filter" id="dash-f-late" /><label htmlFor="dash-f-late">เกินกำหนด {late}</label>
+              <input type="radio" name="dash-filter" id="dash-f-near" /><label htmlFor="dash-f-near">ใกล้กำหนด {view.attention.length - late}</label>
             </div>
-            <div className="dash-legend"><span><i style={{ background: "#257de0" }} />ยืนยัน {cash.accepted.count}</span><span><i style={{ background: "#f47230" }} />ยกเลิก {cash.declined}</span></div>
-          </> : <small className="dash-empty">ยังไม่มีลูกค้าตอบ{period}</small>}
-        </div>
-        <p className="dash-footnote">ยอดเงินใช้ยอดใบแจ้งหนี้ ถ้ายังไม่ออกใช้ยอดใบเสนอราคา</p>
-      </section>
-    </div>
+            <ul className="dash-list">{shown.map(item => {
+              const href = jobLink(item.id);
+              const body = <>
+                <span className="dash-job">{jobNumber(item.id)}</span>
+                <span className="dash-what"><strong>{item.equipment}</strong><small>{item.customer} · {item.stage}</small></span>
+                <span className="dash-side">
+                  {item.state === "late"
+                    ? <span className="dash-chip is-late"><Late />เกิน {item.overdueDays} วัน</span>
+                    : <span className="dash-chip is-near"><Near />{item.hoursLeft <= 24 ? `เหลือ ${item.hoursLeft} ชม.` : "เหลือ 1 วัน"}</span>}
+                  <small>{item.idleDays ? `ค้าง ${item.idleDays} วัน` : "อัปเดตวันนี้"}</small>
+                </span>
+              </>;
+              return <li key={item.id} data-state={item.state}>{href ? <Link href={href}>{body}</Link> : <div>{body}</div>}</li>;
+            })}</ul>
+            {shown.length < view.attention.length && <p className="dash-footnote">แสดง {shown.length} จาก {view.attention.length} งาน เรียงจากเกินกำหนดนานที่สุด</p>}
+          </> : <p className="dash-empty">ไม่มีงานเกินหรือใกล้กำหนด</p>}
+        </section>
 
-    <div className="dash-pair">
-      <section className="surface dash-card" aria-labelledby="dash-pipe-title">
-        <div className="dash-card-head"><h2 id="dash-pipe-title">งานเปิดแยกตามขั้นตอน</h2></div>
-        <ScaleSummary rows={view.pipeline} />
-        <p className="dash-closed-total">ปิดงานแล้วทั้งหมด {view.closed}</p>
-      </section>
+        <section className="surface dash-card dash-pipe" aria-labelledby="dash-pipe-title">
+          <div className="dash-card-head"><h2 id="dash-pipe-title">งานเปิดแยกตามขั้นตอน</h2></div>
+          <ScaleSummary rows={view.pipeline} />
+          <p className="dash-closed-total">ปิดงานแล้วทั้งหมด {view.closed}</p>
+        </section>
+      </div>
 
-      <section className="surface dash-card dash-trend" aria-labelledby="dash-trend-title">
-        <div className="dash-card-head"><h2 id="dash-trend-title">รับเข้า เทียบ ปิดงาน · 6 เดือน</h2></div>
-        <Trend rows={view.trend} />
-        <div className="dash-legend"><span><i style={{ background: "#257de0" }} />รับเข้า</span><span><i style={{ background: "#f47230" }} />ปิดงาน</span></div>
-      </section>
+      <div className="dash-column">
+        <section className="surface dash-card dash-money" aria-labelledby="dash-money-title">
+          <div className="dash-card-head"><h2 id="dash-money-title">เงิน · {period}</h2></div>
+          <div>
+            <span className="dash-label">ลูกค้ายืนยันใบเสนอราคา</span>
+            <p className="dash-big">{baht(cash.accepted.satang)} <small>บาท · {cash.accepted.count} ใบ</small></p>
+          </div>
+          <dl>
+            <div><dt>รับชำระแล้ว</dt><dd>{baht(cash.paid.satang)} <small>บาท · {cash.paid.count} งาน</small></dd></div>
+            <div><dt>รอรับชำระ</dt><dd>{baht(view.awaitingPayment.satang)} <small>บาท · {view.awaitingPayment.count} งาน</small></dd></div>
+            <div><dt>รอลูกค้าตอบ</dt><dd>{baht(view.quotesWaiting.satang)} <small>บาท · {view.quotesWaiting.count} ใบ</small></dd></div>
+            <div><dt>เวลาซ่อมเฉลี่ย</dt><dd>{cash.averageDays ?? "–"} <small>{cash.averageDays === null ? `ยังไม่มีงานปิด${period}` : "วัน (รับเข้าถึงปิดงาน)"}</small></dd></div>
+          </dl>
+          <div className="dash-rate">
+            <span className="dash-label">อัตราลูกค้ายืนยันใบเสนอราคา {cash.acceptance === null ? "" : <b>{cash.acceptance}%</b>}</span>
+            {decided ? <>
+              <div className="dash-rate-bar" role="img" aria-label={`ยืนยัน ${cash.accepted.count} ใบ ยกเลิก ${cash.declined} ใบ`}>
+                {cash.accepted.count > 0 && <i style={{ flexGrow: cash.accepted.count, background: "#257de0" }} title={`ยืนยัน ${cash.accepted.count} ใบ`} />}
+                {cash.declined > 0 && <i style={{ flexGrow: cash.declined, background: "#f47230" }} title={`ยกเลิก ${cash.declined} ใบ`} />}
+              </div>
+              <div className="dash-legend"><span><i style={{ background: "#257de0" }} />ยืนยัน {cash.accepted.count}</span><span><i style={{ background: "#f47230" }} />ยกเลิก {cash.declined}</span></div>
+            </> : <small className="dash-empty">ยังไม่มีลูกค้าตอบ{period}</small>}
+          </div>
+          <p className="dash-footnote">ยอดเงินใช้ยอดใบแจ้งหนี้ ถ้ายังไม่ออกใช้ยอดใบเสนอราคา</p>
+        </section>
+
+        <section className="surface dash-card dash-trend" aria-labelledby="dash-trend-title">
+          <div className="dash-card-head"><h2 id="dash-trend-title">รับเข้า เทียบ ปิดงาน · 6 เดือน</h2></div>
+          <Trend rows={view.trend} />
+          <div className="dash-legend"><span><i style={{ background: "#257de0" }} />รับเข้า</span><span><i style={{ background: "#f47230" }} />ปิดงาน</span></div>
+        </section>
+      </div>
     </div>
 
     <section className="surface dash-card" aria-labelledby="dash-activity-title">
