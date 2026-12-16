@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { awaitsPartRequest, inMyQueue, technicianQueueInMine } from "./permissions";
+import { awaitsFirstRequest, awaitsPartRequest, inMyQueue, technicianQueueInMine } from "./permissions";
 import { awaitsQuotationResponse, canAnalyse, canBeginWork, canFinishWork, canStartInspection, needsAnalysis, canAssessCharge, canDecideQuotation, canStartRepair, canEditQuotation, canRequestParts, canSet, hasAccess, jobMenuRoles, quotationResponseLabel, tracksQuotationResponses, waitingStatus, type Operator, type QueueFilter } from "./permissions";
 import { appointedStatus, approvedStatus, cancelledStatus, jobNumber, noChargeStatus, stageOf, statusLabel, workflow } from "./model";
 import type { RepairJob } from "./store";
@@ -70,7 +70,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { j
   // Jobs the technician has analysed are the ones sales can price now.
   const queue = filter === "quotation"
     ? [...jobs.filter(job => job.status === analysisStatus), ...jobs.filter(job => job.status !== analysisStatus)]
-    : partsQueue ? jobs.filter(job => canRequestParts(actor, job.status, job.quotationStatus))
+    : partsQueue ? jobs.filter(job => awaitsFirstRequest(actor, job))
     : jobs;
   // Late jobs rise to the top (spec 6.3); otherwise the list keeps its order.
   const visible = queueOrder(queue.filter(job => (!item || forItem(job, item)) &&

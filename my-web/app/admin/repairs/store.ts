@@ -169,7 +169,8 @@ export async function repairDatabase() {
   return db;
 }
 
-export type RepairJob = { id: number; customer: string; equipment: string; serial: string; status: string; updated: string; latest: number; version: number; quotationStatus: string | null };
+export type RepairJob = { id: number; customer: string; equipment: string; serial: string; status: string; updated: string; latest: number; version: number; quotationStatus: string | null;
+  /** Part requests the job may still send (one per approval); read by listJobs only. */ partRounds?: number };
 type Entry = { id: number; is_override: number; status: string; note: string; created_at: string; kind: string | null; reference: string | null; username: string | null; amount_satang: number | null };
 type Photo = { id: number; update_id: number };
 export type CustomerUpdate = {
@@ -191,9 +192,18 @@ export function jobSummaryQuery(id?: number) {
     : {sql: sql + " WHERE j.id=?", args: [...quotationCycleStatuses, id]};
 }
 
+// Approvals and free assessments of one job, each allowing one part request; keeping the earlier quotation allows none.
+export const partRoundsSql = (job: string) => `SELECT COUNT(*) FROM repair_updates u WHERE u.job_id=${job} AND u.status IN (?,?)
+  AND NOT EXISTS (SELECT 1 FROM repair_references r WHERE r.update_id=u.id AND r.kind=?)`;
+export const partRoundsArgs = [approvedStatus, noChargeStatus, keptQuoteKind];
+
 export async function listJobs() {
   const db = await repairDatabase();
-  return (await db.execute(jobSummaryQuery())).rows.map(row => ({...row})) as unknown as RepairJob[];
+  const summary = jobSummaryQuery();
+  // The same count requestParts checks: approvals minus the requests already sent (rejected ones do not count).
+  return (await db.execute({sql: `SELECT s.*, (${partRoundsSql("s.id")}) -
+      (SELECT COUNT(DISTINCT requested_at) FROM part_requests WHERE job_id=s.id AND status<>'rejected') AS "partRounds"
+    FROM (${summary.sql}) s ORDER BY s.latest DESC`, args: [...partRoundsArgs, ...summary.args]})).rows.map(row => ({...row})) as unknown as RepairJob[];
 }
 
 export type Activity = { id: number; job_id: number; status: string; created_at: string; username: string | null; equipment: string; customer: string };

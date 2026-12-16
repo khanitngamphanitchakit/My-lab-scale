@@ -34,6 +34,14 @@ describe("pages per department follow the stage table", () => {
     expect(queueTabs(people.buyer, []).map(tab => tab.key)).toContain("parts");
     expect(inMyQueue(people.sales, ready.status, ready.quotationStatus)).toBe(false);
   });
+  it("the parts tab counts only jobs whose request is still to be sent", () => {
+    const tab = (job: { status: string; quotationStatus: string | null; partRounds?: number }) => queueTabs(people.buyer, [job]).find(item => item.key === "parts")?.count;
+    const waiting = { status: "รอเริ่มขั้นตอน จัดการอะไหล่", quotationStatus: approvedStatus };
+    expect(tab({ ...waiting, partRounds: 1 })).toBe(1);
+    expect(tab({ ...waiting, partRounds: 0 })).toBe(0);
+    expect(tab({ ...waiting, status: "กำลังซ่อม", partRounds: 0 })).toBe(0);
+    expect(tab({ ...waiting, status: "ส่งมอบแล้ว", partRounds: 1 })).toBe(0);
+  });
   it("purchasing's own count is the requests waiting, the same list the page shows, not every job in the parts stage", () => {
     const jobs = [{ status: "รอเริ่มขั้นตอน จัดการอะไหล่", quotationStatus: approvedStatus }];
     const counts = (actor: Operator, waiting: number) => [queueTabs(actor, jobs, waiting).find(tab => tab.key === "mine")?.count,
@@ -47,7 +55,7 @@ describe("pages per department follow the stage table", () => {
     expect(sees(people.sales)).toEqual(["หน้าที่ของฉัน", "งานทั้งหมด", "ปิดแล้ว", "บัญชีของฉัน"]);
   });
   it("purchasing: parts, stock, orders, receiving", () => {
-    expect(sees(people.buyer)).toEqual(["หน้าที่ของฉัน", "ใบงานรอเบิกอะไหล่", "งานทั้งหมด", "ปิดแล้ว", "สต็อกอะไหล่", "สั่งซื้ออะไหล่", "อะไหล่ที่รอรับ", "แดชบอร์ด", "บัญชีของฉัน"]);
+    expect(sees(people.buyer)).toEqual(["หน้าที่ของฉัน", "รอช่างขอเบิก", "งานทั้งหมด", "ปิดแล้ว", "สต็อกอะไหล่", "สั่งซื้ออะไหล่", "อะไหล่ที่รอรับ", "แดชบอร์ด", "บัญชีของฉัน"]);
   });
   it("delivery: deliver and hand-over", () => {
     expect(sees(people.delivery)).toEqual(["หน้าที่ของฉัน", "งานทั้งหมด", "ปิดแล้ว", "บัญชีของฉัน"]);

@@ -252,6 +252,10 @@ export function technicianQueueInMine(actor: Operator) {
 export function awaitsPartRequest(actor: Operator, status: string, quotationStatus: string | null) {
   return stageOf(status) === workflow[2] && canRequestParts(actor, status, quotationStatus);
 }
+/** The parts tab: jobs in the parts stage whose request has not been sent yet; a newly approved price puts the job back. */
+export function awaitsFirstRequest(actor: Operator, job: { status: string; quotationStatus: string | null; partRounds?: number }) {
+  return awaitsPartRequest(actor, job.status, job.quotationStatus) && Number(job.partRounds ?? 1) > 0;
+}
 /** หน้าที่ของฉัน: the jobs this person records the next step on, plus (technicians) jobs ready for a part request. */
 export function inMyQueue(actor: Operator, status: string, quotationStatus: string | null) {
   return matchesQueue(actor, status, "mine", quotationStatus) ||

@@ -2,14 +2,12 @@ import "server-only";
 import { refreshOperator } from "../accounts/staff";
 import type { AppTransaction } from "../../../lib/postgres.mjs";
 import { canOpenJob, canRequestParts, hasAccess, operatorName, waitingStatus, type Operator } from "./permissions";
-import { jobSummaryQuery, repairDatabase } from "./store";
-import { approvedStatus, jobNumber, keptQuoteKind, noChargeStatus, partsStage, workflow } from "./model";
+import { jobSummaryQuery, partRoundsArgs, partRoundsSql, repairDatabase } from "./store";
+import { jobNumber, partsStage, workflow } from "./model";
 import { nextPartCode } from "../stock/store";
 
-// Approvals and free assessments, each allowing one part request; keeping the earlier quotation allows none.
-const roundsSql = `SELECT COUNT(*) FROM repair_updates u WHERE u.job_id=? AND u.status IN (?,?)
-  AND NOT EXISTS (SELECT 1 FROM repair_references r WHERE r.update_id=u.id AND r.kind=?)`;
-const roundsArgs = (job: number) => [job, approvedStatus, noChargeStatus, keptQuoteKind];
+const roundsSql = partRoundsSql("?");
+const roundsArgs = (job: number) => [job, ...partRoundsArgs];
 
 export async function readJobParts(actor: Operator, job: number, status: string) {
   if (!canOpenJob(actor, status) || !(actor.owner || actor.roles.some(r => r === "technician" || r === "purchasing"))) return null;
