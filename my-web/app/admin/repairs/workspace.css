@@ -279,6 +279,9 @@ div.handover-form { display: grid; gap: .8rem; }
 .queue-table .job-number { white-space: nowrap; overflow-wrap: normal; }
 /* On narrow screens the edit/delete pair moves under the main action as one group. */
 .queue-table .queue-actions { flex-wrap: wrap; }
+@media (min-width: 1340px) { .queue-table .queue-actions { flex-wrap: nowrap; } }
+.queue-actions .work-steps { display: flex; gap: .5rem; }
+.queue-actions .work-steps .repair-error { max-width: 12rem; }
 .queue-actions .quote-decision-inline .page-actions { flex-wrap: nowrap; gap: .5rem; }
 
 /* Parts issued: the technician starts the repair from here. */

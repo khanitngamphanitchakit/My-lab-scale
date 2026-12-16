@@ -27,7 +27,7 @@ function quoteState(status: string) {
   if (status === noChargeStatus) return "ไม่มีค่าใช้จ่าย";
   if (status === approvedStatus) return "ลูกค้ายืนยันแล้ว";
   if (status === analysisStatus) return "รอประเมินราคา";
-  if (index > 1) return "ผ่านขั้นเสนอราคาแล้ว";
+  if (index > 1) return null; // the step column already says where the job is
   return "ยังไม่ถึงขั้นเสนอราคา";
 }
 
@@ -120,6 +120,9 @@ export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { j
                 <span className="queue-note">รอฝ่ายจัดซื้อเบิกอะไหล่</span></>
             : stageIndex > 3 ? <span className="queue-note">ส่งให้ฝ่ายบริการลูกค้าแล้ว</span>
             : stageIndex === 3 ? <span className="queue-note">{statusLabel(job.status)}</span> : null;
+          // Buttons go in the action column; lists without one keep them beside the status.
+          const workInActions = actions && !documentQueue;
+          const note = quoteState(job.status);
           // The amber edge marks jobs waiting on this person (their own queue).
           return <tr key={job.id} className={inMyQueue(actor, job.status, job.quotationStatus) ? "my-turn" : undefined}>
           <td className="q-job">{statusOnly ? jobLabel : <Link href={`/admin?job=${job.id}${partsQueue ? "&queue=parts#part-request" : documentQueue ? "&queue=" + filter : ""}`}>{jobLabel}</Link>}</td>
@@ -133,7 +136,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { j
               : handoverQueue && job.status === waitingStatus(4) ? "ผ่าน QC แล้ว" : statusLabel(job.status)}</span>
             {handoverQueue && stageOf(job.status) === workflow[4] && !canSet(actor, appointedStatus) &&
               <span className="queue-note">{job.status === appointedStatus ? "นัดลูกค้าแล้ว รอฝ่ายบริการลูกค้าส่งงานต่อ" : "รอฝ่ายบริการลูกค้านัดวันส่งมอบ"}</span>}
-            {workAction}
+            {!workInActions && workAction}
           </div></td>
           {!statusOnly && <td className={`q-time ${timing?.state ?? ""}`}>{timing && timing.state !== "onTime" && <span aria-hidden="true">● </span>}{timingText(timing)}</td>}</>}
           {billQueue && <td className="q-actions"><div className="page-actions queue-actions">
@@ -151,7 +154,8 @@ export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { j
             {filter === "mine" && step && <Link className="ghost-button" href={step.href}>{step.label}</Link>}
             {partsQueue && <Link className="ghost-button" href={`/admin?job=${job.id}&queue=parts#part-request`}>ขอเบิกอะไหล่</Link>}
             {analysisQueue && <Link className="ghost-button" href={`/admin?job=${job.id}&queue=analysis#analysis`}>วิเคราะห์อาการ</Link>}
-            {!documentQueue && (canStartRepair(actor, job.status) || canBeginWork(actor, job.status)) ? <StartRepair compact job={job.id} latest={job.latest} />
+            {workInActions && workAction ? <div className="work-steps">{workAction}</div>
+              : !documentQueue && (canStartRepair(actor, job.status) || canBeginWork(actor, job.status)) ? <StartRepair compact job={job.id} latest={job.latest} />
               : !partsQueue && !analysisQueue && showQuoteActions && !awaitingResponse && needsAnalysis(job.status)
               ? (canAnalyse(actor, job.status) ? <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}#analysis`}>วิเคราะห์อาการ</Link>
                 : <span className="queue-note">รอช่างวิเคราะห์อาการ</span>)
@@ -162,7 +166,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { j
               // Technicians request parts from their own list now (no parts tab): the button opens the job at the request form.
               : technicianQueueInMine(actor) && hasAccess(actor, "parts") && awaitsPartRequest(actor, job.status, job.quotationStatus)
                 ? <Link className="ghost-button" href={`/admin?job=${job.id}#part-request`}>ขอเบิกอะไหล่</Link>
-              : <span className="queue-note">{quoteState(job.status)}</span>)}
+              : note && <span className="queue-note">{note}</span>)}
             {(editable || deletable) && <RowMenu label={`ตัวเลือกใบงาน ${jobNumber(job.id)}`} editHref={editable ? `/admin?job=${job.id}&view=editJob#intake-editor` : undefined}>
               {deletable && <DeleteJobForm job={job} />}
             </RowMenu>}
