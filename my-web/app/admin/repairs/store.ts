@@ -2,7 +2,7 @@ import "server-only";
 import { postgresUrl, database, usesPostgres } from "../../../lib/admin-db.mjs";
 import { allowedChange, canRecordEstimate, canReportExtraCost, canReviseApproved, correctionTargets, quotationLocked, handoffAfter, waitingStatus, type Operator } from "./permissions";
 import { approvedStatus, type ContactChannel, cancelledByCustomer, cancelledStatus, chargedStatus, jobNumber, keptQuoteKind, noChargeStatus, partsAgainKind, partsStage, returnStage, stageOf, workflow } from "./model";
-import { calculateQuote, emptyLine, newQuotation, quoteLabel, type Quotation, type QuoteRevision, type QuoteVersion } from "./quotation";
+import { calculateQuote, emptyLine, newQuotation, quoteLabel, type Deposit, type Quotation, type QuoteRevision, type QuoteVersion } from "./quotation";
 import { canDecideQuotation, canEditQuotation, canOpenJob, hasAccess, operatorName } from "./permissions";
 import { refreshOperator } from "../accounts/staff";
 import type { AppDatabase, AppTransaction } from "../../../lib/postgres.mjs";
@@ -296,10 +296,9 @@ export async function readJob(id: number) {
     photos: photos.rows as unknown as Photo[], revisions, findings, deposit, contactChannel, quoteRevisions };
 }
 
-export type Deposit = { amount_satang: number; method: string };
-
 let depositsWarned = false;
-// Read on its own so a database without the repair_deposits table still opens jobs.
+// Deposits are now part of the quotation; this table only holds those taken at check-in before 2026-12-23.
+// Read on its own so a database without the table still opens jobs.
 async function readDeposit(db: AppDatabase, job: number): Promise<Deposit | null> {
   try {
     const {rows} = await db.execute({sql:"SELECT amount_satang,method FROM repair_deposits WHERE job_id=?", args:[job]});
@@ -352,12 +351,6 @@ export async function contactChannelsReady() {
 /** Whether the "อื่น ๆ" channel name has its own column: false until the repair_contact_via migration is applied. */
 export async function contactViaReady() {
   try { await (await repairDatabase()).execute("SELECT via FROM repair_contact_channels WHERE 1=0"); return true; }
-  catch { return false; }
-}
-
-/** Whether deposits can be recorded: false until the repair_deposits migration is applied. */
-export async function depositsReady() {
-  try { await (await repairDatabase()).execute("SELECT 1 FROM repair_deposits WHERE 1=0"); return true; }
   catch { return false; }
 }
 
@@ -443,7 +436,7 @@ export async function readPhoto(id: number, actor: Operator) {
 type RepairInput = { job: number; latest: number; customer: string; equipment: string; serial: string;
   status: string; note: string; key: string; photos: Buffer[]; kind: string; reference: string; estimateSatang?: number | null;
   quotation?: QuoteVersion | null; decisionVersion?: number; contact?: Pick<Quotation,"recipient"|"department"|"address"|"phone"|"email">;
-  findings?: Finding[]; deposit?: Deposit | null; contactChannel?: ContactChannel | null;
+  findings?: Finding[]; contactChannel?: ContactChannel | null;
   /** The customer turned down the extra cost: approve the earlier quotation again and go on from where the job was. */
   keepEarlier?: boolean };
 
@@ -643,12 +636,6 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     const entry = await tx.execute({sql: "INSERT INTO repair_updates(job_id,request_key,status,note) VALUES (?,?,?,?) RETURNING id",
       args: [jobId, input.key, input.status, input.note]});
     const entryId = Number(entry.rows[0].id);
-    // A deposit is taken only at check-in, with the job's first update.
-    if (input.deposit) {
-      if (current) return "forbidden";
-      await tx.execute({sql:"INSERT INTO repair_deposits(job_id,update_id,amount_satang,method) VALUES (?,?,?,?)",
-        args:[jobId, entryId, input.deposit.amount_satang, input.deposit.method]});
-    }
     // The contact channel is chosen only at check-in.
     if (input.contactChannel) {
       if (current) return "forbidden";

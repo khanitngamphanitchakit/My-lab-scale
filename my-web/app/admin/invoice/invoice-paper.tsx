@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { bahtWords, money } from "../repairs/quotation";
+import { bahtWords, depositRemark, money } from "../repairs/quotation";
 import { addDays, thaiDate } from "../purchase/model";
 import { headOffice, invoiceCompany, invoiceTotals, type InvoiceInput } from "./model";
 import "../purchase/purchase.css";
@@ -72,7 +72,7 @@ export function InvoicePaper({ invoice }: { invoice: InvoicePaperData }) {
     <div className="po-bottom">
       <div className="iv-left">
         <div className="po-box iv-remark"><b>หมายเหตุ :<small>Remark</small></b>
-          <p>{invoice.remark}{invoice.deposit && totals ? `${invoice.remark ? "\n" : ""}หักเงินมัดจำที่รับแล้ว ${money(invoice.deposit)} บาท คงเหลือชำระ ${money(Math.max(0, totals.total - invoice.deposit))} บาท` : ""}</p></div>
+          <p>{invoice.remark}{invoice.deposit && totals ? (invoice.remark ? "\n" : "") + depositRemark(invoice.deposit, totals.total) : ""}</p></div>
         <div className="po-box iv-words"><b>ตัวอักษร</b><span>({totals ? bahtWords(totals.total) : "—"})</span></div>
       </div>
       <dl className="po-box po-sums">

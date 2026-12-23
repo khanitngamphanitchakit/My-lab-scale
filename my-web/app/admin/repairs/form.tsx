@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "r
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
 import { showToast } from "../toast";
-import { billingStage, cancelledStatus, contactChannels, contactDetailFields, depositMethods, otherChannel, jobNumber, maxPhotos, noChargeStatus, partsStage, returnStage, stageOf, statusLabel, workflow } from "./model";
+import { billingStage, cancelledStatus, contactChannels, contactDetailFields, otherChannel, jobNumber, maxPhotos, noChargeStatus, partsStage, returnStage, stageOf, statusLabel, workflow } from "./model";
 import { availableStatuses, canEditQuotation, canRecordEstimate, correctionTargets, handoffAfter, hasAccess, invoicedStatus, type Operator } from "./permissions";
 import { preparePhoto } from "./photo";
 import { RepairCamera } from "./camera";
@@ -138,13 +138,6 @@ export function RepairForm({ actor, job = 0, latest = 0, status = workflow[0].op
         <label>ชื่อเครื่อง / รุ่น<input name="equipment" required maxLength={150} /></label>
         <label>หมายเลขเครื่อง (ถ้ามี)<input name="serial" maxLength={100} /></label>
         <IntakeContactFields />
-        <fieldset className="deposit-fields">
-          <legend>มัดจำค่าตรวจเช็ค (ถ้ามี)</legend>
-          <label>จำนวนเงิน (บาท)<input name="depositAmount" type="number" min="0" step="0.01" inputMode="decimal" placeholder="เว้นว่างถ้าไม่มี" /></label>
-          <label>วิธีชำระ<select name="depositMethod" defaultValue={depositMethods[0]}>
-            {depositMethods.map(method => <option key={method}>{method}</option>)}
-          </select></label>
-        </fieldset>
       </>}
       {job > 0 && actor.owner && !lockStage && !analysis && <label>ขั้นตอนงาน<select value={stageTitle} onChange={event => { setStageTitle(event.target.value); setChosen(""); }}>
         {workflow.map((item, i) => <option key={item.title} value={item.title}>{i + 1}. {item.title}</option>)}

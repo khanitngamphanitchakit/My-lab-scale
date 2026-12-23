@@ -20,12 +20,38 @@ export const additionalFields = { delivery: "กำหนดส่งสิน�
 export const lineFields = { description: "รายการซ่อม / รายละเอียด", quantity: "จำนวน", unit: "หน่วย", price: "ราคา/หน่วย", percent: "ส่วนลด %", discount: "ส่วนลดบาท" };
 export type QuoteLine = Record<keyof typeof lineFields, string> & { vatEnabled?: boolean };
 export type QuoteTextField = keyof typeof contactFields | keyof typeof documentFields | keyof typeof additionalFields | "discount";
-export type Quotation = Record<QuoteTextField, string> & { lines: QuoteLine[]; vatEnabled?: boolean; showDelivery?: boolean; showNotes?: boolean; revision?: number };
+export type Quotation = Record<QuoteTextField, string> & { lines: QuoteLine[]; vatEnabled?: boolean; showDelivery?: boolean; showNotes?: boolean; revision?: number; deposit?: string; depositMethod?: string };
 export type QuoteVersion = { version: number; quote: Quotation };
 /** An earlier version of a job's quotation. `resume` is set on the approved version while the customer decides on a newer one. */
 export type QuoteRevision = { revision: number; state: "approved" | "declined"; reason: string; resume: string | null; savedBy: string; savedAt: string; quote: Quotation };
 /** The number on the document: the same for every version, followed by which revision it is. */
 export const quoteLabel = (quote: Pick<Quotation, "number" | "revision">) => quote.number + (quote.revision ? ` แก้ไขครั้งที่ ${quote.revision}` : "");
+/** A deposit on credit is agreed but not paid yet, so the bill does not deduct it. */
+export const creditDeposit = "เครดิต";
+export const depositMethods = ["เงินสด", creditDeposit];
+export type Deposit = { amount_satang: number; method: string };
+/** The deposit agreed in a quotation, or null when there is none. */
+export function quoteDeposit(quote: Quotation): Deposit | null {
+  const amount_satang = hundredths(quote.deposit?.trim() || "0");
+  return amount_satang > 0 ? {amount_satang, method: quote.depositMethod ?? ""} : null;
+}
+/** What the bill deducts: money already received, so nothing for a deposit on credit. */
+export const receivedDeposit = (deposit: Deposit | null) => deposit && deposit.method !== creditDeposit ? deposit.amount_satang : null;
+/** Why the deposit cannot be saved, or null. `total` is the quotation's net total in satang. */
+export function depositProblem(quote: Quotation, total: number): string | null {
+  const amount = quote.deposit?.trim();
+  if (!amount) return null;
+  if (!Number.isFinite(hundredths(amount))) return "มัดจำต้องเป็นตัวเลข (ทศนิยมไม่เกิน 2 ตำแหน่ง)";
+  const deposit = quoteDeposit(quote);
+  if (!deposit) return null;
+  if (!depositMethods.includes(deposit.method)) return "กรุณาเลือกมัดจำเป็นเงินสดหรือเครดิต";
+  return deposit.amount_satang > total ? "มัดจำต้องไม่เกินยอดสุทธิของใบเสนอราคา" : null;
+}
+/** The invoice remark for a deposit already received. */
+export function depositRemark(deposit: number, total: number) {
+  return `หักเงินมัดจำที่รับแล้ว ${money(deposit)} บาท ` + (deposit > total
+    ? `ต้องคืนเงินลูกค้า ${money(deposit - total)} บาท` : `คงเหลือชำระ ${money(total - deposit)} บาท`);
+}
 /** Shown when someone records the customer's confirmation of a quotation that has no items yet. */
 export const emptyQuoteText = "ใบเสนอราคายังไม่มีรายการ กรุณาเพิ่มรายการและบันทึกใบเสนอราคาก่อนยืนยัน";
 export const emptyLine = (): QuoteLine => ({description:"", quantity:"1", unit:"งาน", price:"", percent:"", discount:"", vatEnabled:true});
@@ -62,6 +88,11 @@ export function parseQuotation(raw: string): QuoteVersion | null {
       if (typeof quote[flag] !== "boolean") return null;
       base[flag] = quote[flag];
     }
+    for (const key of ["deposit", "depositMethod"] as const) {
+      if (quote[key] === undefined) continue;
+      if (typeof quote[key] !== "string" || quote[key].length > 100) return null;
+      base[key] = quote[key].trim();
+    }
     for (const row of quote.lines) {
       const line = emptyLine();
       if (!row || (row.vatEnabled !== undefined && typeof row.vatEnabled !== "boolean")) return null;
@@ -74,7 +105,10 @@ export function parseQuotation(raw: string): QuoteVersion | null {
     }
     if (!base.company || !base.number || !/^\d{4}-\d{2}-\d{2}$/.test(base.date) ||
         !Number.isFinite(Date.parse(base.date)) || new Date(base.date).toISOString().slice(0,10) !== base.date ||
-        base.lines.some(row => !row.description || (!row.unit && !isFlatFee(row))) || !calculateQuote(base)) return null;
+        base.lines.some(row => !row.description || (!row.unit && !isFlatFee(row)))) return null;
+    const totals = calculateQuote(base);
+    if (!totals || depositProblem(base, totals.total)) return null;
+    if (!quoteDeposit(base)) { delete base.deposit; delete base.depositMethod; }
     return {version, quote:base};
   } catch { return null; }
 }
@@ -100,6 +134,8 @@ export function quotationProblem(raw: string): string {
     const lines = (quote.lines as QuoteLine[]).map(row => ({...row, percent: row.percent || "0", discount: row.discount || "0"}));
     const totals = calculateQuote({...quote, lines, discount: quote.discount || "0"});
     if (!totals) return "ส่วนลดมากกว่าราคา หรือยอดเงินสูงเกินไป กรุณาตรวจส่วนลดในใบเสนอราคา";
+    const deposit = depositProblem(quote, totals.total);
+    if (deposit) return deposit;
     if (typeof quote.number !== "string" || !quote.number.trim()) return "กรุณากรอกเลขที่ใบเสนอราคา";
     if (typeof quote.company !== "string" || !quote.company.trim()) return "กรุณากรอกชื่อบริษัท / หน่วยงาน";
     if (typeof quote.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(quote.date)) return "กรุณาเลือกวันที่ในใบเสนอราคา";

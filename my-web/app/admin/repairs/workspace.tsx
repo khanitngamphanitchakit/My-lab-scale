@@ -28,7 +28,7 @@ import { SkipInvoice } from "../invoice/skip-invoice";
 import { invoicesReady, noBillNote } from "../invoice/store";
 import { TrackingCard } from "./tracking-card";
 import { JobHeader } from "./job-header";
-import { billsNothing, inspectionFeeFrom } from "./quotation";
+import { billsNothing, creditDeposit, inspectionFeeFrom, quoteDeposit, receivedDeposit } from "./quotation";
 import { jobViewMode, partsNow, waitingTitle } from "./job-panel";
 import type { JobTiming } from "./dashboard-model";
 import "./workspace.css";
@@ -73,7 +73,9 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const id = Number(selected);
     const detail = Number.isSafeInteger(id) && id > 0 ? await readJob(id) : null;
     if (!detail) return <section className="repair-work"><PageHead title="ไม่พบใบงานนี้" lead="ใบงานอาจถูกลบหรือเลขใบงานไม่ถูกต้อง" /></section>;
-    const { job, entries, photos, revisions, deposit, contactChannel } = detail;
+    const { job, entries, photos, revisions, contactChannel } = detail;
+    const quotation = jobQuotation(detail);
+    const deposit = quoteDeposit(quotation.quote) ?? detail.deposit;
     const depositText = deposit && `${baht.format(deposit.amount_satang / 100)} บาท (${deposit.method})`;
     const responseLabel = tracksQuotationResponses(actor) && quotationResponseLabel(job.status, job.quotationStatus);
     const findings = latestFindings(detail.findings);
@@ -81,6 +83,8 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const decided = entries.find(entry => [approvedStatus, cancelledStatus, noChargeStatus].includes(entry.status));
     const inspectionOnly = decided?.status === cancelledStatus ? decided : undefined;
     const nothingToBill = billsNothing(decided) && await invoicesReady();
+    const onCredit = deposit?.method === creditDeposit;
+    const creditNote = onCredit && !nothingToBill && <p className="info-note">มัดจำ {depositText} ยังไม่ได้รับเงิน บิลจึงเรียกเก็บเต็มยอด ตรวจว่าลูกค้าชำระครบตามบิลก่อนปิดงาน</p>;
     const history = <section className="surface" id="history">
         <div className="surface-head"><div><h2>ประวัติงานซ่อม</h2><p>บันทึกทั้งหมด {entries.length} รายการ เรียงจากล่าสุด</p></div></div>
         <ol className="repair-timeline">{entries.map(entry => <li key={entry.id}>
@@ -104,7 +108,6 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const waiting = job.status.startsWith("รอเริ่มขั้นตอน");
     const tone = closed ? "done" : waiting ? "waiting" : "active";
     const latest = entries[0];
-    const quotation = jobQuotation(detail);
     const locked = quotationLocked(job.quotationStatus);
     const versions = { locked, revisions: detail.quoteRevisions };
     // A new key per revision: a draft typed on one version must not carry over to another.
@@ -166,7 +169,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         {contactChannel && <div><dt>ลูกค้าติดต่อมาทาง</dt><dd>{contactChannel.channel}{contactChannel.via && ` (${contactChannel.via})`}{contactChannel.detail && ` · ${contactChannel.detail}`}</dd></div>}
         {responseLabel && <div><dt>สถานะการตอบรับใบเสนอราคา</dt><dd>{responseLabel}</dd></div>}
         <div><dt>รายละเอียดงาน</dt><dd title={first.note}>{first.note}</dd></div>
-        {depositText && <div><dt>มัดจำค่าตรวจเช็ค</dt><dd>{depositText}</dd></div>}
+        {depositText && <div><dt>มัดจำ</dt><dd>{depositText}</dd></div>}
         <div><dt>วันที่รับแจ้ง</dt><dd><time dateTime={first.created_at}>{stamp(first.created_at)}</time></dd></div>
       </dl>} />;
 
@@ -214,7 +217,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const requestNow = requestAllowed && partsNow(actor, job.status);
     const billing = job.status === waitingStatus(billingStage) && canSet(actor, invoicedStatus) &&
       <InvoiceBilling job={id} latest={latest.id} customer={job.customer} quote={quotation.quote} inspectionFee={inspectionOnly ? inspectionFeeFrom(inspectionOnly.note) : null}
-        deposit={deposit?.amount_satang ?? null}
+        deposit={receivedDeposit(deposit)}
         fallback={<RepairForm key={latest.id} billing inspectionFee={Boolean(inspectionOnly)} actor={actor} job={id} latest={latest.id} status={job.status} />} />;
     const now = [
       startNow,
@@ -226,8 +229,9 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         <section key="billing" className="surface form-card" id="billing">
           <h2>{nothingToBill ? "งานนี้ไม่มีค่าใช้จ่าย" : inspectionOnly ? "ออกบิลค่าตรวจเช็ค" : "ออกบิล"}</h2>
           {inspectionOnly && <p className="info-note">{inspectionOnly.note}</p>}
-          {depositText && <p className="info-note">{nothingToBill ? <>ลูกค้าชำระมัดจำค่าตรวจเช็คไว้ {depositText} ตรวจเรื่องคืนเงินให้ลูกค้าก่อนส่งปิดงาน</>
-            : <>ลูกค้าชำระมัดจำค่าตรวจเช็คตอนรับเครื่องแล้ว {depositText} หักออกจากยอดบิล</>}</p>}
+          {creditNote}
+          {depositText && !onCredit && <p className="info-note">{nothingToBill ? <>ลูกค้าชำระมัดจำไว้ {depositText} ตรวจเรื่องคืนเงินให้ลูกค้าก่อนส่งปิดงาน</>
+            : <>ลูกค้าชำระมัดจำแล้ว {depositText} หักออกจากยอดบิล</>}</p>}
           {nothingToBill ? <>
             <p className="surface-lead">ไม่ต้องออกใบกำกับภาษี กดปุ่มด้านล่างเพื่อส่งไปขั้นปิดงาน</p>
             <SkipInvoice job={id} latest={latest.id} />
@@ -254,6 +258,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
           <p className="surface-lead">{current === workflow[billingStage]
             ? "ตรวจยอดที่ลูกค้าชำระให้ครบตามใบแจ้งหนี้ แล้วบันทึกรับชำระ ระบบจะส่งใบงานไปขั้นปิดงาน"
             : latest.note === noBillNote ? "งานนี้ไม่มีค่าใช้จ่าย บันทึกปิดงานได้เลย" : "ตรวจว่ารับชำระครบถ้วนแล้ว จึงบันทึกปิดงาน"}</p>
+          {creditNote}
           <RepairForm key={latest.id} lockStage actor={actor} job={id} latest={latest.id} status={job.status} />
         </section>,
     ].filter(Boolean);
@@ -286,7 +291,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
               <summary>พบอะไหล่/ค่าใช้จ่ายเพิ่ม <small>กดเมื่อต้องแก้ราคาที่ลูกค้าอนุมัติแล้ว</small></summary>
               <ExtraCost key={`revise-${latest.id}`} approved job={id} latest={latest.id} />
             </details>}
-            <InvoiceDocument job={id} deposit={deposit?.amount_satang ?? null} />
+            <InvoiceDocument job={id} deposit={receivedDeposit(deposit)} />
             {hasAccess(actor,"rollback") && correctionTargets(job.status, job.quotationStatus).length > 0 && <details className="surface quote-fold step-back" id="step-back">
               <summary>ย้อนสถานะกรณีพิเศษ <small>กดเมื่อบันทึกผิดขั้น</small></summary>
               <RepairForm key={`back-${latest.id}`} correction quotationStatus={job.quotationStatus} actor={actor} job={id} latest={latest.id} status={job.status} />

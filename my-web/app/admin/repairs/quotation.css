@@ -53,7 +53,7 @@
 .quote-items .quote-sums { break-inside: avoid; }
 .quote-items .quote-delivery { text-align: left; vertical-align: top; white-space: pre-line; }
 .quote-items .quote-sums th { font-weight: normal; }
-.quote-items .quote-sums tr:last-child > * { font-weight: bold; background: #edf3e8; }
+.quote-items .quote-sums .quote-total > * { font-weight: bold; background: #edf3e8; }
 
 .quotation-paper { font: 10pt/1.48 Tahoma,"Leelawadee UI",sans-serif; color: #111; overflow-wrap: anywhere; }
 .quotation-paper p, .quotation-paper dl, .quotation-paper dd { margin: 0; }

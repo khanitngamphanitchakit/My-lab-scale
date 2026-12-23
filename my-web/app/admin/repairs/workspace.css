@@ -16,9 +16,6 @@
 .repair-form :is(input:not([type=file]), textarea, select) { width: 100%; min-height: 44px; padding: .6rem .75rem; background: #fff; border: 1px solid var(--rule); border-radius: 8px; font: inherit; font-weight: 400; }
 .repair-form :is(input, textarea, select):focus-visible { border-color: var(--ink); outline: none; box-shadow: 0 0 0 1px var(--ink); }
 .repair-form textarea { resize: vertical; }
-.repair-form .deposit-fields { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); padding: .8rem 1rem 1rem; border: 1px solid var(--rule); border-radius: 8px; }
-.repair-form .deposit-fields legend { padding: 0 .35rem; font-weight: 650; }
-.repair-form fieldset:disabled .deposit-fields { opacity: 1; }
 /* Delivery step: header chips, method cards and a calmer form. */
 .handover-head { display: grid; gap: .6rem; margin-bottom: 1.1rem; }
 .handover-head h2 { margin: 0; }

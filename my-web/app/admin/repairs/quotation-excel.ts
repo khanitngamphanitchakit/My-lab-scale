@@ -1,7 +1,7 @@
 import { Workbook, type CellValue } from "exceljs";
 import {
   bahtWords, calculateQuote, contactFields, documentFields, isFlatFee, lineHasVat,
-  quotationColumns, quotationCompany, quotationCondition, quoteLabel, showsQuoteField, type Quotation,
+  quotationColumns, quotationCompany, quotationCondition, quoteDeposit, quoteLabel, showsQuoteField, type Quotation,
 } from "./quotation";
 
 const currencyFormat = "#,##0.00";
@@ -81,10 +81,12 @@ export async function downloadQuotation(quote: Quotation) {
     showsQuoteField(quote, "delivery") && "กำหนดส่งสินค้า: " + quote.delivery,
     showsQuoteField(quote, "notes") && "หมายเหตุ: " + quote.notes,
   ].filter((text): text is string => typeof text === "string" && text.length > 0);
-  const summary = [
+  const deposit = quoteDeposit(quote);
+  const summary: [string, number][] = [
     ["รวม", totals.subtotal], ["ส่วนลด", totals.discount], ["มูลค่าสินค้า", totals.base],
     ["ภาษีมูลค่าเพิ่ม 7%", totals.vat], ["สุทธิ", totals.total],
-  ] as const;
+  ];
+  if (deposit) summary.push([`มัดจำ (${deposit.method})`, deposit.amount_satang]);
   summary.forEach(([label, amount], index) => {
     const row = sheet.rowCount + 1;
     const text = terms[index] ?? "";

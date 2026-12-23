@@ -20,8 +20,6 @@ export const cancelledStatus = "ลูกค้ายกเลิกซ่อม
 export const billingStage = 6;
 /** A cancelled job goes here first to return the instrument, then to billing for the inspection fee. */
 export const returnStage = 5;
-/** How a check-in deposit was paid (matches the check in the repair_deposits table). */
-export const depositMethods = ["เงินสด", "โอน"];
 /** How the customer contacted us about the job (matches the check in the repair_contact_channels table). */
 export const contactChannels = ["โทรศัพท์", "อีเมล", "LINE", "Facebook", "มาที่บริษัท", "อื่น ๆ"];
 /** The box shown for each channel's detail, so staff can contact the customer again. */

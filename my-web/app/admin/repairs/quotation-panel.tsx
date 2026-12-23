@@ -4,7 +4,7 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { recordQuotation } from "./actions";
 import { canEditQuotation, canPreviewQuotation, hasAccess, type Operator } from "./permissions";
-import { additionalFields, bahtWords, calculateQuote, contactFields, documentFields, emptyLine, isFlatFee, lineFields, lineHasVat, money, parseQuotation, quotationColumns, quotationCompany, quotationCondition, quoteLabel, showsQuoteField, type Quotation, type QuoteLine, type QuoteRevision, type QuoteTextField, type QuoteVersion } from "./quotation";
+import { additionalFields, bahtWords, calculateQuote, contactFields, depositMethods, depositProblem, documentFields, emptyLine, isFlatFee, lineFields, lineHasVat, money, parseQuotation, quotationColumns, quotationCompany, quotationCondition, quotationProblem, quoteDeposit, quoteLabel, showsQuoteField, type Quotation, type QuoteLine, type QuoteRevision, type QuoteTextField, type QuoteVersion } from "./quotation";
 import type { Finding } from "./findings";
 import { PrintButtons } from "../purchase/po-controls";
 import "./quotation.css";
@@ -47,6 +47,7 @@ function QuoteTable({quote}: {quote: Quotation}) {
     ["รวม", totals?.subtotal], ["ส่วนลด", totals?.discount], ["มูลค่าสินค้า", totals?.base],
     ["ภาษีมูลค่าเพิ่ม 7%", totals?.vat], ["สุทธิ", totals?.total],
   ] as const;
+  const deposit = totals && !depositProblem(quote, totals.total) ? quoteDeposit(quote) : null;
   return <table className="quote-items" aria-label="รายการและยอดรวมใบเสนอราคา">
     <colgroup>{[5,36,7,7,12,8,11,14].map((width,i) => <col key={i} style={{width:width+"%"}} />)}</colgroup>
     <thead><tr>{quotationColumns.map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
@@ -62,14 +63,16 @@ function QuoteTable({quote}: {quote: Quotation}) {
       {quote.warranty && <div><u>การรับประกัน</u><br/>{quote.warranty}</div>}
     </td><td/><td/><td/><td/><td/><td/></tr>
     </tbody>
-    <tbody className="quote-sums">{summary.map(([label,value],i) => <tr key={label}>
+    <tbody className="quote-sums">{summary.map(([label,value],i) => <tr key={label} className={i === summary.length-1 ? "quote-total" : undefined}>
       {i === 0 && <td colSpan={5} rowSpan={summary.length-1} className="quote-delivery">
         {showsQuoteField(quote, "delivery") && <div><b>กำหนดส่งสินค้า:</b> {quote.delivery}</div>}
         {showsQuoteField(quote, "notes") && <div><b>หมายเหตุ:</b> {quote.notes}</div>}
       </td>}
       {i === summary.length-1 && <td colSpan={5} className="quote-words">{totals ? bahtWords(totals.total) : "—"}</td>}
       <th scope="row" colSpan={2}>{label}</th><td>{value === undefined ? "—" : money(value)}</td>
-    </tr>)}</tbody>
+    </tr>)}
+    {deposit && <tr className="quote-deposit"><td colSpan={5} /><th scope="row" colSpan={2}>มัดจำ ({deposit.method})</th><td>{money(deposit.amount_satang)}</td></tr>}
+    </tbody>
   </table>;
 }
 
@@ -142,6 +145,7 @@ function EditableQuotation({job, actor, findings, decision, locked, revisions}: 
   const showDelivery = showsQuoteField(quote, "delivery");
   const showNotes = showsQuoteField(quote, "notes");
   const totals = calculateQuote(quote);
+  const badDeposit = totals && depositProblem(quote, totals.total);
   function fields(group: Fields) {
     return <div className="quote-fields quote-info">{Object.entries(group).map(([name,label]) => {
       const key = name as keyof Fields;
@@ -168,7 +172,7 @@ function EditableQuotation({job, actor, findings, decision, locked, revisions}: 
   async function save() {
     const raw = JSON.stringify({quote,version});
     const snapshot = parseQuotation(raw);
-    if (!snapshot) {setMessage("กรุณาตรวจชื่อบริษัท เลขที่ วันที่ รายการ จำนวน ราคา และส่วนลด");return;}
+    if (!snapshot) {setMessage(quotationProblem(raw));return;}
     setBusy(true);
     try {
       if (editable && (dirty || version === 0)) {
@@ -223,6 +227,14 @@ function EditableQuotation({job, actor, findings, decision, locked, revisions}: 
       </fieldset>)}
       <button type="button" className="ghost-button" onClick={()=>change({...quote,lines:[...quote.lines,emptyLine()]})}>+ เพิ่มรายการซ่อม</button>
       <label>ส่วนลดท้ายเอกสาร (บาท)<input type="number" min="0" step="0.01" value={quote.discount} onChange={e=>change({...quote,discount:e.target.value})} /></label>
+      <div className="quote-fields">
+        <label>มัดจำ (บาท)<input name="quotationDeposit" type="number" min="0" step="0.01" placeholder="เว้นว่างถ้าไม่มี" value={quote.deposit ?? ""}
+          onChange={e=>change({...quote,deposit:e.target.value,depositMethod:quote.depositMethod ?? depositMethods[0]})} /></label>
+        <label>วิธีชำระมัดจำ<select name="quotationDepositMethod" value={quote.depositMethod ?? depositMethods[0]}
+          onChange={e=>change({...quote,depositMethod:e.target.value})}>{depositMethods.map(method => <option key={method}>{method}</option>)}</select></label>
+      </div>
+      <p>เงินสด คือรับเงินแล้ว ระบบจะหักให้ตอนออกบิล ส่วนเครดิต คือลูกค้ายังไม่จ่าย บิลจะเรียกเก็บเต็มยอด</p>
+      {badDeposit && <p className="repair-error" role="alert">{badDeposit}</p>}
       <label className="quote-checkbox"><input type="checkbox" checked={showDelivery}
         onChange={event=>change({...quote,showDelivery:event.target.checked})} />ระบุกำหนดส่งสินค้า</label>
       {showDelivery && <input aria-label="กำหนดส่งสินค้า" name="quotationDelivery" type="text" maxLength={3000} value={quote.delivery}
