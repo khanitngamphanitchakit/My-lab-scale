@@ -23,7 +23,7 @@
 .quote-fields { display: grid; gap: .55rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,8rem),1fr)); }
 .quote-fields.quote-info { grid-template-columns: repeat(auto-fit,minmax(min(100%,11rem),1fr)); }
 .quote-editor details .quote-fields { margin-top: .8rem; }
-.quote-editor :is(input, textarea) { min-width: 0; width: 100%; border: 1px solid var(--rule); border-radius: .4rem; padding: .5rem; background: white; font: inherit; }
+.quote-editor :is(input, textarea, select) { min-width: 0; width: 100%; border: 1px solid var(--rule); border-radius: .4rem; padding: .5rem; background: white; font: inherit; }
 .quote-line { padding: .8rem; background: var(--paper); border: 1px solid var(--rule); border-radius: .5rem; }
 .quote-line legend { font-weight: 600; }
 .quote-editor > button { justify-self: start; }
