@@ -173,6 +173,7 @@ describe("who delivered it", () => {
   it("reads the sender back, never the staff remark", () => {
     expect(senderFrom(deliveryNote("ส่งมอบเครื่อง", "self", "  สมชาย   ใจดี ", "ลูกค้าบ่นเรื่องราคา"))).toBe("สมชาย ใจดี");
     expect(senderFrom(deliveryNote("ส่งคืนเครื่อง", "self", "สมชาย", ""))).toBe("สมชาย");
+    expect(senderFrom("ส่งมอบเครื่องแล้ว · ส่งเอง · ผู้ส่ง สมชาย")).toBe("สมชาย");
     for (const method of ["pickup", "carrier"] as const) expect(senderFrom(deliveryNote("ส่งมอบเครื่อง", method, "", "ผู้ส่ง สมชาย"))).toBeNull();
     expect(senderFrom("ส่งมอบเครื่องแล้ว · ส่งเอง")).toBeNull(); // Hand-overs recorded before the name was asked for.
   });

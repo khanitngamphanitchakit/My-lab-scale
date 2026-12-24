@@ -1,7 +1,7 @@
 import "server-only";
 import { postgresUrl, database, usesPostgres } from "../../../lib/admin-db.mjs";
 import { allowedChange, canRecordEstimate, canReportExtraCost, canReviseApproved, correctionTargets, quotationLocked, handoffAfter, waitingStatus, type Operator } from "./permissions";
-import { approvedStatus, type ContactChannel, cancelledByCustomer, cancelledStatus, chargedStatus, jobNumber, keptQuoteKind, noChargeStatus, partsAgainKind, partsStage, returnStage, stageOf, workflow } from "./model";
+import { approvedStatus, type ContactChannel, cancelledByCustomer, cancelledStatus, chargedStatus, deliveredStatus, dispatchStatus, senderFrom, jobNumber, keptQuoteKind, noChargeStatus, partsAgainKind, partsStage, returnStage, stageOf, workflow } from "./model";
 import { calculateQuote, emptyLine, newQuotation, quoteLabel, type Deposit, type Quotation, type QuoteRevision, type QuoteVersion } from "./quotation";
 import { canDecideQuotation, canEditQuotation, canOpenJob, hasAccess, operatorName } from "./permissions";
 import { refreshOperator } from "../accounts/staff";
@@ -584,6 +584,12 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     const sendNext = handoff || approved;
     if (sendNext && !hasAccess(actor,"handoff") || input.photos.length && !hasAccess(actor,"photos")) return "forbidden";
     if (current && !correction && input.status !== "ออกใบแจ้งหนี้แล้ว" && !hasAccess(actor,"updateJob")) return "forbidden";
+    if (input.status === dispatchStatus && (!current || stageOf(current) !== workflow[returnStage] || !hasAccess(actor, "handoff"))) return "forbidden";
+    if (input.status === deliveredStatus) {
+      // Company deliveries must carry the sender and go through dispatch, including saves from older clients.
+      const companyDelivery = senderFrom(input.note) !== null;
+      if (companyDelivery !== (current === dispatchStatus)) return "forbidden";
+    }
     const cancelled = !correction && input.status === cancelledStatus;
     const noCharge = !correction && input.status === noChargeStatus;
     const nextStage = cancelled ? returnStage : approved || noCharge ? partsStage : handoffAfter.indexOf(input.status) + 1;

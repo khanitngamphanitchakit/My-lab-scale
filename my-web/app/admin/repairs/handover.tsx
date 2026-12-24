@@ -6,7 +6,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { recordRepair } from "./actions";
 import { showToast } from "../toast";
-import { appointedStatus, appointmentPrefix, deliveredStatus, deliveryMethods, deliveryNote, notifyContacts, notifyOptions, notifyKindFor, statusLabel, workflow, type ContactChannel, type DeliveryMethod } from "./model";
+import { appointedStatus, appointmentPrefix, deliveredStatus, dispatchStatus, deliveryMethods, deliveryNote, notifyContacts, notifyOptions, notifyKindFor, statusLabel, workflow, type ContactChannel, type DeliveryMethod } from "./model";
 import { newRequestKey } from "../request-key";
 
 // Customer service handles stage 5 "แจ้งซ่อมเสร็จ" and stage 6 "ส่งมอบเครื่อง".
@@ -130,12 +130,14 @@ export function HandoverHead({ title, status, appointment }: { title: string; st
   </header>;
 }
 
-/** Customer service records how the instrument was handed over. */
-export function DeliverStep({ job, latest, status, appointment, canHandoff, returning }: {
-  job: number; latest: number; status: string; appointment: string | null; canHandoff: boolean; returning: boolean;
+/** Customer service chooses the method. Dispatch confirms company deliveries. */
+export function DeliverStep({ job, latest, status, appointment, canHandoff, returning, dispatchNote }: {
+  job: number; latest: number; status: string; appointment: string | null; canHandoff: boolean; returning: boolean; dispatchNote: string;
 }) {
   const {busy, error, save} = useRecord(job, latest);
-  const [method, setMethod] = useState<DeliveryMethod>("self");
+  const assigned = status === dispatchStatus;
+  const [method, setMethod] = useState<DeliveryMethod>(canHandoff || assigned ? "self" : "pickup");
+  const assigning = method === "self" && !assigned;
   const label = deliveryMethods.find(option => option.id === method)!.title;
   const verb = returning ? "ส่งคืนเครื่อง" : "ส่งมอบเครื่อง";
 
@@ -145,6 +147,12 @@ export function DeliverStep({ job, latest, status, appointment, canHandoff, retu
     const reference = String(form.get("reference") ?? "").trim();
     const extra = String(form.get("note") ?? "").trim();
     const sender = String(form.get("sender") ?? "").trim();
+    if (assigning) {
+      if (window.confirm("ส่งใบงานนี้ให้ฝ่ายจัดส่งนำเครื่องไปส่งลูกค้าใช่ไหม")) {
+        void save({status: dispatchStatus, note: extra}, "ส่งใบงานให้ฝ่ายจัดส่งแล้ว");
+      }
+      return;
+    }
     if (!window.confirm(`ยืนยัน${verb}แล้ว (${label}${method === "self" ? ` โดย ${sender}` : ""}) ใช่ไหม`)) return;
     void save({status: deliveredStatus, note: deliveryNote(verb, method, sender, extra),
       ...(reference ? {kind: "ใบส่งของ", reference} : {}), ...(canHandoff ? {handoff: "on"} : {})}, `${verb}แล้ว (${label})` + (canHandoff ? ` · ส่งต่อขั้น${workflow[6].title}แล้ว` : ""));
@@ -154,22 +162,24 @@ export function DeliverStep({ job, latest, status, appointment, canHandoff, retu
     <HandoverHead title={returning ? "ส่งคืนเครื่อง" : "ส่งมอบเครื่อง"} status={status} appointment={appointment} />
     <form className="repair-form handover-form" onSubmit={submit}>
       <fieldset disabled={busy}>
-        <fieldset className="handover-methods">
+        {assigned ? <div className="handover-summary"><strong>{label}</strong>
+          {dispatchNote && <p>หมายเหตุจากฝ่ายบริการลูกค้า · {dispatchNote}</p>}
+        </div> : <fieldset className="handover-methods">
           <legend>วิธีส่งมอบ</legend>
           {deliveryMethods.map(option => <label key={option.id} className="method-option">
-            <input type="radio" name="method" value={option.id} checked={method === option.id} onChange={() => setMethod(option.id)} />
+            <input type="radio" name="method" value={option.id} disabled={option.id === "self" && !canHandoff} checked={method === option.id} onChange={() => setMethod(option.id)} />
             <span><strong>{option.title}</strong><small>{option.hint}</small></span>
           </label>)}
-        </fieldset>
-        {method === "self" && <label><span>ชื่อผู้ส่ง <small>(ลูกค้าจะเห็นในหน้าติดตามงานซ่อม)</small></span>
+        </fieldset>}
+        {assigned && <label><span>ชื่อผู้ส่ง <small>(ลูกค้าจะเห็นในหน้าติดตามงานซ่อม)</small></span>
           <input name="sender" maxLength={100} required pattern=".*\S.*" title="กรุณากรอกชื่อผู้ส่ง" autoComplete="off" placeholder="เช่น สมชาย ใจดี" /></label>}
-        <label><span>{method === "carrier" ? "บริษัทขนส่ง / เลขพัสดุ" : <>เลขที่ใบส่งของ <small>(ถ้ามี)</small></>}</span>
+        {!assigning && <label><span>{method === "carrier" ? "บริษัทขนส่ง / เลขพัสดุ" : <>เลขที่ใบส่งของ <small>(ถ้ามี)</small></>}</span>
           <input name="reference" maxLength={200} required={method === "carrier"}
-            placeholder={method === "carrier" ? "เช่น Kerry TH123456789" : "เช่น DO-2569-0012"} /></label>
-        <label><span>หมายเหตุ <small>(ถ้ามี)</small></span><textarea name="note" rows={2} maxLength={2000} placeholder="เช่น ผู้รับเครื่อง, เวลาที่ส่ง…" /></label>
+            placeholder={method === "carrier" ? "เช่น Kerry TH123456789" : "เช่น DO-2569-0012"} /></label>}
+        <label><span>หมายเหตุ <small>(ถ้ามี)</small></span><textarea name="note" rows={2} maxLength={2000} placeholder={assigning ? "เช่น จุดส่งเครื่อง หรือช่วงเวลาที่ลูกค้าสะดวก" : "เช่น ผู้รับเครื่อง, เวลาที่ส่ง…"} /></label>
         {error && <p className="repair-error" role="alert">{error}</p>}
-        <button className="button handover-submit" type="submit"><ActionLabel busy={busy}>{`ยืนยัน${verb}แล้ว · ${label}`}</ActionLabel></button>
-        {canHandoff && <p className="handover-foot">ยืนยันแล้ว ระบบจะส่งใบงานไปขั้น{workflow[6].title}อัตโนมัติ</p>}
+        <button className="button handover-submit" type="submit"><ActionLabel busy={busy}>{assigning ? "ส่งงานให้ฝ่ายจัดส่ง" : `ยืนยัน${verb}แล้ว · ${label}`}</ActionLabel></button>
+        {canHandoff && !assigning && <p className="handover-foot">ยืนยันแล้ว ระบบจะส่งใบงานไปขั้น{workflow[6].title}อัตโนมัติ</p>}
       </fieldset>
     </form>
   </section>;

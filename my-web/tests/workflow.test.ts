@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { approvedStatus, cancelledStatus, chargedStatus, inspectingStatus, noChargeStatus } from "@/app/admin/repairs/model";
+import { approvedStatus, cancelledStatus, chargedStatus, deliveredStatus, deliveryNote, dispatchStatus, inspectingStatus, noChargeStatus } from "@/app/admin/repairs/model";
 import { analysisStatus } from "@/app/admin/repairs/findings";
 import { waitingStatus } from "@/app/admin/repairs/permissions";
 import { advance, history, intake, jobState, priceQuotation, record, refused, team } from "./helpers";
@@ -46,9 +46,9 @@ async function billAndClose(job: number) {
 
 describe("full repair flow", () => {
   it("lets only the department in charge record each step", async () => {
-    const { cs, tech, sales, buyer, finance } = people;
+    const { cs, tech, sales, buyer, delivery, finance } = people;
     /** Everyone else is refused this step, then the department in charge records it. */
-    const onlyBy = async (inCharge: typeof cs, job: number, status: string, step: { handoff?: boolean } = {}) => {
+    const onlyBy = async (inCharge: typeof cs, job: number, status: string, step: { handoff?: boolean; note?: string } = {}) => {
       for (const other of Object.values(people)) if (other !== inCharge) await refused(other, job, status, step);
       await advance(inCharge, job, status, step);
     };
@@ -64,11 +64,27 @@ describe("full repair flow", () => {
     await onlyBy(tech, job, "ผ่าน QC", { handoff: true });
     await onlyBy(cs, job, "พร้อมส่งคืน");
     await onlyBy(cs, job, "นัดส่งมอบแล้ว", { handoff: true });
-    await onlyBy(cs, job, "ส่งมอบแล้ว", { handoff: true });
+    await onlyBy(cs, job, dispatchStatus);
+    await onlyBy(delivery, job, deliveredStatus, { handoff: true, note: deliveryNote("ส่งมอบเครื่อง", "self", "สมชาย", "") });
     await onlyBy(finance, job, "ออกใบแจ้งหนี้แล้ว");
     await onlyBy(finance, job, "รอชำระเงิน");
     await onlyBy(finance, job, "รับชำระแล้ว", { handoff: true });
     await onlyBy(finance, job, "ปิดงานแล้ว");
+  });
+
+  it("routes a company delivery to dispatch and waits for the sender before billing", async () => {
+    const { cs, delivery, tech, sales } = people;
+    const job = await intake(cs);
+    await advance(tech, job, analysisStatus);
+    await advance(sales, job, chargedStatus);
+    await advance(sales, job, cancelledStatus);
+    const confirmation = { handoff: true, note: deliveryNote("ส่งคืนเครื่อง", "self", "สมชาย", "") };
+    await refused(cs, job, deliveredStatus, confirmation);
+    await refused(delivery, job, dispatchStatus);
+    expect((await advance(cs, job, dispatchStatus)).status).toBe(dispatchStatus);
+    await refused(cs, job, deliveredStatus, confirmation);
+    await refused(delivery, job, deliveredStatus, { handoff: true });
+    expect((await advance(delivery, job, deliveredStatus, confirmation)).status).toBe(waitingStatus(6));
   });
 
   it("goes from intake to closed, each department in turn", async () => {

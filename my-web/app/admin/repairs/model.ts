@@ -1,10 +1,12 @@
+export const dispatchStatus = "รอฝ่ายจัดส่งนำส่งเครื่อง";
+
 export const workflow = [
   { title: "รับแจ้งและตรวจรับ", role: "ฝ่ายบริการลูกค้า (Admin/CS) / ช่างเทคนิค", activity: "บันทึกรับเครื่อง ออกเลข Job และส่งงานให้ช่างเทคนิค", records: ["ใบรับซ่อม"], options: ["รับเครื่องแล้ว"] },
   { title: "ประเมินราคา", role: "ช่างเทคนิค / ฝ่ายขาย", activity: "วิเคราะห์อาการและจัดทำใบเสนอราคา", records: ["ใบเสนอราคา"], options: ["วิเคราะห์อาการแล้ว", "ประเมินเสร็จ ไม่มีค่าใช้จ่าย", "รออนุมัติราคา", "อนุมัติราคาแล้ว", "ลูกค้ายกเลิกซ่อม"] },
   { title: "จัดการอะไหล่", role: "ฝ่ายจัดซื้อ", activity: "ตรวจสต็อก เบิกอะไหล่ หรือสั่งซื้อเพิ่มเติม", records: ["ใบเบิกอะไหล่", "ใบสั่งซื้อ (PO)"], options: ["ตรวจสต็อก", "ขอจัดซื้ออะไหล่", "รออะไหล่", "ได้รับอะไหล่แล้ว", "เบิกอะไหล่แล้ว"] },
   { title: "ซ่อมและควบคุมคุณภาพ", role: "ช่างเทคนิค", activity: "ซ่อมแซม สอบเทียบ และตรวจความแม่นยำ", records: ["ใบตรวจสอบคุณภาพ (QC Checklist)"], options: ["กำลังซ่อม", "กำลังสอบเทียบ", "ทดสอบหลังซ่อม", "ผ่าน QC", "ส่งกลับแก้ไข"] },
   { title: "แจ้งซ่อมเสร็จ", role: "ฝ่ายบริการลูกค้า (Admin/CS)", activity: "สรุปงานซ่อมและติดต่อลูกค้าเพื่อนัดส่งมอบ", records: ["บันทึกการแจ้งทาง LINE", "บันทึกการโทรศัพท์", "บันทึกการแจ้งทางอีเมล", "บันทึกการแจ้งทาง Facebook", "บันทึกการแจ้งทางช่องทางอื่น"], options: ["พร้อมส่งคืน", "นัดส่งมอบแล้ว"] },
-  { title: "ส่งมอบเครื่อง", role: "ฝ่ายบริการลูกค้า (Admin/CS)", activity: "ส่งเครื่องคืนให้ลูกค้าหรือให้ลูกค้ารับด้วยตนเอง", records: ["ใบส่งของ", "ใบตรวจรับ"], options: ["นัดรับเอง", "จัดส่งทางขนส่ง", "ส่งมอบแล้ว"] },
+  { title: "ส่งมอบเครื่อง", role: "ฝ่ายบริการลูกค้า (Admin/CS)", activity: "ส่งเครื่องคืนให้ลูกค้าหรือให้ลูกค้ารับด้วยตนเอง", records: ["ใบส่งของ", "ใบตรวจรับ"], options: ["นัดรับเอง", "จัดส่งทางขนส่ง", dispatchStatus, "ส่งมอบแล้ว"] },
   { title: "วางบิล / ชำระเงิน", role: "ฝ่ายบัญชีและการเงิน", activity: "ออกใบแจ้งหนี้ วางบิล และบันทึกการรับชำระ", records: ["ใบแจ้งหนี้", "ใบวางบิล", "ใบเสร็จรับเงิน"], options: ["ออกใบแจ้งหนี้แล้ว", "รอชำระเงิน", "รับชำระแล้ว"] },
   { title: "ปิดงาน", role: "ฝ่ายบัญชี / Admin", activity: "ตรวจสอบยอดชำระครบถ้วนและบันทึกปิดใบงาน", records: ["บันทึกปิดงาน"], options: ["ปิดงานแล้ว"] },
 ];
@@ -102,21 +104,20 @@ export const deliveredStatus = "ส่งมอบแล้ว";
 export const inspectingStatus = "ทดสอบหลังซ่อม";
 /** How the instrument reached the customer. Only a delivery by our own staff has a sender. */
 export const deliveryMethods = [
-  { id: "self", title: "ส่งเอง", hint: "เจ้าหน้าที่นำไปส่งให้ลูกค้า ต้องระบุชื่อผู้ส่ง" },
+  { id: "self", title: "ส่งโดยพนักงานบริษัท", hint: "ส่งใบงานให้ฝ่ายจัดส่งนำเครื่องไปส่งลูกค้า" },
   { id: "pickup", title: "ลูกค้ามารับเอง", hint: "ลูกค้ามารับเครื่องที่บริษัท" },
   { id: "carrier", title: "ส่งทางขนส่ง", hint: "ส่งผ่านบริษัทขนส่ง ต้องระบุเลขพัสดุ" },
 ] as const;
 export type DeliveryMethod = (typeof deliveryMethods)[number]["id"];
-const senderMark = " · ส่งเอง · ผู้ส่ง ";
 /** The note of a hand-over. Its first line carries the sender, which the customer's page reads back; staff remarks go below it. */
 export function deliveryNote(verb: string, method: DeliveryMethod, sender: string, remark: string) {
   const name = sender.replace(/\s+/g, " ").trim();
   const label = deliveryMethods.find(option => option.id === method)!.title;
-  return `${verb}แล้ว` + (method === "self" ? senderMark + name : ` · ${label}`) + (remark ? `\n${remark}` : "");
+  return `${verb}แล้ว · ${label}` + (method === "self" ? ` · ผู้ส่ง ${name}` : "") + (remark ? `\n${remark}` : "");
 }
 /** The sender in a hand-over note, or null. Reads only the first line, so remarks never reach the customer. */
 export function senderFrom(note: string): string | null {
-  return /^(?:ส่งมอบเครื่อง|ส่งคืนเครื่อง)แล้ว · ส่งเอง · ผู้ส่ง (.{1,100})$/.exec(note.split("\n")[0].trim())?.[1] ?? null;
+  return /^(?:ส่งมอบเครื่อง|ส่งคืนเครื่อง)แล้ว · (?:ส่งโดยพนักงานบริษัท|ส่งเอง) · ผู้ส่ง (.{1,100})$/.exec(note.split("\n")[0].trim())?.[1] ?? null;
 }
 export const appointmentPrefix = "นัดส่งมอบวันที่ ";
 // Wording shown to staff. The stored status keeps its original name, so older jobs and the rules keep working.

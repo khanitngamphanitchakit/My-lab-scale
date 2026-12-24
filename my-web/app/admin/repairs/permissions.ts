@@ -1,5 +1,5 @@
 import { analysisStatus } from "./findings";
-import { approvedStatus, cancelledStatus, chargedStatus, inspectingStatus, noChargeStatus, stageOf, workflow, billingStage, returnStage } from "./model";
+import { approvedStatus, cancelledStatus, chargedStatus, deliveredStatus, dispatchStatus, inspectingStatus, noChargeStatus, stageOf, workflow, billingStage, returnStage } from "./model";
 
 export const roleNames = {
   cs: "บริการลูกค้า", technician: "ช่างเทคนิค", sales: "ฝ่ายขาย", purchasing: "จัดซื้อ",
@@ -88,7 +88,7 @@ export function hasAccess(actor: Operator, key: AccessKey): boolean {
     // Quotation answers: sales records them (owner's call 2026-12-14: technicians work from หน้าที่ของฉัน only).
     // Customer service handles the appointment and hand-over.
     case "billing": return actor.roles.includes("sales");
-    case "handover": return roles.includes("cs");
+    case "handover": return roles.includes("cs") || roles.includes("delivery");
     case "invoice": return roles.includes("finance");
     case "accounts": case "review": return false;
     default: return true;
@@ -127,7 +127,7 @@ const rights: Record<string, Role[]> = {
   "ตรวจสต็อก": ["purchasing"], "ขอจัดซื้ออะไหล่": ["purchasing"], "รออะไหล่": ["purchasing"], "ได้รับอะไหล่แล้ว": ["purchasing"], "เบิกอะไหล่แล้ว": ["purchasing"],
   "กำลังซ่อม": ["technician"], "กำลังสอบเทียบ": ["technician"], "ทดสอบหลังซ่อม": ["technician"],
   "ผ่าน QC": ["technician"], "ส่งกลับแก้ไข": ["technician"], "พร้อมส่งคืน": ["cs"], "นัดส่งมอบแล้ว": ["cs"],
-  "นัดรับเอง": ["cs"], "จัดส่งทางขนส่ง": ["cs"], "ส่งมอบแล้ว": ["cs"],
+  "นัดรับเอง": ["cs"], "จัดส่งทางขนส่ง": ["cs"], [dispatchStatus]: ["cs"], [deliveredStatus]: ["cs", "delivery"],
   "ออกใบแจ้งหนี้แล้ว": ["finance"], "รอชำระเงิน": ["finance"], "รับชำระแล้ว": ["finance"], "ปิดงานแล้ว": ["finance"],
 };
 export const handoffAfter = ["รับเครื่องแล้ว","อนุมัติราคาแล้ว","เบิกอะไหล่แล้ว","ผ่าน QC","นัดส่งมอบแล้ว","ส่งมอบแล้ว","รับชำระแล้ว"];
@@ -181,6 +181,12 @@ export function canDecideQuotation(actor: Operator, current: string) {
 export function availableStatuses(actor: Operator, current: string) {
   const stage = stageOf(current);
   if (!stage || (!actor.owner && current === "ปิดงานแล้ว")) return [];
+  if (stage === workflow[returnStage]) {
+    if (current === deliveredStatus) return [];
+    if (current === dispatchStatus) return actor.owner || actor.roles.includes("delivery") ? [deliveredStatus] : [];
+    if (!actor.owner && !actor.roles.includes("cs")) return [];
+    return stage.options.filter(status => status !== dispatchStatus || hasAccess(actor, "handoff"));
+  }
   if (actor.owner) return stage.options;
   let turn: Role[] = actor.roles;
   if (stage === workflow[1]) {
@@ -220,7 +226,12 @@ export const invoicedStatus = "ออกใบแจ้งหนี้แล้�
 export type QueueFilter = "mine" | "all" | "analysis" | "quotation" | "parts" | "billing" | "handover" | "notify" | "deliver" | "bill" | "closed";
 /** Customer service works both the notification and delivery queues. */
 export const canOpenNotifyQueue = (actor: Operator) => hasAccess(actor, "handover") && (actor.owner || actor.roles.includes("cs"));
-export const canOpenDeliverQueue = canOpenNotifyQueue;
+export const canOpenDeliverQueue = (actor: Operator) => hasAccess(actor, "handover") &&
+  (actor.owner || actor.roles.includes("cs") || actor.roles.includes("delivery"));
+
+export function canRecordHandover(actor: Operator, current: string) {
+  return hasAccess(actor, "updateJob") && stageOf(current) === workflow[returnStage] && availableStatuses(actor, current).includes(deliveredStatus);
+}
 /** Finance's side-menu button: jobs to bill, and paid jobs to close. */
 export const canOpenBillQueue = (actor: Operator) => hasAccess(actor, "invoice");
 
@@ -239,10 +250,11 @@ export function matchesQueue(actor: Operator, status: string, filter: QueueFilte
     case "parts": return hasAccess(actor, "parts");
     case "billing": return hasAccess(actor, "billing") && (tracksQuotationResponses(actor)
       ? quotationResponseLabel(status, quotationStatus) !== null : awaitsQuotationResponse(status));
-    case "handover": return hasAccess(actor, "handover") && awaitsHandover(status);
+    case "handover": return hasAccess(actor, "handover") && awaitsHandover(status) &&
+      (actor.owner || !actor.roles.includes("delivery") || actor.roles.includes("cs") || status === dispatchStatus);
     case "notify": return canOpenNotifyQueue(actor) && stageOf(status) === workflow[4];
     case "bill": return canOpenBillQueue(actor) && (stageOf(status) === workflow[6] || (stageOf(status) === workflow[7] && status !== "ปิดงานแล้ว"));
-    case "deliver": return canOpenDeliverQueue(actor) && stageOf(status) === workflow[5] && status !== "ส่งมอบแล้ว";
+    case "deliver": return canOpenDeliverQueue(actor) && stageOf(status) === workflow[returnStage] && availableStatuses(actor, status).length > 0;
     case "closed": return status === "ปิดงานแล้ว";
     case "all": return true;
   }

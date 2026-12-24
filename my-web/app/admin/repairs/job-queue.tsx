@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { awaitsFirstRequest, awaitsPartRequest, inMyQueue, technicianQueueInMine } from "./permissions";
-import { awaitsQuotationResponse, canAnalyse, canBeginWork, canFinishWork, canStartInspection, needsAnalysis, canAssessCharge, canDecideQuotation, canStartRepair, canEditQuotation, canRequestParts, canSet, hasAccess, jobMenuRoles, quotationResponseLabel, tracksQuotationResponses, waitingStatus, type Operator, type QueueFilter } from "./permissions";
+import { awaitsQuotationResponse, canAnalyse, canBeginWork, canFinishWork, canStartInspection, needsAnalysis, canAssessCharge, canDecideQuotation, canStartRepair, canEditQuotation, canRequestParts, canRecordHandover, canSet, hasAccess, jobMenuRoles, quotationResponseLabel, tracksQuotationResponses, waitingStatus, type Operator, type QueueFilter } from "./permissions";
 import { appointedStatus, approvedStatus, cancelledStatus, jobNumber, noChargeStatus, stageOf, statusLabel, workflow } from "./model";
 import type { RepairJob } from "./store";
 import { RowMenu } from "../row-menu";
@@ -36,6 +36,16 @@ export type RequestsMenu = { count: number; content?: ReactNode; only?: boolean 
 
 export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { jobs: RepairJob[]; actor: Operator; filter: QueueFilter; manage: boolean; requests?: RequestsMenu; timings: Record<number, JobTiming> }) {
   const router = useRouter();
+  useEffect(() => {
+    if (!actor.roles.includes("delivery") || !["mine", "deliver", "handover"].includes(filter)) return;
+    const refresh = () => { if (document.visibilityState === "visible") router.refresh(); };
+    const timer = window.setInterval(refresh, 15000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [actor.roles, filter, router]);
   const [selected, setSelected] = useState<number | null>(null);
   const showingRequests = Boolean(requests?.content);
   // Leaving the requests list returns to the job list with the chosen filter.
@@ -92,7 +102,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { j
     {showingRequests ? <div className="queue-requests">{requests?.content}</div> : <>
     <section className="queue-panel">
       {stage && <div className="queue-guide">
-        <div><strong>{stage.role}</strong><p>{stage.activity}</p></div>
+        <div><strong>{item?.key === "dispatch" ? "ฝ่ายจัดส่ง" : stage.role}</strong><p>{stage.activity}</p></div>
         <p><b>เอกสาร / ระบบ</b> {stage.records.join(" · ")}</p>
       </div>}
       <div className="queue-toolbar"><h2>{statusOnly ? "สถานะการตอบรับใบเสนอราคา" : filter === "notify" ? "งานซ่อมเสร็จ รอแจ้งลูกค้า" : filter === "deliver" ? "งานรอส่งมอบเครื่อง" : billQueue ? "งานรอวางบิลและปิดงาน" : handoverQueue ? "งานผ่าน QC รอส่งมอบ" : awaitingResponse ? "ใบเสนอราคารอตอบรับ" : closedQueue ? "งานที่ปิดแล้ว" : item?.label ?? "ใบงานทั้งหมด"} <small>{visible.length}</small></h2>
@@ -147,7 +157,7 @@ export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { j
           {handoverQueue && <td className="q-actions"><div className="page-actions queue-actions">
             <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}#handover`}>
               {stageIndex === 4 && canSet(actor, appointedStatus) ? "แจ้งลูกค้า / นัดส่งมอบ"
-                : stageIndex === 5 && canSet(actor, "ส่งมอบแล้ว") ? "ส่งมอบเครื่อง" : "เปิดใบงาน"}</Link>
+                : canRecordHandover(actor, job.status) ? "ส่งมอบเครื่อง" : "เปิดใบงาน"}</Link>
           </div></td>}
           {actions && <td className="q-actions"><div className="page-actions queue-actions">
             {filter === "mine" && step && <Link className="ghost-button" href={step.href}>{step.label}</Link>}

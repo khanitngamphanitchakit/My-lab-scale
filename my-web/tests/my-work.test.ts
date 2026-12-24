@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { myDuties, stepLink } from "@/app/admin/repairs/my-work";
 import { queueTabs } from "@/app/admin/shell-links";
 import { awaitsPartRequest, inMyQueue, waitingStatus, type Operator } from "@/app/admin/repairs/permissions";
-import { approvedStatus, chargedStatus } from "@/app/admin/repairs/model";
+import { approvedStatus, chargedStatus, dispatchStatus } from "@/app/admin/repairs/model";
 import { analysisStatus } from "@/app/admin/repairs/findings";
 import { team } from "./helpers";
 
@@ -16,9 +16,21 @@ describe("one work page per department", () => {
     const labels = (actor: Operator) => myDuties(actor).map(duty => duty.label);
     expect(labels(people.cs)).toEqual(["รับแจ้งและตรวจรับเครื่อง", "แจ้งซ่อมเสร็จ / นัดส่งมอบ", "ส่งมอบเครื่อง"]);
     expect(labels(people.sales)).toEqual(["ทำใบเสนอราคา", "รอลูกค้าตอบ"]);
-    expect(labels(people.delivery)).toEqual([]);
+    expect(labels(people.delivery)).toEqual(["งานนำส่งเครื่อง"]);
     expect(labels(people.finance)).toEqual(["วางบิล", "รับชำระเงิน", "ปิดงาน"]);
     expect(labels(people.tech)).toEqual(["ตรวจและวิเคราะห์อาการ", "ขอเบิกอะไหล่", "ซ่อม สอบเทียบและตรวจคุณภาพ"]);
+  });
+
+  it("lists an assigned company delivery with dispatch until the instrument is handed over", () => {
+    const assigned = job(dispatchStatus);
+    const [dispatch] = myDuties(people.delivery);
+    expect(dispatch.match(job(waitingStatus(5)))).toBe(false);
+    expect(dispatch.match(assigned)).toBe(true);
+    expect(stepLink(people.delivery, assigned)?.href).toBe("/admin?job=7#handover");
+    expect(stepLink(people.cs, assigned)).toBeNull();
+    expect(inMyQueue(people.cs, dispatchStatus, null)).toBe(false);
+    expect(queueTabs(people.delivery, [assigned]).find(tab => tab.key === "mine")?.count).toBe(1);
+    expect(dispatch.match(job(waitingStatus(6)))).toBe(false);
   });
 
   it("finance's buttons split billing, payment and closing", () => {

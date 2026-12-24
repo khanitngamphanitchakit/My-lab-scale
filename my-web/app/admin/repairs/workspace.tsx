@@ -7,14 +7,14 @@ import { QuotationPanel, QuotationProvider } from "./quotation-panel";
 import { canEditQuotation, canOpenJob, canPreviewQuotation, canRequestParts, hasAccess, operatorName, quotationResponseLabel, tracksQuotationResponses } from "./permissions";
 import { readJobParts } from "./parts-store";
 import { PartsPanel } from "./parts-panel";
-import { appointedStatus, appointmentPrefix, approvedStatus, billingStage, cancelledStatus, deliveredStatus, jobNumber, noChargeStatus, partsStage, stageOf, statusLabel, workflow } from "./model";
+import { appointedStatus, appointmentPrefix, approvedStatus, billingStage, cancelledStatus, deliveredStatus, dispatchStatus, jobNumber, noChargeStatus, partsStage, stageOf, statusLabel, workflow } from "./model";
 import { DeliverStep, HandoverHead, NotifyStep } from "./handover";
 import { ExtraCost } from "./extra-cost";
 import { QuoteDecision } from "./quote-decision";
 import { StartRepair } from "./start-repair";
 import { WorkStep } from "./work-step";
 import { inMyQueue } from "./permissions";
-import { availableStatuses, canAssessCharge, canDecideQuotation, canFinishWork, canStartInspection, canStartRepair, canSet, canManageIntake, canWork, correctionTargets, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
+import { availableStatuses, canRecordHandover, canAssessCharge, canDecideQuotation, canFinishWork, canStartInspection, canStartRepair, canSet, canManageIntake, canWork, correctionTargets, invoicedStatus, matchesQueue, waitingStatus, type Operator, type QueueFilter } from "./permissions";
 import { IntakeEditor } from "./intake-editor";
 import { JobQueue, type RequestsMenu } from "./job-queue";
 import { CustomerReview } from "./customer-review";
@@ -130,11 +130,12 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     </details>;
     // Someone in the hand-over queue who cannot act on this step yet sees who the job is waiting for.
     const notifies = hasAccess(actor,"updateJob") && canSet(actor, appointedStatus);
-    const delivers = hasAccess(actor,"updateJob") && canSet(actor, deliveredStatus);
+    const delivers = canRecordHandover(actor, job.status);
     const waitingOn = !hasAccess(actor,"handover") || closed ? null
       : current === workflow[4] && !notifies ? {title: "รอฝ่ายบริการลูกค้านัดส่งมอบ",
         lead: appointment ? "ฝ่ายบริการลูกค้านัดวันส่งมอบกับลูกค้าแล้ว"
           : "ฝ่ายบริการลูกค้าจะติดต่อลูกค้าเพื่อนัดวันส่งมอบ"}
+      : job.status === dispatchStatus && !delivers ? {title: dispatchStatus, lead: "ฝ่ายจัดส่งจะบันทึกชื่อผู้ส่งและยืนยันเมื่อส่งเครื่องให้ลูกค้าแล้ว"}
       : current === workflow[5] && job.status !== deliveredStatus && !delivers ? {title: "รอฝ่ายบริการลูกค้าส่งมอบเครื่อง",
         lead: "ฝ่ายบริการลูกค้าจะบันทึกวิธีส่งมอบเมื่อส่งเครื่องคืนให้ลูกค้า"}
       : null;
@@ -158,7 +159,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
 
     const mode = jobViewMode({ filter, preAnalysis, customerReview });
     const menuMode = mode === "menu";
-    const role = job.status === waitingStatus(1) ? "ช่างเทคนิค" : closed ? "ปิดงานแล้ว" : current.role;
+    const role = job.status === waitingStatus(1) ? "ช่างเทคนิค" : closed ? "ปิดงานแล้ว" : job.status === dispatchStatus ? "ฝ่ายจัดส่ง" : current.role;
     const views = hasAccess(actor,"review") && <nav className="job-views" aria-label="ข้อมูลใบงาน">
       <Link href={`/admin?job=${id}`} aria-current={!customerReview ? "page" : undefined}>บันทึกภายใน</Link>
       <Link href={`/admin?job=${id}&view=review`} aria-current={customerReview ? "page" : undefined}>ข้อมูลสำหรับลูกค้า</Link>
@@ -248,8 +249,8 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         <NotifyStep key={`notify-${latest.id}`} job={id} latest={latest.id} status={job.status} appointment={appointment} canHandoff={hasAccess(actor,"handoff")}
           returning={returning} summary={summary} intake={contactChannel ?? null}
           contact={{name: quotation.quote.recipient || job.customer, phone: quotation.quote.phone, email: quotation.quote.email}} />,
-      current === workflow[5] && job.status !== deliveredStatus && hasAccess(actor,"updateJob") && canSet(actor, deliveredStatus) &&
-        <DeliverStep key={`deliver-${latest.id}`} job={id} latest={latest.id} status={job.status} appointment={appointment} canHandoff={hasAccess(actor,"handoff")} returning={returning} />,
+      delivers &&
+        <DeliverStep dispatchNote={latest.note} key={`deliver-${latest.id}`} job={id} latest={latest.id} status={job.status} appointment={appointment} canHandoff={hasAccess(actor,"handoff")} returning={returning} />,
       /* After the invoice: finance records payment, then closes the job (the closing stage has its own wait). */
       ((current === workflow[billingStage] && job.status !== waitingStatus(billingStage)) || (current === workflow[billingStage + 1] && job.status !== "ปิดงานแล้ว"))
         && hasAccess(actor,"updateJob") && availableStatuses(actor, job.status).length > 0 &&
@@ -280,7 +281,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
           </section>}
           {now.length === 0 && <section className="now-panel waiting" id="handover" aria-labelledby="now-title">
             {waitingOn ? <HandoverHead title={waitingOn.title} status={job.status} appointment={appointment} />
-              : <h2 id="now-title" className="now-title">{waitingTitle({ closed, waitingOn, role: current.role })}</h2>}
+              : <h2 id="now-title" className="now-title">{waitingTitle({ closed, waitingOn, role })}</h2>}
             {waitingOn && <p className="handover-waiting">{waitingOn.lead}</p>}
           </section>}
           <div className="job-refs">
