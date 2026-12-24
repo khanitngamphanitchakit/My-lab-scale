@@ -41,14 +41,14 @@ export async function history(job: number) {
   return rows.map(row => String(row.status));
 }
 
-type Step = { handoff?: boolean; correction?: boolean; note?: string };
+type Step = { handoff?: boolean; correction?: boolean; note?: string; photos?: Buffer[] };
 
 /** Records a status on the job the way the job page does, and returns what saveRepair returned. */
 export async function record(actor: Operator, job: number, status: string, step: Step = {}) {
   const { latest } = await jobState(job);
   return saveRepair({
     job, latest, customer: "", equipment: "", serial: "", status, note: step.note ?? "บันทึกทดสอบ",
-    key: randomUUID(), photos: [], kind: "", reference: "",
+    key: randomUUID(), photos: step.photos ?? [], kind: "", reference: "",
   }, actor, step.handoff ?? false, step.correction ?? false);
 }
 

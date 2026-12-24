@@ -1,7 +1,7 @@
 import "server-only";
 import { postgresUrl, database, usesPostgres } from "../../../lib/admin-db.mjs";
 import { allowedChange, canRecordEstimate, canReportExtraCost, canReviseApproved, correctionTargets, quotationLocked, handoffAfter, waitingStatus, type Operator } from "./permissions";
-import { approvedStatus, type ContactChannel, cancelledByCustomer, cancelledStatus, chargedStatus, deliveredStatus, dispatchStatus, senderFrom, jobNumber, keptQuoteKind, noChargeStatus, partsAgainKind, partsStage, returnStage, stageOf, workflow } from "./model";
+import { approvedStatus, type ContactChannel, cancelledByCustomer, cancelledStatus, chargedStatus, deliveredStatus, dispatchStatus, deliveryNote, senderFrom, jobNumber, keptQuoteKind, noChargeStatus, partsAgainKind, partsStage, returnStage, stageOf, workflow } from "./model";
 import { calculateQuote, emptyLine, newQuotation, quoteLabel, type Deposit, type Quotation, type QuoteRevision, type QuoteVersion } from "./quotation";
 import { canDecideQuotation, canEditQuotation, canOpenJob, hasAccess, operatorName } from "./permissions";
 import { refreshOperator } from "../accounts/staff";
@@ -585,9 +585,14 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
     if (sendNext && !hasAccess(actor,"handoff") || input.photos.length && !hasAccess(actor,"photos")) return "forbidden";
     if (current && !correction && input.status !== "ออกใบแจ้งหนี้แล้ว" && !hasAccess(actor,"updateJob")) return "forbidden";
     if (input.status === dispatchStatus && (!current || stageOf(current) !== workflow[returnStage] || !hasAccess(actor, "handoff"))) return "forbidden";
+    let note = input.note;
     if (input.status === deliveredStatus) {
+      if (current === dispatchStatus && !note) {
+        const verb = quotationStatus === cancelledStatus ? "ส่งคืนเครื่อง" : "ส่งมอบเครื่อง";
+        note = deliveryNote(verb, "self", operatorName(actor), "");
+      }
       // Company deliveries must carry the sender and go through dispatch, including saves from older clients.
-      const companyDelivery = senderFrom(input.note) !== null;
+      const companyDelivery = senderFrom(note) !== null;
       if (companyDelivery !== (current === dispatchStatus)) return "forbidden";
     }
     const cancelled = !correction && input.status === cancelledStatus;
@@ -640,7 +645,7 @@ export async function saveRepair(input: RepairInput, actor: Operator, handoff: b
       if (!priced) return "emptyQuote";
     }
     const entry = await tx.execute({sql: "INSERT INTO repair_updates(job_id,request_key,status,note) VALUES (?,?,?,?) RETURNING id",
-      args: [jobId, input.key, input.status, input.note]});
+      args: [jobId, input.key, input.status, note]});
     const entryId = Number(entry.rows[0].id);
     // The contact channel is chosen only at check-in.
     if (input.contactChannel) {

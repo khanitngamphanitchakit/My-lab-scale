@@ -1,5 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { approvedStatus, cancelledStatus, chargedStatus, deliveredStatus, deliveryNote, dispatchStatus, inspectingStatus, noChargeStatus } from "@/app/admin/repairs/model";
+import sharp from "sharp";
+import { readJob } from "@/app/admin/repairs/store";
 import { analysisStatus } from "@/app/admin/repairs/findings";
 import { waitingStatus } from "@/app/admin/repairs/permissions";
 import { advance, history, intake, jobState, priceQuotation, record, refused, team } from "./helpers";
@@ -65,14 +67,14 @@ describe("full repair flow", () => {
     await onlyBy(cs, job, "พร้อมส่งคืน");
     await onlyBy(cs, job, "นัดส่งมอบแล้ว", { handoff: true });
     await onlyBy(cs, job, dispatchStatus);
-    await onlyBy(delivery, job, deliveredStatus, { handoff: true, note: deliveryNote("ส่งมอบเครื่อง", "self", "สมชาย", "") });
+    await onlyBy(delivery, job, deliveredStatus, { handoff: true, note: "" });
     await onlyBy(finance, job, "ออกใบแจ้งหนี้แล้ว");
     await onlyBy(finance, job, "รอชำระเงิน");
     await onlyBy(finance, job, "รับชำระแล้ว", { handoff: true });
     await onlyBy(finance, job, "ปิดงานแล้ว");
   });
 
-  it("routes a company delivery to dispatch and waits for the sender before billing", async () => {
+  it("saves optional dispatch evidence on the delivery entry and records the signed-in sender", async () => {
     const { cs, delivery, tech, sales } = people;
     const job = await intake(cs);
     await advance(tech, job, analysisStatus);
@@ -84,7 +86,13 @@ describe("full repair flow", () => {
     expect((await advance(cs, job, dispatchStatus)).status).toBe(dispatchStatus);
     await refused(cs, job, deliveredStatus, confirmation);
     await refused(delivery, job, deliveredStatus, { handoff: true });
-    expect((await advance(delivery, job, deliveredStatus, confirmation)).status).toBe(waitingStatus(6));
+    const photo = await sharp({create: {width: 1, height: 1, channels: 3, background: "white"}}).jpeg().toBuffer();
+    const sender = { ...delivery, displayName: "สมชาย" };
+    expect((await advance(sender, job, deliveredStatus, {handoff: true, note: "", photos: [photo]})).status).toBe(waitingStatus(6));
+    const detail = await readJob(job);
+    const entry = detail?.entries.find(update => update.status === deliveredStatus);
+    expect(entry?.note).toBe(deliveryNote("ส่งคืนเครื่อง", "self", sender.displayName, ""));
+    expect(detail?.photos.map(picture => picture.update_id)).toEqual([entry?.id]);
   });
 
   it("goes from intake to closed, each department in turn", async () => {

@@ -14,9 +14,9 @@ function cameraMessage(error: unknown) {
   }
 }
 
-type Props = { onClose: () => void; onCapture: (file: File) => void; onNativePhoto: (file: File) => void };
+type Props = { title?: string; onClose: () => void; onCapture: (file: File) => void; onNativePhoto: (file: File) => void };
 
-export function RepairCamera({ onClose, onCapture, onNativePhoto }: Props) {
+export function RepairCamera({ title = "ถ่ายรูปงานซ่อม", onClose, onCapture, onNativePhoto }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -94,7 +94,7 @@ export function RepairCamera({ onClose, onCapture, onNativePhoto }: Props) {
 
   return <dialog className="repair-camera" ref={dialog} aria-labelledby="repair-camera-title"
     onCancel={event => { event.preventDefault(); if (!saving) onClose(); }}>
-    <h2 id="repair-camera-title">{review ? "ตรวจรูปถ่าย" : "ถ่ายรูปงานซ่อม"}</h2>
+    <h2 id="repair-camera-title">{review ? "ตรวจรูปถ่าย" : title}</h2>
     <video ref={video} muted playsInline autoPlay hidden={review || Boolean(error)}
       onPlaying={() => setReady(true)} aria-label="ภาพสดจากกล้อง" />
     <canvas ref={canvas} hidden={!review} aria-label="ภาพที่ถ่ายเพื่อแนบใบงาน" />

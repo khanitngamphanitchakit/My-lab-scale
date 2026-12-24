@@ -8,7 +8,7 @@ import { canEditQuotation, canOpenJob, canPreviewQuotation, canRequestParts, has
 import { readJobParts } from "./parts-store";
 import { PartsPanel } from "./parts-panel";
 import { appointedStatus, appointmentPrefix, approvedStatus, billingStage, cancelledStatus, deliveredStatus, dispatchStatus, jobNumber, noChargeStatus, partsStage, stageOf, statusLabel, workflow } from "./model";
-import { DeliverStep, HandoverHead, NotifyStep } from "./handover";
+import { DeliverStep, DispatchStep, HandoverHead, NotifyStep } from "./handover";
 import { ExtraCost } from "./extra-cost";
 import { QuoteDecision } from "./quote-decision";
 import { StartRepair } from "./start-repair";
@@ -135,7 +135,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
       : current === workflow[4] && !notifies ? {title: "รอฝ่ายบริการลูกค้านัดส่งมอบ",
         lead: appointment ? "ฝ่ายบริการลูกค้านัดวันส่งมอบกับลูกค้าแล้ว"
           : "ฝ่ายบริการลูกค้าจะติดต่อลูกค้าเพื่อนัดวันส่งมอบ"}
-      : job.status === dispatchStatus && !delivers ? {title: dispatchStatus, lead: "ฝ่ายจัดส่งจะบันทึกชื่อผู้ส่งและยืนยันเมื่อส่งเครื่องให้ลูกค้าแล้ว"}
+      : job.status === dispatchStatus && !delivers ? {title: dispatchStatus, lead: "ฝ่ายจัดส่งจะยืนยันเมื่อส่งเครื่องให้ลูกค้าแล้ว"}
       : current === workflow[5] && job.status !== deliveredStatus && !delivers ? {title: "รอฝ่ายบริการลูกค้าส่งมอบเครื่อง",
         lead: "ฝ่ายบริการลูกค้าจะบันทึกวิธีส่งมอบเมื่อส่งเครื่องคืนให้ลูกค้า"}
       : null;
@@ -249,8 +249,11 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
         <NotifyStep key={`notify-${latest.id}`} job={id} latest={latest.id} status={job.status} appointment={appointment} canHandoff={hasAccess(actor,"handoff")}
           returning={returning} summary={summary} intake={contactChannel ?? null}
           contact={{name: quotation.quote.recipient || job.customer, phone: quotation.quote.phone, email: quotation.quote.email}} />,
-      delivers &&
-        <DeliverStep dispatchNote={latest.note} key={`deliver-${latest.id}`} job={id} latest={latest.id} status={job.status} appointment={appointment} canHandoff={hasAccess(actor,"handoff")} returning={returning} />,
+      delivers && job.status === dispatchStatus &&
+        <DispatchStep key={latest.id} job={id} latest={latest.id} appointment={appointment} dispatchNote={latest.note}
+          canHandoff={hasAccess(actor,"handoff")} canAttach={hasAccess(actor,"photos")} />,
+      delivers && job.status !== dispatchStatus &&
+        <DeliverStep key={`deliver-${latest.id}`} job={id} latest={latest.id} status={job.status} appointment={appointment} canHandoff={hasAccess(actor,"handoff")} returning={returning} />,
       /* After the invoice: finance records payment, then closes the job (the closing stage has its own wait). */
       ((current === workflow[billingStage] && job.status !== waitingStatus(billingStage)) || (current === workflow[billingStage + 1] && job.status !== "ปิดงานแล้ว"))
         && hasAccess(actor,"updateJob") && availableStatuses(actor, job.status).length > 0 &&
