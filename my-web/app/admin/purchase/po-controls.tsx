@@ -3,20 +3,25 @@
 import { useActionState, useState } from "react";
 import { poLineAction } from "./actions";
 
+/** Opens the print dialog; `number` becomes the file name when it is saved as a PDF there. */
+export function printDocument(number: string, kind?: "invoice" | "quotation") {
+  const title = document.title, root = document.documentElement;
+  document.title = number;
+  // On a repair job page the quotation is printed by default; this asks the print styles for the tax invoice instead.
+  if (kind === "invoice") root.dataset.print = kind;
+  window.print();
+  delete root.dataset.print;
+  document.title = title;
+}
+
 /** Print, and "Save as PDF" through the browser's print dialog; the PO number becomes the PDF's file name. */
-export function PrintButtons({ number, document: kind }: { number: string; document?: "invoice" | "quotation" }) {
+export function PrintButtons({ number, document: kind }: { number: string; document?: "quotation" }) {
   function print(pdf: boolean) {
-    const title = document.title, root = document.documentElement;
-    document.title = number;
-    // On a repair job page the quotation is printed by default; this asks the print styles for the tax invoice instead.
-    if (kind === "invoice") root.dataset.print = kind;
     if (pdf) alert("ในหน้าต่างพิมพ์ ช่อง \"ปลายทาง\" ให้เลือก \"บันทึกเป็น PDF\" แล้วกดบันทึก");
-    window.print();
-    delete root.dataset.print;
-    document.title = title;
+    printDocument(number, kind);
   }
   return <>
-    <button className="button" type="button" onClick={() => print(false)}>{kind === "invoice" ? "พิมพ์ใบกำกับภาษี" : kind === "quotation" ? "พิมพ์ใบเสนอราคา" : "พิมพ์ใบสั่งซื้อ"}</button>
+    <button className="button" type="button" onClick={() => print(false)}>{kind === "quotation" ? "พิมพ์ใบเสนอราคา" : "พิมพ์ใบสั่งซื้อ"}</button>
     <button className="ghost-button" type="button" onClick={() => print(true)}>ดาวน์โหลด PDF</button>
   </>;
 }

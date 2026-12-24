@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import Image from "next/image";
 import { RepairForm } from "./form";
 import { QuotationPanel, QuotationProvider } from "./quotation-panel";
@@ -23,7 +23,7 @@ import { latestFindings } from "./findings";
 import { canAnalyse, canBeginWork, canReportExtraCost, canReviseApproved, needsAnalysis, quotationLocked } from "./permissions";
 import { Icon } from "../shell";
 import { isTabKey, queueTabs } from "../shell-links";
-import { InvoiceBilling, InvoiceDocument } from "../invoice/view";
+import { InvoiceBilling, InvoiceDocument, InvoiceIssued } from "../invoice/view";
 import { SkipInvoice } from "../invoice/skip-invoice";
 import { invoicesReady, noBillNote } from "../invoice/store";
 import { TrackingCard } from "./tracking-card";
@@ -257,14 +257,15 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
       /* After the invoice: finance records payment, then closes the job (the closing stage has its own wait). */
       ((current === workflow[billingStage] && job.status !== waitingStatus(billingStage)) || (current === workflow[billingStage + 1] && job.status !== "ปิดงานแล้ว"))
         && hasAccess(actor,"updateJob") && availableStatuses(actor, job.status).length > 0 &&
-        <section key="closing" className="surface form-card" id="closing">
+        <Fragment key="closing"><InvoiceIssued job={id} />
+        <section className="surface form-card" id="closing">
           <h2>{current === workflow[billingStage] ? "รับชำระเงิน" : "ปิดงาน"}</h2>
           <p className="surface-lead">{current === workflow[billingStage]
             ? "ตรวจยอดที่ลูกค้าชำระให้ครบตามใบแจ้งหนี้ แล้วบันทึกรับชำระ ระบบจะส่งใบงานไปขั้นปิดงาน"
             : latest.note === noBillNote ? "งานนี้ไม่มีค่าใช้จ่าย บันทึกปิดงานได้เลย" : "ตรวจว่ารับชำระครบถ้วนแล้ว จึงบันทึกปิดงาน"}</p>
           {creditNote}
           <RepairForm key={latest.id} lockStage actor={actor} job={id} latest={latest.id} status={job.status} />
-        </section>,
+        </section></Fragment>,
     ].filter(Boolean);
 
     return <QuotationProvider key={quoteKey} initial={quotation} defaultAuthor={author}><section className="repair-work">

@@ -8,6 +8,7 @@ import { saveInvoice } from "./actions";
 import { withoutCommas } from "../repairs/quotation";
 import { invoiceProblem, maxInvoiceLines, type InvoiceInput, type InvoiceLine } from "./model";
 import { InvoicePaper } from "./invoice-paper";
+import { markIssued } from "./invoice-buttons";
 
 const onePage = "รายการยาวเกิน 1 หน้ากระดาษ กรุณาลดรายการ ย่อชื่อรายการ หรือแยกเป็นใบกำกับภาษีอีกใบ";
 
@@ -61,6 +62,7 @@ export function InvoiceForm({ job, latest, today, preset, deposit }: {
       const result = await saveInvoice(job, latest, key.current, input);
       if ("error" in result) { setError(result.error); return; }
       showToast(`ออกใบกำกับภาษี ${input.number.trim()} แล้ว`);
+      markIssued(input.number.trim());
       router.refresh();
     } catch { setError("บันทึกไม่ได้ กรุณาตรวจการเชื่อมต่อแล้วลองอีกครั้ง"); }
     finally { setBusy(false); }

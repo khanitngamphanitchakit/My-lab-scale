@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { PrintButtons } from "../purchase/po-controls";
+import { InvoiceButtons } from "./invoice-buttons";
 import { quoteLabel, type Quotation } from "../repairs/quotation";
 import { defaultCreditDays, headOffice, linesFromQuotation, type InvoiceInput } from "./model";
 import { InvoiceForm } from "./invoice-form";
@@ -27,6 +27,17 @@ export async function InvoiceBilling({ job, latest, customer, quote, inspectionF
   return <InvoiceForm job={job} latest={latest} today={today} preset={preset} deposit={deposit} />;
 }
 
+/** Finance, right after issuing: print or save the tax invoice without opening the folded paper below. */
+export async function InvoiceIssued({ job }: { job: number }) {
+  const invoice = await readInvoice(job);
+  if (!invoice) return null;
+  return <section className="surface form-card iv-issued" id="invoice-issued">
+    <h2>ออกใบกำกับภาษี {invoice.number} แล้ว</h2>
+    <p className="surface-lead">พิมพ์หรือดาวน์โหลดเอกสารส่งให้ลูกค้าได้เลย</p>
+    <div className="page-actions"><InvoiceButtons number={invoice.number} card="invoice-issued" /></div>
+  </section>;
+}
+
 /** The issued tax invoice with print buttons, for anyone who can open the job. */
 export async function InvoiceDocument({ job, deposit }: { job: number; deposit: number | null }) {
   const invoice = await readInvoice(job);
@@ -36,7 +47,7 @@ export async function InvoiceDocument({ job, deposit }: { job: number; deposit: 
     <summary>ใบส่งสินค้า / ใบแจ้งหนี้ / ใบกำกับภาษี {invoice.number} <small>กดเพื่อดู</small></summary>
     <div className="iv-document">
       <div className="surface-head"><div><p>ออกเมื่อ {invoice.issuedOn} โดย {invoice.issuedBy}</p></div>
-        <div className="page-actions"><PrintButtons number={invoice.number} document="invoice" /></div></div>
+        <div className="page-actions"><InvoiceButtons number={invoice.number} /></div></div>
       <div className="po-preview"><InvoicePaper invoice={{...invoice, deposit}} /></div>
     </div>
   </details>;

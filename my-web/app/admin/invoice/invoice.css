@@ -68,6 +68,11 @@
 .iv-paper :is(.po-number dd, .iv-terms span) { white-space: nowrap; }
 .iv-paper .po-bottom { grid-template-columns: 1.25fr 1fr; }
 
+.iv-issued .page-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+/* The full-size copy drawn into the PDF file. */
+.po-preview.iv-pdf { position: fixed; top: 0; left: -10000px; width: 210mm; padding: 0; overflow: visible; }
+.po-preview.iv-pdf .po-paper { width: 210mm; min-width: 0; box-shadow: none; }
+
 /* Print: one A4 sheet on blank paper. Page margin 0 stops Chrome adding its date/URL header and footer;
    the paper carries its own 10mm margin. The green bars print even when "background graphics" is off. */
 @page mls-iv { size: A4 portrait; margin: 0; }
