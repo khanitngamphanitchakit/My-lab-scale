@@ -50,7 +50,6 @@
 .handover-actions .ghost-button { min-height: 48px; padding-inline: 1.2rem; }
 div.handover-form { display: grid; gap: .8rem; }
 .handover-waiting { margin: 0; padding: .9rem 1rem; border-radius: 10px; background: var(--warning-soft); color: var(--warning); font-size: .9rem; line-height: 1.55; }
-.handover-foot { margin: 0; color: var(--muted); font-size: .82rem; text-align: center; }
 .photo-tools { gap: .6rem; }
 .photo-tools span { font-size: .9rem; }
 .file-button { position: relative; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #a4aeb9; border-radius: 6px; padding: .55rem .9rem; overflow: hidden; background: white; color: var(--navy); cursor: pointer; }

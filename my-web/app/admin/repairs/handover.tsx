@@ -217,8 +217,7 @@ export function DeliverStep({ job, latest, status, appointment, canHandoff, retu
             placeholder={method === "carrier" ? "เช่น Kerry TH123456789" : "เช่น DO-2569-0012"} /></label>}
         <label><span>หมายเหตุ <small>(ถ้ามี)</small></span><textarea name="note" rows={2} maxLength={2000} placeholder={assigning ? "เช่น จุดส่งเครื่อง หรือช่วงเวลาที่ลูกค้าสะดวก" : "เช่น ผู้รับเครื่อง, เวลาที่ส่ง…"} /></label>
         {error && <p className="repair-error" role="alert">{error}</p>}
-        <button className="button handover-submit" type="submit"><ActionLabel busy={busy}>{assigning ? "ส่งงานให้ฝ่ายจัดส่ง" : `ยืนยัน${verb}แล้ว · ${label}`}</ActionLabel></button>
-        {canHandoff && !assigning && <p className="handover-foot">ยืนยันแล้ว ระบบจะส่งใบงานไปขั้น{workflow[6].title}อัตโนมัติ</p>}
+        <button className="button handover-submit" type="submit"><ActionLabel busy={busy}>{assigning ? "ส่งงานให้ฝ่ายจัดส่ง" : canHandoff ? `ยืนยัน${verb}แล้ว → ส่งให้ฝ่ายบัญชีวางบิล` : `ยืนยัน${verb}แล้ว · ${label}`}</ActionLabel></button>
       </fieldset>
     </form>
   </section>;
