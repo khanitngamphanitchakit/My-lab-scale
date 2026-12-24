@@ -9,7 +9,7 @@ import { showToast } from "../toast";
 import { appointedStatus, appointmentPrefix, deliveredStatus, deliveryMethods, deliveryNote, notifyContacts, notifyOptions, notifyKindFor, statusLabel, workflow, type ContactChannel, type DeliveryMethod } from "./model";
 import { newRequestKey } from "../request-key";
 
-// Stage 5 "แจ้งซ่อมเสร็จ" (customer service) and stage 6 "ส่งมอบเครื่อง" (delivery).
+// Customer service handles stage 5 "แจ้งซ่อมเสร็จ" and stage 6 "ส่งมอบเครื่อง".
 // Both use the statuses the workflow already has, so no table changes are needed:
 // the appointment is kept as the update's reference, under the contact channel used.
 const thaiDate = new Intl.DateTimeFormat("th-TH", {timeZone: "Asia/Bangkok", dateStyle: "long"});
@@ -109,13 +109,12 @@ export function NotifyStep({ job, latest, status, appointment, contact, intake, 
       <div className="handover-actions">
         <button type="button" className="ghost-button" disabled={busy} onClick={() => setEditing(true)}>เปลี่ยนวันนัด</button>
         {canHandoff && <button type="button" className="button handover-submit" disabled={busy} onClick={() => {
-          if (window.confirm(`นัดหมายเสร็จแล้ว ส่งงานต่อให้ ${workflow[5].role} ใช่ไหม`)) {
-            void save({status: appointedStatus, note: `นัดหมายเสร็จ (${appointment}) ส่งงานต่อขั้น${workflow[5].title}`, handoff: "on"}, `ส่งงานต่อให้${workflow[5].role}แล้ว`);
+          if (window.confirm("ยืนยันนัดหมายและไปขั้นตอนส่งมอบเครื่องใช่ไหม")) {
+            void save({status: appointedStatus, note: `ยืนยันนัดหมาย (${appointment})`, handoff: "on"}, "ใบงานพร้อมบันทึกการส่งมอบแล้ว");
           }
-        }}><ActionLabel busy={busy}>{`ส่งงานต่อ → ${workflow[5].title}`}</ActionLabel></button>}
+        }}><ActionLabel busy={busy}>ไปขั้นตอนส่งมอบเครื่อง</ActionLabel></button>}
       </div>
       {error && <p className="repair-error" role="alert">{error}</p>}
-      {canHandoff && <p className="handover-foot">ส่งต่อแล้ว ใบงานจะไปอยู่ที่{workflow[5].role}</p>}
     </div>}
   </section>;
 }
@@ -131,7 +130,7 @@ export function HandoverHead({ title, status, appointment }: { title: string; st
   </header>;
 }
 
-/** Delivery: confirm the hand-over: delivered by our staff (with the sender's name), picked up, or sent by carrier. */
+/** Customer service records how the instrument was handed over. */
 export function DeliverStep({ job, latest, status, appointment, canHandoff, returning }: {
   job: number; latest: number; status: string; appointment: string | null; canHandoff: boolean; returning: boolean;
 }) {

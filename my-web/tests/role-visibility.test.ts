@@ -57,7 +57,7 @@ describe("pages per department follow the stage table", () => {
   it("purchasing: parts, stock, orders, receiving", () => {
     expect(sees(people.buyer)).toEqual(["หน้าที่ของฉัน", "รอช่างขอเบิก", "งานทั้งหมด", "ปิดแล้ว", "สต็อกอะไหล่", "สั่งซื้ออะไหล่", "อะไหล่ที่รอรับ", "แดชบอร์ด", "บัญชีของฉัน"]);
   });
-  it("delivery: deliver and hand-over", () => {
+  it("delivery: general job pages", () => {
     expect(sees(people.delivery)).toEqual(["หน้าที่ของฉัน", "งานทั้งหมด", "ปิดแล้ว", "บัญชีของฉัน"]);
   });
   it("finance: billing and closing; no quotation answers", () => {

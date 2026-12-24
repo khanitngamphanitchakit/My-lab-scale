@@ -86,9 +86,9 @@ export function hasAccess(actor: Operator, key: AccessKey): boolean {
     case "manageStock": return roles.includes("purchasing");
     case "orderParts": return roles.includes("purchasing") || roles.includes("technician");
     // Quotation answers: sales records them (owner's call 2026-12-14: technicians work from หน้าที่ของฉัน only).
-    // Hand-over is stages 5–6 (customer service / delivery).
+    // Customer service handles the appointment and hand-over.
     case "billing": return actor.roles.includes("sales");
-    case "handover": return roles.includes("cs") || roles.includes("delivery");
+    case "handover": return roles.includes("cs");
     case "invoice": return roles.includes("finance");
     case "accounts": case "review": return false;
     default: return true;
@@ -127,7 +127,7 @@ const rights: Record<string, Role[]> = {
   "ตรวจสต็อก": ["purchasing"], "ขอจัดซื้ออะไหล่": ["purchasing"], "รออะไหล่": ["purchasing"], "ได้รับอะไหล่แล้ว": ["purchasing"], "เบิกอะไหล่แล้ว": ["purchasing"],
   "กำลังซ่อม": ["technician"], "กำลังสอบเทียบ": ["technician"], "ทดสอบหลังซ่อม": ["technician"],
   "ผ่าน QC": ["technician"], "ส่งกลับแก้ไข": ["technician"], "พร้อมส่งคืน": ["cs"], "นัดส่งมอบแล้ว": ["cs"],
-  "นัดรับเอง": ["delivery"], "จัดส่งทางขนส่ง": ["delivery"], "ส่งมอบแล้ว": ["delivery"],
+  "นัดรับเอง": ["cs"], "จัดส่งทางขนส่ง": ["cs"], "ส่งมอบแล้ว": ["cs"],
   "ออกใบแจ้งหนี้แล้ว": ["finance"], "รอชำระเงิน": ["finance"], "รับชำระแล้ว": ["finance"], "ปิดงานแล้ว": ["finance"],
 };
 export const handoffAfter = ["รับเครื่องแล้ว","อนุมัติราคาแล้ว","เบิกอะไหล่แล้ว","ผ่าน QC","นัดส่งมอบแล้ว","ส่งมอบแล้ว","รับชำระแล้ว"];
@@ -218,13 +218,13 @@ export function canRecordEstimate(actor: Operator, current: string, target: stri
 export const invoicedStatus = "ออกใบแจ้งหนี้แล้ว";
 
 export type QueueFilter = "mine" | "all" | "analysis" | "quotation" | "parts" | "billing" | "handover" | "notify" | "deliver" | "bill" | "closed";
-/** The side-menu buttons for customer service (tell the customer the repair is done) and delivery (hand the instrument over). */
+/** Customer service works both the notification and delivery queues. */
 export const canOpenNotifyQueue = (actor: Operator) => hasAccess(actor, "handover") && (actor.owner || actor.roles.includes("cs"));
+export const canOpenDeliverQueue = canOpenNotifyQueue;
 /** Finance's side-menu button: jobs to bill, and paid jobs to close. */
 export const canOpenBillQueue = (actor: Operator) => hasAccess(actor, "invoice");
-export const canOpenDeliverQueue = (actor: Operator) => hasAccess(actor, "handover") && (actor.owner || actor.roles.includes("delivery"));
 
-/** Passed QC and with customer service or delivery, but not yet handed to the customer. */
+/** Jobs awaiting customer notification or hand-over. */
 export function awaitsHandover(status: string) {
   const stage = stageOf(status);
   return stage === workflow[4] || (stage === workflow[5] && status !== "ส่งมอบแล้ว");

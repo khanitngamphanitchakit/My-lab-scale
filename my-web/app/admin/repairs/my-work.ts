@@ -30,7 +30,7 @@ export function myDuties(actor: Operator): Duty[] {
     has("sales") && { key: "quote", label: "ทำใบเสนอราคา", stage: 1, match: job => canAssessCharge(actor, job.status) },
     has("sales") && { key: "answer", label: "รอลูกค้าตอบ", stage: 1, match: job => awaitsQuotationResponse(job.status) },
     has("purchasing") && { key: "stock", label: "ตรวจสต็อก จัดซื้อและเบิกอะไหล่", stage: 2, match: recordsAs("purchasing", 2) },
-    has("delivery") && { key: "deliver", label: "ส่งมอบเครื่อง", stage: 5, match: recordsAs("delivery", 5) },
+    has("cs") && { key: "deliver", label: "ส่งมอบเครื่อง", stage: 5, match: recordsAs("cs", 5) },
     has("finance") && { key: "bill", label: "วางบิล", stage: 6, match: job => job.status === waitingStatus(6) },
     has("finance") && { key: "pay", label: "รับชำระเงิน", stage: 6, match: job => stageNumber(job.status) === 6 && job.status !== waitingStatus(6) },
     has("finance") && { key: "close", label: "ปิดงาน", stage: 7, match: job => stageNumber(job.status) === 7 && job.status !== "ปิดงานแล้ว" },

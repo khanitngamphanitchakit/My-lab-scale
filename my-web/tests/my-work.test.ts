@@ -14,9 +14,9 @@ const job = (status: string, quotationStatus: string | null = null) => ({ id: 7,
 describe("one work page per department", () => {
   it("each department's step buttons", () => {
     const labels = (actor: Operator) => myDuties(actor).map(duty => duty.label);
-    expect(labels(people.cs)).toEqual(["รับแจ้งและตรวจรับเครื่อง", "แจ้งซ่อมเสร็จ / นัดส่งมอบ"]);
+    expect(labels(people.cs)).toEqual(["รับแจ้งและตรวจรับเครื่อง", "แจ้งซ่อมเสร็จ / นัดส่งมอบ", "ส่งมอบเครื่อง"]);
     expect(labels(people.sales)).toEqual(["ทำใบเสนอราคา", "รอลูกค้าตอบ"]);
-    expect(labels(people.delivery)).toEqual(["ส่งมอบเครื่อง"]);
+    expect(labels(people.delivery)).toEqual([]);
     expect(labels(people.finance)).toEqual(["วางบิล", "รับชำระเงิน", "ปิดงาน"]);
     expect(labels(people.tech)).toEqual(["ตรวจและวิเคราะห์อาการ", "ขอเบิกอะไหล่", "ซ่อม สอบเทียบและตรวจคุณภาพ"]);
   });
@@ -40,11 +40,11 @@ describe("one work page per department", () => {
 
   it("each row keeps the button its old queue had", () => {
     expect(stepLink(people.cs, job(waitingStatus(4)))).toEqual({ label: "แจ้งลูกค้า / นัดส่งมอบ", href: "/admin?job=7#handover" });
-    expect(stepLink(people.delivery, job(waitingStatus(5)))).toEqual({ label: "ส่งมอบเครื่อง", href: "/admin?job=7#handover" });
+    expect(stepLink(people.cs, job(waitingStatus(5)))).toEqual({ label: "ส่งมอบเครื่อง", href: "/admin?job=7#handover" });
     expect(stepLink(people.finance, job(waitingStatus(6)))).toEqual({ label: "วางบิล", href: "/admin?job=7#billing" });
     expect(stepLink(people.finance, job("ออกใบแจ้งหนี้แล้ว"))).toEqual({ label: "รับชำระเงิน", href: "/admin?job=7#closing" });
     expect(stepLink(people.finance, job(waitingStatus(7)))).toEqual({ label: "ปิดงาน", href: "/admin?job=7#closing" });
-    expect(stepLink(people.delivery, job(waitingStatus(4)))).toBeNull();
+    expect(stepLink(people.delivery, job(waitingStatus(5)))).toBeNull();
   });
 
   it("the technician's part-request button is for the parts stage only, not once repair has started", () => {

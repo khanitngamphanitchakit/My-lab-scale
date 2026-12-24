@@ -20,7 +20,7 @@ async function charged() {
   return job;
 }
 async function freeJobAtBilling() {
-  const { cs, tech, buyer, delivery } = people;
+  const { cs, tech, buyer } = people;
   const job = await intake(cs);
   await advance(tech, job, analysisStatus);
   await advance(tech, job, noChargeStatus);
@@ -29,7 +29,7 @@ async function freeJobAtBilling() {
   await advance(tech, job, inspectingStatus);
   await advance(tech, job, "ผ่าน QC", { handoff: true });
   await advance(cs, job, "นัดส่งมอบแล้ว", { handoff: true });
-  await advance(delivery, job, "ส่งมอบแล้ว", { handoff: true });
+  await advance(cs, job, "ส่งมอบแล้ว", { handoff: true });
   return job;
 }
 
@@ -85,13 +85,13 @@ describe("a job with nothing to charge", () => {
     for (const [fee, allowed] of [[null, true], [0, true], [50000, false]] as const) {
       const job = await charged();
       await advance(people.sales, job, cancelledStatus, { note: cancelNote("QT-1", fee) });
-      await advance(people.delivery, job, "ส่งมอบแล้ว", { handoff: true });
+      await advance(people.cs, job, "ส่งมอบแล้ว", { handoff: true });
       const result = await skip(job);
       if (allowed) expect(result).toBeNull(); else expect(result).toContain("มีค่าใช้จ่าย");
     }
   });
   it("is refused for a job the customer pays for, even if it began as free", async () => {
-    const { tech, sales, buyer, cs, delivery } = people;
+    const { tech, sales, buyer, cs } = people;
     const job = await intake(cs);
     await advance(tech, job, analysisStatus);
     await advance(tech, job, noChargeStatus);
@@ -103,7 +103,7 @@ describe("a job with nothing to charge", () => {
     await advance(tech, job, inspectingStatus);
     await advance(tech, job, "ผ่าน QC", { handoff: true });
     await advance(cs, job, "นัดส่งมอบแล้ว", { handoff: true });
-    await advance(delivery, job, "ส่งมอบแล้ว", { handoff: true });
+    await advance(cs, job, "ส่งมอบแล้ว", { handoff: true });
     expect(await skip(job)).toContain("มีค่าใช้จ่าย");
     expect((await jobState(job)).status).toBe(waitingStatus(6));
   });

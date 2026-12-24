@@ -26,13 +26,13 @@ async function issueParts(job: number) {
 
 /** From repair to the delivery being recorded. */
 async function repairAndDeliver(job: number) {
-  const { tech, cs, delivery } = people;
+  const { tech, cs } = people;
   await advance(tech, job, "กำลังซ่อม");
   await advance(tech, job, inspectingStatus);
   await advance(tech, job, "ผ่าน QC", { handoff: true });
   await advance(cs, job, "พร้อมส่งคืน");
   await advance(cs, job, "นัดส่งมอบแล้ว", { handoff: true });
-  return advance(delivery, job, "ส่งมอบแล้ว", { handoff: true });
+  return advance(cs, job, "ส่งมอบแล้ว", { handoff: true });
 }
 
 /** Billing, then closing. */
@@ -46,7 +46,7 @@ async function billAndClose(job: number) {
 
 describe("full repair flow", () => {
   it("lets only the department in charge record each step", async () => {
-    const { cs, tech, sales, buyer, delivery, finance } = people;
+    const { cs, tech, sales, buyer, finance } = people;
     /** Everyone else is refused this step, then the department in charge records it. */
     const onlyBy = async (inCharge: typeof cs, job: number, status: string, step: { handoff?: boolean } = {}) => {
       for (const other of Object.values(people)) if (other !== inCharge) await refused(other, job, status, step);
@@ -64,7 +64,7 @@ describe("full repair flow", () => {
     await onlyBy(tech, job, "ผ่าน QC", { handoff: true });
     await onlyBy(cs, job, "พร้อมส่งคืน");
     await onlyBy(cs, job, "นัดส่งมอบแล้ว", { handoff: true });
-    await onlyBy(delivery, job, "ส่งมอบแล้ว", { handoff: true });
+    await onlyBy(cs, job, "ส่งมอบแล้ว", { handoff: true });
     await onlyBy(finance, job, "ออกใบแจ้งหนี้แล้ว");
     await onlyBy(finance, job, "รอชำระเงิน");
     await onlyBy(finance, job, "รับชำระแล้ว", { handoff: true });
@@ -125,13 +125,13 @@ describe("permissions by role", () => {
   });
 
   it("refuses skipping steps", async () => {
-    const { cs, tech, sales, finance, delivery } = people;
+    const { cs, tech, sales, finance } = people;
     const job = await intake(cs);
     // Before the analysis nobody prices or repairs.
     await refused(sales, job, chargedStatus);
     await refused(tech, job, "กำลังซ่อม");
     await refused(tech, job, "ผ่าน QC", { handoff: true });
-    await refused(delivery, job, "ส่งมอบแล้ว", { handoff: true });
+    await refused(cs, job, "ส่งมอบแล้ว", { handoff: true });
     await refused(finance, job, "ปิดงานแล้ว");
     await advance(tech, job, analysisStatus);
     // Repair waits for the customer's approval and the parts.
@@ -291,7 +291,7 @@ describe("customer confirming a quotation", () => {
 
 describe("cancelled repair", () => {
   it("returns the instrument, bills the inspection fee, then closes", async () => {
-    const { cs, tech, sales, delivery, finance } = people;
+    const { cs, tech, sales, finance } = people;
     const job = await intake(cs);
     await advance(tech, job, analysisStatus);
     await advance(sales, job, chargedStatus);
@@ -300,7 +300,7 @@ describe("cancelled repair", () => {
     await refused(people.buyer, job, "เบิกอะไหล่แล้ว", { handoff: true });
     await refused(tech, job, "กำลังซ่อม");
     await refused(finance, job, "ออกใบแจ้งหนี้แล้ว");
-    expect((await advance(delivery, job, "ส่งมอบแล้ว", { handoff: true })).status).toBe(waitingStatus(6));
+    expect((await advance(cs, job, "ส่งมอบแล้ว", { handoff: true })).status).toBe(waitingStatus(6));
     expect((await billAndClose(job)).status).toBe("ปิดงานแล้ว");
     const statuses = await history(job);
     expect(statuses).not.toContain("กำลังซ่อม");

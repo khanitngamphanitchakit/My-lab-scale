@@ -115,7 +115,7 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const author = canEditQuotation(actor) && !locked ? operatorName(actor) : "";
     const parts = !customerReview && !quotationMenu && !awaitingResponse ? await readJobParts(actor, id, job.status) : null;
     const requestAllowed = canRequestParts(actor, job.status, job.quotationStatus);
-    // Customer service and delivery: the latest appointment, and what was done in repair and QC.
+    // Customer service needs the latest appointment and a summary of repair and QC.
     const appointment = entries.find(entry => entry.reference?.startsWith(appointmentPrefix))?.reference ?? null;
     const returning = (job.quotationStatus ?? decided?.status) === cancelledStatus;
     const summary = [
@@ -133,10 +133,10 @@ export async function RepairWorkspace({ actor, jobs, filter, selected, customerR
     const delivers = hasAccess(actor,"updateJob") && canSet(actor, deliveredStatus);
     const waitingOn = !hasAccess(actor,"handover") || closed ? null
       : current === workflow[4] && !notifies ? {title: "รอฝ่ายบริการลูกค้านัดส่งมอบ",
-        lead: appointment ? `ฝ่ายบริการลูกค้านัดลูกค้าแล้ว รอส่งงานต่อมาขั้น${workflow[5].title} เมื่อส่งต่อแล้วจะบันทึก${returning ? "การส่งคืน" : "การส่งมอบ"}ได้ที่หน้านี้`
-          : `ช่างทำงานและผ่าน QC แล้ว รอฝ่ายบริการลูกค้าติดต่อลูกค้าเพื่อนัดวันส่งมอบ เมื่อส่งงานต่อมาขั้น${workflow[5].title} จะบันทึก${returning ? "การส่งคืน" : "การส่งมอบ"}ได้ที่หน้านี้`}
-      : current === workflow[5] && job.status !== deliveredStatus && !delivers ? {title: "รอฝ่ายจัดส่งส่งมอบเครื่อง",
-        lead: "ฝ่ายบริการลูกค้านัดลูกค้าแล้ว รอฝ่ายจัดส่ง / เจ้าหน้าที่รับมอบยืนยันการส่งมอบ"}
+        lead: appointment ? "ฝ่ายบริการลูกค้านัดวันส่งมอบกับลูกค้าแล้ว"
+          : "ฝ่ายบริการลูกค้าจะติดต่อลูกค้าเพื่อนัดวันส่งมอบ"}
+      : current === workflow[5] && job.status !== deliveredStatus && !delivers ? {title: "รอฝ่ายบริการลูกค้าส่งมอบเครื่อง",
+        lead: "ฝ่ายบริการลูกค้าจะบันทึกวิธีส่งมอบเมื่อส่งเครื่องคืนให้ลูกค้า"}
       : null;
     // The technician records the analysis and the parts to replace; sales then prices them.
     const preAnalysis = needsAnalysis(job.status);

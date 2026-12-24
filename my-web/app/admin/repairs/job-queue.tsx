@@ -145,7 +145,6 @@ export function JobQueue({ jobs, actor, filter, manage, requests, timings }: { j
               {job.status === waitingStatus(6) ? "วางบิล" : stageIndex === 7 ? "ปิดงาน" : "รับชำระเงิน"}</Link>
           </div></td>}
           {handoverQueue && <td className="q-actions"><div className="page-actions queue-actions">
-            {/* Customer service and delivery open the job at its hand-over card. */}
             <Link className="ghost-button" href={`/admin?job=${job.id}&queue=${filter}#handover`}>
               {stageIndex === 4 && canSet(actor, appointedStatus) ? "แจ้งลูกค้า / นัดส่งมอบ"
                 : stageIndex === 5 && canSet(actor, "ส่งมอบแล้ว") ? "ส่งมอบเครื่อง" : "เปิดใบงาน"}</Link>

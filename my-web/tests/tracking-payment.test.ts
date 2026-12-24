@@ -25,7 +25,7 @@ async function cancelledAtBilling(feeSatang: number | null) {
   await advance(people.tech, job, analysisStatus);
   await advance(people.sales, job, chargedStatus);
   await advance(people.sales, job, cancelledStatus, { note: cancelNote("QT-1", feeSatang) });
-  await advance(people.delivery, job, "ส่งมอบแล้ว", { handoff: true });
+  await advance(people.cs, job, "ส่งมอบแล้ว", { handoff: true });
   return job;
 }
 
